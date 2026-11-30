@@ -184,10 +184,13 @@ fun RouletteWheel(
             }
             drawCircle(rim, r, c, style = Stroke(r * 0.04f))
         }
+        com.movieroulettetuesday.app.holiday.WheelLights(com.movieroulettetuesday.app.holiday.LocalHolidaySkin.current)
         // Fixed pointer at 12 o'clock, sized by iOS `RouletteLayout.pointerSize` for this wheel's
         // diameter (dp) and straddling the rim by half its height, like iOS's `.padding(.top, h / 2)`.
         val (pointerW, pointerH) = WheelPointer.size(minOf(maxWidth, maxHeight).value)
-        val pointerColor = WheelPointer.color(LocalDarkTheme.current)
+        val pointerColor = if (com.movieroulettetuesday.app.holiday.LocalHolidaySkin.current.active) {
+            com.movieroulettetuesday.app.holiday.HolidayColors.Red
+        } else WheelPointer.color(LocalDarkTheme.current)
         Canvas(
             Modifier
                 .align(Alignment.TopCenter)

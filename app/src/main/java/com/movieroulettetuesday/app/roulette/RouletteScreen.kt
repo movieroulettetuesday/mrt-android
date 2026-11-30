@@ -132,15 +132,22 @@ fun RouletteScreen(
 
 @Composable
 private fun RouletteHeader() {
-    Spacer(Modifier.height(16.dp))
-    Text("Movie Roulette Tuesday", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    Text(
-        "Dinner, discussion, and the wheel",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(6.dp))
+    val skin = com.movieroulettetuesday.app.holiday.LocalHolidaySkin.current
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        com.movieroulettetuesday.app.holiday.SnowOverlay(skin, Modifier.matchParentSize())
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(16.dp))
+            Text("Movie Roulette Tuesday", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(
+                if (skin.active) "Dinner, discussion, and the wheel. Happy holidays!" else "Dinner, discussion, and the wheel",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("roulette-subtitle"),
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+    }
 }
 
 /** Wheel sized by iOS `RouletteLayout.wheelDiameter` for the slot it gets, with the hint under it. */

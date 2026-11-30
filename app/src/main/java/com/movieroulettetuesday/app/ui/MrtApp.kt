@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.ui
 
+import com.movieroulettetuesday.app.widget.refreshAll
 import com.movieroulettetuesday.app.search.nl.NLSearchFilter
 import android.Manifest
 import android.net.Uri
@@ -467,6 +468,9 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
         val tickSound by prefs.tickSound.collectAsStateWithLifecycle()
         val alerts by prefs.newEpisodeAlerts.collectAsStateWithLifecycle()
         val autoShare by prefs.autoShareRatings.collectAsStateWithLifecycle()
+        val holidayTheme by prefs.holidayTheme.collectAsStateWithLifecycle()
+        val iconSwitcher = remember { com.movieroulettetuesday.app.holiday.AppIconSwitcher(app) }
+        var holidayIcon by remember { mutableStateOf(iconSwitcher.current == com.movieroulettetuesday.app.holiday.AppIconSwitcher.Icon.Holiday) }
         val canShare = app.community?.canWrite == true
         val episodes by app.episodeRepository.state.collectAsStateWithLifecycle()
         var alertNote by remember { mutableStateOf<String?>(null) }
@@ -481,11 +485,20 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
         }
         SettingsScreen(
             state = SettingsState(appearance, haptics, alerts, alertNote = alertNote, tickSound = tickSound,
+                holidayTheme = holidayTheme, holidayIcon = holidayIcon,
                 autoShareRatings = if (canShare) autoShare else null, communityEnabled = canShare),
             actions = SettingsActions(
                 setAppearance = prefs::setAppearance,
                 setHaptics = prefs::setHaptics,
                 setTickSound = prefs::setTickSound,
+                setHolidayTheme = { on ->
+                    prefs.setHolidayTheme(on)
+                    com.movieroulettetuesday.app.widget.SpinOfTheDayWidget.refreshAll(app)
+                },
+                setHolidayIcon = { on ->
+                    iconSwitcher.set(if (on) com.movieroulettetuesday.app.holiday.AppIconSwitcher.Icon.Holiday else com.movieroulettetuesday.app.holiday.AppIconSwitcher.Icon.Classic)
+                    holidayIcon = on
+                },
                 setNewEpisodeAlerts = { on ->
                     alertNote = null
                     when {
