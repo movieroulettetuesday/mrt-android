@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.ui
 
+import com.movieroulettetuesday.app.widget.refreshAll
 import com.movieroulettetuesday.app.search.nl.NLSearchFilter
 import android.Manifest
 import android.net.Uri
@@ -490,7 +491,10 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                 setAppearance = prefs::setAppearance,
                 setHaptics = prefs::setHaptics,
                 setTickSound = prefs::setTickSound,
-                setHolidayTheme = prefs::setHolidayTheme,
+                setHolidayTheme = { on ->
+                    prefs.setHolidayTheme(on)
+                    com.movieroulettetuesday.app.widget.SpinOfTheDayWidget.refreshAll(app)
+                },
                 setHolidayIcon = { on ->
                     iconSwitcher.set(if (on) com.movieroulettetuesday.app.holiday.AppIconSwitcher.Icon.Holiday else com.movieroulettetuesday.app.holiday.AppIconSwitcher.Icon.Classic)
                     holidayIcon = on

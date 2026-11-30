@@ -42,6 +42,13 @@ class AppIconSwitcherTest {
         assertEquals(listOf(MrtActivity::class.java.name), r.map { it.activityInfo.name })
     }
 
+    @Test fun holidayAliasUsesSharedArtIcon() {
+        val info = pm.getActivityInfo(cn(".HolidayLauncher"), PackageManager.MATCH_DISABLED_COMPONENTS)
+        assertEquals(com.movieroulettetuesday.app.R.mipmap.ic_launcher_holiday, info.icon)
+        org.junit.Assert.assertNotNull(ctx.getDrawable(com.movieroulettetuesday.app.R.mipmap.ic_launcher_holiday_foreground))
+        org.junit.Assert.assertNotNull(ctx.getDrawable(com.movieroulettetuesday.app.R.drawable.widget_holiday_lights))
+    }
+
     @Test fun holidayPrefsPersist() {
         val store = InMemoryKeyValueStore()
         val p = AppPreferences(store)

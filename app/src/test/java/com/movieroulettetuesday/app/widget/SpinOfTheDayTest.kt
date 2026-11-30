@@ -106,6 +106,15 @@ class SpinOfTheDayTest {
         onNode(hasText("LATEST EPISODE")).assertDoesNotExist()
     }
 
+    @Test fun smallFestiveKeepsEverythingUnderTheLights() = runGlanceAppWidgetUnitTest {
+        setContext(ApplicationProvider.getApplicationContext())
+        setAppWidgetSize(DpSize(160.dp, 160.dp))
+        provideComposable { WidgetContent(entry, festive = true) }
+        onNode(hasText("SPIN OF THE DAY")).assertExists()
+        onNode(hasText(entry.pick!!.movie.title)).assertExists()
+        onNode(hasText("New episode · S4E34")).assertExists()
+    }
+
     @Test fun mediumShowsLatestEpisode() = runGlanceAppWidgetUnitTest {
         setContext(ApplicationProvider.getApplicationContext())
         setAppWidgetSize(DpSize(320.dp, 160.dp))

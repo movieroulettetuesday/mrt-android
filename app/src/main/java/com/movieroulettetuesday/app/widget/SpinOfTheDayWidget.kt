@@ -96,7 +96,9 @@ class SpinOfTheDayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entry = withContext(Dispatchers.IO) { WidgetEntry.load(context) }
-        provideContent { WidgetContent(entry) }
+        val festive = com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(java.time.LocalDate.now()) &&
+            (context.applicationContext as? com.movieroulettetuesday.app.MrtApplication)?.preferences?.holidayTheme?.value == true
+        provideContent { WidgetContent(entry, festive) }
     }
 
     companion object {
@@ -125,7 +127,7 @@ internal object WidgetColors {
 }
 
 @Composable
-fun WidgetContent(entry: WidgetEntry) {
+fun WidgetContent(entry: WidgetEntry, festive: Boolean = false) {
     val context = androidx.glance.LocalContext.current
     val size = LocalSize.current
     Box(
@@ -136,10 +138,20 @@ fun WidgetContent(entry: WidgetEntry) {
             .clickable(actionStartActivity(SpinOfTheDayWidget.openIntent(context, entry)))
             .semantics { contentDescription = entry.pick?.let { "Spin of the Day: ${it.movie.title}, ${it.movie.year}" } ?: "Movie Roulette Tuesday" },
     ) {
-        when {
-            size.height >= SpinOfTheDayWidget.LARGE.height && size.width >= SpinOfTheDayWidget.LARGE.width -> Large(entry)
-            size.width >= SpinOfTheDayWidget.MEDIUM.width -> Medium(entry)
-            else -> Small(entry)
+        Column(GlanceModifier.fillMaxSize()) {
+            if (festive) {
+                // Static lights along the top (widgets don't animate), same bulb colors as the wheel.
+                androidx.glance.Image(ImageProvider(R.drawable.widget_holiday_lights), contentDescription = null,
+                    modifier = GlanceModifier.fillMaxWidth().height(12.dp))
+                Spacer(GlanceModifier.height(4.dp))
+            }
+            Box(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                when {
+                    size.height >= SpinOfTheDayWidget.LARGE.height && size.width >= SpinOfTheDayWidget.LARGE.width -> Large(entry)
+                    size.width >= SpinOfTheDayWidget.MEDIUM.width -> Medium(entry)
+                    else -> Small(entry)
+                }
+            }
         }
     }
 }
