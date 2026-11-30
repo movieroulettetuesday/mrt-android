@@ -37,7 +37,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider as FixedColor
 import com.movieroulettetuesday.app.BuildConfig
-import com.movieroulettetuesday.app.MainActivity
+import com.movieroulettetuesday.app.MrtActivity
 import com.movieroulettetuesday.app.R
 import com.movieroulettetuesday.app.catalog.CatalogCache
 import com.movieroulettetuesday.app.catalog.CatalogJson
@@ -108,7 +108,7 @@ class SpinOfTheDayWidget : GlanceAppWidget() {
         const val EXTRA_MOVIE_ID = "movieId"
 
         fun openIntent(context: Context, entry: WidgetEntry): Intent =
-            Intent(context, MainActivity::class.java).apply {
+            Intent(context, MrtActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 entry.pick?.let { action = ACTION_OPEN_MOVIE; putExtra(EXTRA_MOVIE_ID, it.movie.id) }
             }

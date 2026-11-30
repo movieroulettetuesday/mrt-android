@@ -63,8 +63,8 @@ android {
         // versionCode: monotonically increasing integer, +1 for every build uploaded to Play (never reused).
         // 1 is the held 1.0.0 AAB (7d85952). 2 is the signed 1.0.2 AAB (dbba62d). 3 is 1.1.
         // versionName: semantic version shown to users (MAJOR.MINOR.PATCH). See docs/NOTES.md.
-        versionCode = 3
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // App Functions (Android 16 / androidx.appfunctions) stay behind this flag. The default

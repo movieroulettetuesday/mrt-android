@@ -13,9 +13,17 @@ import com.movieroulettetuesday.app.actions.DeepLink
 import com.movieroulettetuesday.app.ui.MrtApp
 import com.movieroulettetuesday.app.widget.SpinOfTheDayWidget
 import com.movieroulettetuesday.app.ui.theme.MrtTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.movieroulettetuesday.app.holiday.AppIconSwitcher
+import com.movieroulettetuesday.app.holiday.HolidayIconPromptHost
+import com.movieroulettetuesday.app.holiday.HolidaySeason
+import com.movieroulettetuesday.app.holiday.HolidaySkin
+import com.movieroulettetuesday.app.holiday.LocalHolidaySkin
+import java.time.LocalDate
 
 /** Single activity; everything else is Compose. */
-class MainActivity : ComponentActivity() {
+class MrtActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -23,8 +31,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app = application as MrtApplication
             val appearance by app.preferences.appearance.collectAsStateWithLifecycle()
+            val holidayTheme by app.preferences.holidayTheme.collectAsStateWithLifecycle()
+            val skin = HolidaySkin.resolve(
+                festive = HolidaySeason.isFestive(LocalDate.now()),
+                themeOn = holidayTheme,
+                reduceMotion = HolidaySkin.reduceMotion(this),
+                powerSave = HolidaySkin.powerSave(this),
+            )
             MrtTheme(darkTheme = appearance.forcesDark ?: isSystemInDarkTheme()) {
-                MrtApp()
+                CompositionLocalProvider(LocalHolidaySkin provides skin) {
+                    MrtApp()
+                    HolidayIconPromptHost(app.preferences, remember { AppIconSwitcher(applicationContext) })
+                }
             }
         }
     }
