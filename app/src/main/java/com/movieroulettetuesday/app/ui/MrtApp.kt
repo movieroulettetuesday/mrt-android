@@ -82,6 +82,10 @@ import com.movieroulettetuesday.app.episodes.EpisodesScreen
 import com.movieroulettetuesday.app.movies.MovieDetailScreen
 import com.movieroulettetuesday.app.movies.MoviesInputs
 import com.movieroulettetuesday.app.movies.MoviesScreen
+import com.movieroulettetuesday.app.movies.PersonalActions
+import com.movieroulettetuesday.app.movies.PersonalShelf
+import com.movieroulettetuesday.app.taste.ForYouShelves
+import com.movieroulettetuesday.app.taste.TasteAdapter
 import com.movieroulettetuesday.app.roulette.RouletteRoute
 import com.movieroulettetuesday.app.roulette.SpinStats
 import com.movieroulettetuesday.app.actions.DeepLink
@@ -120,6 +124,29 @@ fun rememberMoviesInputs(app: MrtApplication): MoviesInputs {
         showArtwork = episodes.showArtworkURL,
     )
 }
+
+/** The 1.2 personal shelves, recomputed when ratings, services, spins or personalization change. */
+@Composable
+fun rememberPersonalShelf(app: MrtApplication, inputs: MoviesInputs): PersonalShelf? {
+    if (!app.onboardingEnabled) return null
+    val p by app.personalization.state.collectAsStateWithLifecycle()
+    val log by app.spinHistory.log.collectAsStateWithLifecycle()
+    val catalog = inputs.catalog ?: return null
+    val day = remember { TasteAdapter.day(System.currentTimeMillis()) }
+    val shelves = remember(catalog, inputs.ratings, p, inputs.services, log) {
+        ForYouShelves.build(catalog, inputs.ratings, p, inputs.services, log.results, day)
+    }
+    return PersonalShelf(shelves, p.lovedMovies, p.personalize)
+}
+
+fun personalActions(app: MrtApplication, openEpisode: (String) -> Unit) = PersonalActions(
+    notForMe = app.personalization::hide,
+    undoNotForMe = app.personalization::showAgain,
+    setStatus = { id, status -> app.personalRatings.setStatus(status, id) },
+    openCard = { app.onboardingFromCard.value = true },
+    dismissCard = app.personalization::dismissOnboarding,
+    openEpisode = openEpisode,
+)
 
 /** A page pushed inside a detail pane (iOS: the `NavigationStack` in the split view's detail column). */
 sealed interface PanePage {
@@ -520,6 +547,7 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                 setAutoShareRatings = prefs::setAutoShareRatings,
                 openMyServices = { nav.navigate("roulette/settings/services") },
                 openCredits = { nav.navigate("roulette/settings/credits") },
+                openPersonalization = { nav.navigate("roulette/settings/personalization") },
                 suggest = onSuggest,
                 close = { nav.popBackStack() },
             ),
@@ -532,6 +560,26 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
             selected = inputs.services,
             onToggle = { app.setMyServices(app.myServices.value.toggled(it)) },
             onBack = { nav.popBackStack() },
+        )
+    }
+    composable("roulette/settings/personalization") {
+        val inputs = rememberMoviesInputs(app)
+        val p by app.personalization.state.collectAsStateWithLifecycle()
+        val names = TasteAdapter.serviceNames(inputs.catalog, inputs.services)
+        com.movieroulettetuesday.app.settings.PersonalizationScreen(
+            state = com.movieroulettetuesday.app.settings.PersonalizationSettings(
+                personalize = p.personalize,
+                servicesSummary = if (names.isEmpty()) "None chosen" else names.joinToString(", "),
+                hidden = p.notForMe.map { it to (inputs.catalog?.movie(it)?.title ?: it) },
+                lovedTitles = p.lovedMovies.mapNotNull { inputs.catalog?.movie(it)?.title },
+            ),
+            actions = com.movieroulettetuesday.app.settings.PersonalizationActions(
+                setPersonalize = app.personalization::setPersonalize,
+                openMyServices = { nav.navigate("roulette/settings/services") },
+                showAgain = app.personalization::showAgain,
+                resetTaste = app.personalization::resetTaste,
+                back = { nav.popBackStack() },
+            ),
         )
     }
     composable("roulette/settings/credits") {
@@ -697,8 +745,16 @@ private fun NavGraphBuilder.moviesGraph(
                 val pendingWatchlist by app.pendingWatchlist.collectAsStateWithLifecycle()
                 val pendingSearch by app.pendingMovieSearch.collectAsStateWithLifecycle()
                 val pendingNL by app.pendingMovieNLFilter.collectAsStateWithLifecycle()
+                val inputs = rememberMoviesInputs(app)
                 MoviesScreen(
-                    inputs = rememberMoviesInputs(app),
+                    inputs = inputs,
+                    personal = rememberPersonalShelf(app, inputs),
+                    personalActions = remember(regular) {
+                        personalActions(app) { guid ->
+                            if (regular) inputs.catalog?.movieForEpisodeGuid(guid)?.let { panes.movie = it.id }
+                            else nav.navigate(Routes.episode("movies", guid))
+                        }
+                    },
                     onOpenMovie = { if (regular) panes.movie = it else nav.navigate(Routes.movie("movies", it)) },
                     onSuggest = onSuggest,
                     onRefresh = { app.catalogRepository.refresh() },
