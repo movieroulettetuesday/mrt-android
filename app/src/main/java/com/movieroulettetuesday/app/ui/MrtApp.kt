@@ -202,7 +202,10 @@ class PaneSelection(
 fun MrtApp() {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val layout = remember(maxWidth, maxHeight) { WindowLayout(maxWidth.value, maxHeight.value) }
-        CompositionLocalProvider(LocalWindowLayout provides layout) { MrtAppContent(layout) }
+        CompositionLocalProvider(LocalWindowLayout provides layout) {
+            MrtAppContent(layout)
+            com.movieroulettetuesday.app.onboarding.OnboardingGate(LocalContext.current.applicationContext as MrtApplication)
+        }
     }
 }
 
@@ -272,6 +275,12 @@ private fun MrtAppContent(layout: WindowLayout) {
                 openTabForDeepLink(TopLevelDestination.Movies)
             }
         }
+    }
+    val pendingMoviesTab by app.pendingMoviesTab.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingMoviesTab) {
+        if (!pendingMoviesTab) return@LaunchedEffect
+        app.pendingMoviesTab.value = false
+        openTabForDeepLink(TopLevelDestination.Movies)
     }
     // Deep links (widget, notification): a pushed page on phones, the detail pane on tablets.
     val pendingMovie by app.pendingMovie.collectAsStateWithLifecycle()

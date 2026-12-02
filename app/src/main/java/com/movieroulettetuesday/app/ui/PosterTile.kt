@@ -1,0 +1,118 @@
+package com.movieroulettetuesday.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.movieroulettetuesday.app.catalog.Movie
+import com.movieroulettetuesday.app.catalog.MovieCatalog
+import com.movieroulettetuesday.app.catalog.displayColor
+
+/** Big letter on the fallback tile: the first letter or digit, skipping a leading "The". */
+fun posterInitial(title: String): String {
+    val t = title.trim().removePrefix("The ").trim()
+    return t.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+}
+
+/** Category color behind the fallback tile (the movie's first category, grey when unknown). */
+fun posterColor(movie: Movie, catalog: MovieCatalog?): Color =
+    movie.categories.firstNotNullOfOrNull { catalog?.category(it) }?.let { Color(it.displayColor.argb) } ?: Color(0xFF6B7B80)
+
+/**
+ * The 1.2 poster: the spec's designed fallback tile (category color, big initial, soft shade) until
+ * real posters land in the catalog. Any movie can still lack one, so this always works on its own.
+ */
+@Composable
+fun PosterArt(
+    movie: Movie,
+    catalog: MovieCatalog?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    badge: String? = null,
+    badgeIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Filled.Mic,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val base = posterColor(movie, catalog)
+    Box(
+        modifier
+            .aspectRatio(2f / 3f)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(base, base.copy(alpha = 0.82f).compositeOver(Color.Black))))
+            .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
+    ) {
+        Text(
+            posterInitial(movie.title),
+            color = Color.White.copy(alpha = 0.95f),
+            fontSize = 44.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.Center),
+        )
+        if (selected) {
+            Icon(
+                Icons.Filled.CheckCircle, null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).background(Color.White, CircleShape),
+            )
+        }
+        if (badge != null) {
+            Row(
+                Modifier.align(Alignment.BottomStart).padding(6.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                badgeIcon?.let { Icon(it, null, tint = Color.White, modifier = Modifier.size(11.dp).padding(end = 2.dp)) }
+                Text(badge, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Poster plus title (and an optional line under it), as on the For You shelf and the onboarding grid. */
+@Composable
+fun PosterTile(
+    movie: Movie,
+    catalog: MovieCatalog?,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    badge: String? = null,
+    subtitle: String? = null,
+) {
+    Column(modifier) {
+        PosterArt(movie, catalog, Modifier.fillMaxWidth(), selected, badge)
+        Text(movie.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        if (subtitle != null) {
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+private fun Color.compositeOver(background: Color): Color {
+    val a = alpha
+    return Color(red * a + background.red * (1 - a), green * a + background.green * (1 - a), blue * a + background.blue * (1 - a), 1f)
+}
+

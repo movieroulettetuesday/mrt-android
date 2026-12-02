@@ -200,6 +200,13 @@ class MrtApplication : Application() {
         SpinHistoryStore(if (isUnderTest) null else File(filesDir, SpinHistoryStore.FILE_NAME))
     }
 
+    /** 1.2 onboarding over the app (off under unit tests unless a test turns it on). */
+    var onboardingEnabled: Boolean = !isUnderTest
+    /** The Movies-tab "Personalize for me" card asked for onboarding steps 1–2. */
+    val onboardingFromCard = MutableStateFlow(false)
+    /** Onboarding finished: show the Movies tab (For You). */
+    val pendingMoviesTab = MutableStateFlow(false)
+
     /** A launcher shortcut or `mrt://` intent waiting for the UI. */
     val pendingLink = MutableStateFlow<DeepLink?>(null)
     val pendingSpin = MutableStateFlow(false)
