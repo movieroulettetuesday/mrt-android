@@ -20,6 +20,14 @@ if [ -d "$src/wsiw" ]; then
   mkdir -p shared/wsiw
   cp "$src/wsiw/"*.json shared/wsiw/
 fi
-(cd shared && { find data test-vectors -type f -name '*.json'; ls nl-search-test-cases.json 2>/dev/null; find wsiw -type f -name '*.json' 2>/dev/null; } | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
+# 1.2 taste model: the shared spec v2 cases + fixture (mrt-shared personalization/, top level only; v1/ and
+# *.bak backups stay out). Only after the folder matches its own SHA256SUMS.
+rm -rf shared/personalization
+if [ -d "$src/personalization" ]; then
+  (cd "$src/personalization" && sha256sum --quiet -c SHA256SUMS) || { echo "mrt-shared personalization/ does not match its SHA256SUMS" >&2; exit 1; }
+  mkdir -p shared/personalization
+  cp "$src/personalization/"*.json shared/personalization/
+fi
+(cd shared && { find data test-vectors -type f -name '*.json'; ls nl-search-test-cases.json 2>/dev/null; find wsiw personalization -maxdepth 1 -type f -name '*.json' 2>/dev/null; } | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
 commit=$(python3 -c "import json;print(json.load(open('shared/test-vectors/catalog.json'))['_generated'].get('iosCommit',''))")
 echo "synced from $src (vectors generated from iOS $commit)"
