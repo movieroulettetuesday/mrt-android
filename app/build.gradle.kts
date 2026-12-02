@@ -251,7 +251,10 @@ abstract class VerifySharedContract : DefaultTask() {
         if (File(external, "test-vectors").isDirectory) {
             val ext = external.walkTopDown().filter { it.isFile && it.extension == "json" }
                 .map { it.relativeTo(external).invariantSeparatorsPath }
-                .filter { it.startsWith("data/") || it.startsWith("test-vectors/") || it.startsWith("wsiw/") || it == "nl-search-test-cases.json" }.toSet()
+                .filter {
+                    it.startsWith("data/") || it.startsWith("test-vectors/") || it.startsWith("wsiw/") || it == "nl-search-test-cases.json" ||
+                        (it.startsWith("personalization/") && it.count { c -> c == '/' } == 1)
+                }.toSet()
             if (ext != sums.keys) {
                 throw GradleException("shared/ is stale vs ${external.path}: missing ${ext - sums.keys}, extra ${sums.keys - ext}. Run scripts/sync-shared.sh.")
             }
@@ -271,7 +274,7 @@ val verifySharedContract = tasks.register<VerifySharedContract>("verifySharedCon
     description = "Checks shared/ against shared/SHA256SUMS (and against mrt-shared when present)."
     pinnedDir.set(sharedDir)
     externalDir.set(externalSharedDir)
-    externalFiles.from(fileTree(externalSharedDir) { include(listOf("data/**/*.json", "test-vectors/**/*.json", "wsiw/*.json") + rootSharedFiles) })
+    externalFiles.from(fileTree(externalSharedDir) { include(listOf("data/**/*.json", "test-vectors/**/*.json", "wsiw/*.json", "personalization/*.json") + rootSharedFiles) })
     stamp.set(layout.buildDirectory.file("shared-contract/verified.txt"))
 }
 
