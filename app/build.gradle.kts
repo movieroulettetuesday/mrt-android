@@ -53,7 +53,9 @@ if (releaseSigningProfile == "APP" && releaseSigning == null) {
 
 android {
     namespace = "com.movieroulettetuesday.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         // Matches the iOS bundle id (com.movieroulettetuesday.app).
