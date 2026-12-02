@@ -33,12 +33,36 @@ object CatalogJson {
 
     fun decode(bytes: ByteArray): MovieCatalog = decode(bytes.toString(Charsets.UTF_8))
 
-    private fun catalog(o: JsonObject) = MovieCatalog(
-        schemaVersion = o.optInt("schemaVersion") ?: 1,
-        show = o.opt("show")?.let { show(it.obj("show")) },
-        categories = o.req("categories").arr("categories").map { category(it.obj("category")) },
-        movies = o.req("movies").arr("movies").map { movie(it.obj("movie")) },
-    )
+    private fun catalog(o: JsonObject): MovieCatalog {
+        val movies = o.req("movies").arr("movies").map { movie(it.obj("movie")) }
+        // `related` names catalog films only: drop unknown ids and self-links, keep order, cap at 6.
+        val ids = movies.mapTo(HashSet()) { it.id }
+        return MovieCatalog(
+            schemaVersion = o.optInt("schemaVersion") ?: 1,
+            show = o.opt("show")?.let { show(it.obj("show")) },
+            categories = o.req("categories").arr("categories").map { category(it.obj("category")) },
+            movies = movies.map { m ->
+                if (m.related.isEmpty()) m
+                else m.copy(related = m.related.filter { it in ids && it != m.id }.distinct().take(Movie.MAX_RELATED))
+            },
+            offerLinks = offerLinks(o),
+        )
+    }
+
+    /** 1.2, tolerant: a malformed map or entry is dropped, never the catalog. Only https values count. */
+    private fun offerLinks(o: JsonObject): Map<String, String> {
+        val m = o.opt("offerLinks") as? JsonObject ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for ((k, v) in m) {
+            val url = (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim() ?: continue
+            if (url.startsWith("https://") && url.length > "https://".length && k.isNotBlank()) out[k.trim().lowercase()] = url
+        }
+        return out
+    }
+
+    private fun related(o: JsonObject): List<String> = (o.opt("related") as? JsonArray).orEmpty().mapNotNull { r ->
+        ((r as? JsonObject)?.get("movieId") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+    }
 
     private fun show(o: JsonObject) = ShowInfo(
         name = o.reqString("name"),
@@ -73,6 +97,9 @@ object CatalogJson {
         hostRating = o.optDouble("hostRating"),
         tmdbId = runCatching { o.optInt("tmdbId") }.getOrNull(),
         streaming = runCatching { o.opt("streaming")?.let { streaming(it.obj("streaming")) } }.getOrNull(),
+        // 1.2 additive fields, tolerant: wrong types read as missing.
+        posterPath = (o.opt("posterPath") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() },
+        related = related(o),
     )
 
     /** Tolerant: lists may be missing or malformed (read as empty); region defaults to US. */
