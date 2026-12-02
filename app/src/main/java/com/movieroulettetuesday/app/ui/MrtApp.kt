@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.ui
 
+import kotlinx.coroutines.withContext
 import com.movieroulettetuesday.app.widget.refreshAll
 import com.movieroulettetuesday.app.search.nl.NLSearchFilter
 import android.Manifest
@@ -148,6 +149,25 @@ fun personalActions(app: MrtApplication, seeAll: (() -> Unit)? = null, openEpiso
     openEpisode = openEpisode,
     seeAll = seeAll,
 )
+
+/** Reads the picked ZIP or CSVs, runs the shared import and applies only what it filled in. */
+private fun importLetterboxd(context: android.content.Context, app: MrtApplication, catalog: com.movieroulettetuesday.app.catalog.MovieCatalog, uris: List<Uri>): com.movieroulettetuesday.app.letterboxd.LetterboxdReport {
+    val lb = com.movieroulettetuesday.app.letterboxd.LetterboxdImport
+    val texts = LinkedHashMap<com.movieroulettetuesday.app.letterboxd.LetterboxdImport.Kind, String>()
+    for (uri in uris) {
+        val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }.orEmpty()
+        val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: continue
+        val isZip = bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+        if (isZip) runCatching { texts.putAll(lb.readZip(bytes.inputStream())) }
+        else lb.kindOf(name)?.let { texts[it] = bytes.toString(Charsets.UTF_8) }
+    }
+    if (texts.isEmpty()) return com.movieroulettetuesday.app.letterboxd.LetterboxdReport(0, 0, 0, emptyList(), 0, noFiles = true)
+    val before = app.personalRatings.ratings.value
+    val result = lb.run(catalog, before, app.personalization.state.value, lb.files(texts))
+    app.personalRatings.importEntries(lb.changes(result, before))
+    return com.movieroulettetuesday.app.letterboxd.LetterboxdReport.of(result)
+}
 
 /** A page pushed inside a detail pane (iOS: the `NavigationStack` in the split view's detail column). */
 sealed interface PanePage {
@@ -566,6 +586,17 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
     composable("roulette/settings/personalization") {
         val inputs = rememberMoviesInputs(app)
         val p by app.personalization.state.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val importScope = rememberCoroutineScope()
+        var report by remember { mutableStateOf<com.movieroulettetuesday.app.letterboxd.LetterboxdReport?>(null) }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            val catalog = inputs.catalog
+            if (uris.isEmpty() || catalog == null) return@rememberLauncherForActivityResult
+            importScope.launch {
+                report = withContext(kotlinx.coroutines.Dispatchers.IO) { importLetterboxd(context, app, catalog, uris) }
+            }
+        }
+        report?.let { com.movieroulettetuesday.app.letterboxd.LetterboxdReportDialog(it) { report = null } }
         val names = TasteAdapter.serviceNames(inputs.catalog, inputs.services)
         com.movieroulettetuesday.app.settings.PersonalizationScreen(
             state = com.movieroulettetuesday.app.settings.PersonalizationSettings(
@@ -580,6 +611,7 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                 showAgain = app.personalization::showAgain,
                 resetTaste = app.personalization::resetTaste,
                 back = { nav.popBackStack() },
+                importLetterboxd = { picker.launch(arrayOf("application/zip", "text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream")) },
             ),
         )
     }
