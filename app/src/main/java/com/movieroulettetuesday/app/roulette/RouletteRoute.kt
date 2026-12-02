@@ -70,6 +70,7 @@ fun RouletteRoute(
                     soundEnabled = { app.preferences.tickSound.value },
                     jackpot = RatingWeightedSelector(app.listenerAverages),
                     onSpinRecorded = { movie, category, at -> app.widgetBridge.publishSpin(movie, category, at) },
+                    onKept = { movie, at -> app.personalization.recordKept(movie.id, com.movieroulettetuesday.app.taste.TasteAdapter.day(at)) },
                     reduceMotion = {
                         Settings.Global.getFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
                     },
