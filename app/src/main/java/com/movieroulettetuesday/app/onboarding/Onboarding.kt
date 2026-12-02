@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +67,9 @@ import com.movieroulettetuesday.app.catalog.StreamingInfo
 import com.movieroulettetuesday.app.catalog.displayColor
 import com.movieroulettetuesday.app.movies.StreamingCatalog
 import com.movieroulettetuesday.app.taste.TasteModel
+import com.movieroulettetuesday.app.ui.ArtworkLoader
 import com.movieroulettetuesday.app.ui.PosterTile
+import kotlinx.coroutines.launch
 
 /** Pure helpers behind the onboarding screens (unit-tested). */
 object OnboardingModel {
@@ -221,37 +223,41 @@ private fun PickMovies(
     var query by rememberSaveable { mutableStateOf("") }
     val ordered = remember(catalog, episodeOrder) { OnboardingModel.pickOrder(catalog, episodeOrder) }
     val shown = remember(ordered, query) { OnboardingModel.search(ordered, query) }
-    Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-pick")) {
-        Column(Modifier.fillMaxSize()) {
-            StepHeader(1, onSkip, onClose)
-            Text("Pick 3 movies you love", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
-            Text("From the show's catalog. They tune “For you”, and we won't suggest them back.", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 4.dp))
-            OutlinedTextField(
-                query, { query = it }, singleLine = true,
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                placeholder = { Text("Search ${catalog.movies.size} movies") },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).testTag("onboarding-search"),
-            )
-            LazyVerticalGrid(
-                GridCells.Adaptive(104.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize().testTag("onboarding-grid"),
-            ) {
-                items(shown, key = { it.id }) { m ->
-                    val on = m.id in picked
-                    PosterTile(m, catalog, selected = on,
-                        modifier = Modifier.clickable { onToggle(m.id) }.semantics { selected = on }.testTag("pick-${m.id}"))
-                }
+    LaunchedEffect(shown) {
+        if (!ArtworkLoader.enabled) return@LaunchedEffect
+        shown.mapNotNull { it.posterImageURL }.distinct().take(24).forEach { url ->
+            launch { ArtworkLoader.load(listOf(url), 342) }
+        }
+    }
+    val n = picked.size
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-pick")) {
+        StepHeader(1, onSkip, onClose)
+        Text("Pick 3 movies you love", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
+        Text("From the show's catalog. They tune “For you”, and we won't suggest them back.", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 4.dp))
+        OutlinedTextField(
+            query, { query = it }, singleLine = true,
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            placeholder = { Text("Search ${catalog.movies.size} movies") },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).testTag("onboarding-search"),
+        )
+        LazyVerticalGrid(
+            GridCells.Adaptive(104.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.weight(1f).testTag("onboarding-grid"),
+        ) {
+            items(shown, key = { it.id }) { m ->
+                val on = m.id in picked
+                PosterTile(m, catalog, selected = on,
+                    modifier = Modifier.clickable { onToggle(m.id) }.semantics { selected = on }.testTag("pick-${m.id}"))
             }
         }
-        val n = picked.size
         Button(
             onNext, enabled = n >= OnboardingModel.PICKS,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-next"),
+            modifier = Modifier.padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-next"),
         ) { Text(if (n >= OnboardingModel.PICKS) "Next" else "$n of ${OnboardingModel.PICKS} Picked") }
     }
 }
@@ -267,8 +273,8 @@ private fun PickServices(
     onSkip: () -> Unit,
 ) {
     val choices = remember(catalog) { OnboardingModel.serviceChoices(catalog) }
-    Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-services")) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-services")) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             StepHeader(2, onSkip)
             Text("Where do you watch?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
             Text(
@@ -296,7 +302,7 @@ private fun PickServices(
                 }
             }
         }
-        Button(onDone, Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-done")) {
+        Button(onDone, Modifier.padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-done")) {
             Text("Show My Picks")
         }
     }

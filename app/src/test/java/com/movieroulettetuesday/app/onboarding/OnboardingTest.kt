@@ -88,6 +88,9 @@ class OnboardingTest {
         compose.onNodeWithTag("onboarding-personalize").performScrollTo().performClick()
         val first = OnboardingModel.pickOrder(catalog, order).take(4).map { it.id }
         compose.onNodeWithTag("onboarding-next").assertIsNotEnabled().assertTextContains("0 of 3 Picked")
+        val gridBottom = compose.onNodeWithTag("onboarding-grid").fetchSemanticsNode().boundsInRoot.bottom
+        val barTop = compose.onNodeWithTag("onboarding-next").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Next bar must sit below the grid, not over the last row ($barTop vs $gridBottom)", barTop >= gridBottom - 1f)
         compose.onNodeWithTag("pick-${first[0]}").performClick()
         compose.onNodeWithTag("pick-${first[1]}").performClick()
         compose.onNodeWithTag("onboarding-next").assertTextContains("2 of 3 Picked")

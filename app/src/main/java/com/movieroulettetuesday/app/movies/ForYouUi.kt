@@ -151,10 +151,18 @@ fun PosterShelf(
     val ids = items.map { it.movie.id }
     var seen by remember { mutableStateOf(ids) }
     LaunchedEffect(ids) {
-        // Undo puts a poster back: bring it into view instead of leaving it off-screen behind the anchor.
-        val back = ids.indexOfFirst { it !in seen }
+        val previous = seen
+        val added = ids.indexOfFirst { it !in previous }
+        val firstRemoved = previous.isNotEmpty() && (ids.isEmpty() || previous.first() != ids.first())
+        val atStart = state.firstVisibleItemIndex == 0
         seen = ids
-        if (back >= 0) state.animateScrollToItem(back)
+        when {
+            // Undo puts a poster back: bring it into view instead of leaving it off-screen behind the anchor.
+            added >= 0 -> state.animateScrollToItem(added)
+            // Not for me on a leading card left the new first poster clipped; snap back to the padded start.
+            firstRemoved && atStart -> state.scrollToItem(0)
+            atStart && state.firstVisibleItemScrollOffset != 0 -> state.scrollToItem(0)
+        }
     }
     LazyRow(
         Modifier.fillMaxWidth().testTag(tag),
@@ -419,12 +427,15 @@ fun ForYouPageScreen(
                 Column(Modifier.clickable { onOpen(m.id) }.testTag("page-tile-${m.id}")) {
                     PosterArt(m, catalog, Modifier.fillMaxWidth(), badge = if (rewatch) "Rewatch" else if (m.episodeIds.isNotEmpty()) "On the show" else null,
                         badgeIcon = if (rewatch) Icons.Filled.Replay else Icons.Filled.Mic)
-                    Text(m.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    Text(m.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                     val h = ratings.halfStars(m.id)
                     if (rewatch && h != null) Text("You rated ${ReasonText.stars(h)}★", style = MaterialTheme.typography.bodySmall, color = BrandColors.JackpotGold)
                     val line = if (rewatch) whereLine(m, services) else ReasonText.short(r.reasons.firstOrNull(), catalog, ratings, emptyList())
-                    line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                    line?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

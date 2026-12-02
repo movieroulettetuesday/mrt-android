@@ -76,7 +76,7 @@ fun EpisodeDetailScreen(
         LaunchedEffect(guid) { appleLinks.ensure(guid, show) }
         val appleMap by appleLinks.trackIds.collectAsStateWithLifecycle()
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {

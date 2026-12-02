@@ -36,6 +36,11 @@ class CatalogFields12Test {
             assertTrue(first.posterPath!!.startsWith("/"))
             assertEquals("https://image.tmdb.org/t/p/w342${first.posterPath}", first.posterImageURL)
             assertEquals(183, c.movies.count { it.posterPath != null })
+            // Same three titles are missing posterPath on iOS main; the fallback tile is correct, not a load failure.
+            assertEquals(
+                listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"),
+                c.movies.filter { it.posterPath == null }.map { it.title },
+            )
             val withRelated = c.movies.filter { it.related.isNotEmpty() }
             assertEquals(relatedCount, withRelated.size)
             val ids = c.movies.map { it.id }.toSet()
