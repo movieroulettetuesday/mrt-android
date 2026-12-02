@@ -130,6 +130,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The app ships English only: drop library translations (ML Kit, AppSearch, Material) from resources.arsc.
+    androidResources {
+        localeFilters += "en"
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
