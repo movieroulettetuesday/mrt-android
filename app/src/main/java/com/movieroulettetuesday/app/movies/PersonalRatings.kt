@@ -213,6 +213,23 @@ class PersonalRatingsStore(private val file: File?, private val clock: () -> Lon
     @Synchronized
     fun setHalfStars(halfStars: Int?, movieId: String) = update { it.withHalfStars(halfStars, movieId, clock()) }
 
+    /** One write for an import: only fills what's missing (an existing rating or status is never lowered). */
+    fun importEntries(changes: Map<String, PersonalMovieEntry>) = update { r ->
+        val now = clock()
+        var out = r
+        for ((id, e) in changes) {
+            val cur = out.entries[id]
+            val half = cur?.ratedHalfStars ?: e.ratedHalfStars
+            val status = when {
+                cur?.status == WatchStatus.Watched || e.status == WatchStatus.Watched -> WatchStatus.Watched
+                else -> cur?.status ?: e.status
+            }
+            if (half == cur?.ratedHalfStars && status == cur?.status) continue
+            out = PersonalRatings(out.entries + (id to PersonalMovieEntry(half, status, now)))
+        }
+        out
+    }
+
     @Synchronized
     fun setStatus(status: WatchStatus?, movieId: String) = update { it.withStatus(status, movieId, clock()) }
 

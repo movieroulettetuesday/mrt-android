@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.settings
 
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -286,6 +287,7 @@ class PersonalizationActions(
     val showAgain: (String) -> Unit,
     val resetTaste: () -> Unit,
     val back: () -> Unit,
+    val importLetterboxd: () -> Unit = {},
 )
 
 @Composable
@@ -311,6 +313,9 @@ fun PersonalizationScreen(state: PersonalizationSettings, actions: Personalizati
             Section("Movies you love", null) {
                 Text(state.lovedTitles.joinToString(" · "), Modifier.testTag("personalization-loved"))
             }
+        }
+        Section("Import", "Your Letterboxd ratings, watched and watchlist fill in For You. Only movies on the show are added, and nothing you already set is changed.") {
+            NavRow("Import from Letterboxd", Icons.Filled.FileOpen, "import-letterboxd", actions.importLetterboxd)
         }
         Section("Not for me", if (state.hidden.isEmpty()) "Long-press a poster and choose Not for Me to stop seeing it." else null) {
             if (state.hidden.isEmpty()) Text("Nothing hidden", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("not-for-me-empty"))
