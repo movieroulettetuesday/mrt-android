@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -58,11 +59,12 @@ class WhereToWatchAndRewatchTest {
     private val tubi = StreamingInfo.Provider(73, "Tubi TV")
     private val hulu = StreamingInfo.Provider(15, "Hulu")
     private val apple = StreamingInfo.Provider(2, "Apple TV")
+    private val shudder = StreamingInfo.Provider(99, "Shudder Amazon Channel")
     private val movie = Movie(
         "m", "The Thing", 1982, "Horror",
         streaming = StreamingInfo(
             link = "https://www.themoviedb.org/movie/1091/watch", updated = "2026-10-01",
-            stream = listOf(netflix, netflixAds, hulu), free = listOf(tubi), rent = listOf(apple), buy = listOf(apple),
+            stream = listOf(netflix, netflixAds, hulu, shudder), free = listOf(tubi), rent = listOf(apple), buy = listOf(apple),
         ),
     )
 
@@ -73,7 +75,7 @@ class WhereToWatchAndRewatchTest {
         assertEquals(listOf("Netflix"), o.groups[0].items.map { it.provider.name })
         assertEquals("Your service", o.groups[0].items[0].badge)
         assertEquals("Free with ads", o.groups[1].items[0].badge)
-        assertEquals(listOf("Hulu"), o.groups[2].items.map { it.provider.name })
+        assertEquals(listOf("Hulu", "Shudder Amazon Channel"), o.groups[2].items.map { it.provider.name })
         assertEquals("rent and buy collapse per brand", listOf("Apple TV"), o.groups[3].items.map { it.provider.name })
         assertEquals("stale data says when", "Oct 1, 2026", o.asOf)
         val fresh = WhereToWatchOffers.of(movie, null, MyServices(), LocalDate.of(2026, 10, 5))
@@ -82,17 +84,23 @@ class WhereToWatchAndRewatchTest {
     }
 
     @Test fun whereToWatchShowsNoPricesOrLinksAndWatchOnButtons() {
+        var opened: String? = null
         compose.setContent {
             MrtTheme { Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                    WhereToWatchSection(movie, MyServices(setOf(8)), onOpen = {}, catalog = MovieCatalog(categories = emptyList(), movies = listOf(movie)))
+                    WhereToWatchSection(movie, MyServices(setOf(8)), onOpen = { opened = it },
+                        catalog = MovieCatalog(categories = emptyList(), movies = listOf(movie), offerLinks = mapOf("hulu" to "https://www.hulu.com/")))
                 }
             } }
         }
         compose.onNodeWithTag("streaming-included").assertIsDisplayed()
         compose.onNodeWithTag("watch-on-8").assertIsDisplayed()
         compose.onNodeWithText("Watch on Netflix").assertIsDisplayed()
-        compose.onNodeWithTag("watch-on-15").assertIsDisplayed()
+        // Stream rows: the catalog offerLinks page when the brand matches, the name only otherwise.
+        compose.onNodeWithTag("watch-on-15").assertIsDisplayed().performClick()
+        assertEquals("https://www.hulu.com/", opened)
+        assertEquals("no link for Shudder: name only", 0, compose.onAllNodesWithTag("watch-on-99").fetchSemanticsNodes().size)
+        compose.onNodeWithTag("provider-stream-99").assertHasNoClickAction()
         assertEquals("no Watch button on rent/buy", 0, compose.onAllNodesWithTag("watch-on-2").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("$", substring = true).fetchSemanticsNodes().size)
         Shots.save(compose.activity, "where-to-watch")
@@ -127,6 +135,17 @@ class WhereToWatchAndRewatchTest {
         assertEquals(rated[0].id, opened)
         assertEquals(0, compose.onAllNodesWithTag("page-tile-${rated[2].id}").fetchSemanticsNodes().size)
         Shots.save(compose.activity, "for-you-5-rewatch")
+    }
+
+    @Test fun catalogRelatedFeedsTheModelAndPostersFallBack() {
+        val fixture = CatalogJson.decode(File("src/test/resources/catalog/movies-1.2-fixture.json").readBytes())
+        val m = fixture.movies.first { it.related.isNotEmpty() }
+        val picks = ForYouShelves.related(fixture, PersonalRatings(), Personalization(), MyServices(), m.id, 20_423L).map { it.movieId }
+        assertTrue("hand-picked related come first: $picks vs ${m.related}", picks.take(m.related.size).toSet() == m.related.toSet())
+        assertEquals(m.related.map { com.movieroulettetuesday.app.taste.RelatedRef(movieId = it) }, com.movieroulettetuesday.app.taste.TasteAdapter.movie(m).related)
+        val noPoster = fixture.movies.first { it.posterPath == null }
+        compose.setContent { MrtTheme { com.movieroulettetuesday.app.ui.PosterArt(noPoster, fixture, Modifier.padding(4.dp)) } }
+        assertEquals("fallback tile, no image", 0, compose.onAllNodesWithTag("poster-image").fetchSemanticsNodes().size)
     }
 
     @Test fun ifYouLikeThisOpensTheMovie() {

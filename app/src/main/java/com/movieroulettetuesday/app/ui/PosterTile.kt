@@ -1,5 +1,9 @@
 package com.movieroulettetuesday.app.ui
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -52,8 +56,9 @@ fun posterColor(movie: Movie, catalog: MovieCatalog?): Color {
 }
 
 /**
- * The 1.2 poster: the spec's designed fallback tile (category color, big initial, soft shade) until
- * real posters land in the catalog. Any movie can still lack one, so this always works on its own.
+ * The 1.2 poster: the TMDB poster (`posterPath`, w342, through the shared [ArtworkLoader] memory + disk
+ * cache) over the spec's designed fallback tile (category color, big initial, soft shade). The tile shows
+ * while loading and whenever the movie has no poster or it fails, so this always works on its own.
  */
 @Composable
 fun PosterArt(
@@ -80,6 +85,11 @@ fun PosterArt(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.Center),
         )
+        movie.posterImageURL?.let { url ->
+            val maxPx = 342
+            val img by produceState(ArtworkLoader.cached(url, maxPx), url) { if (value == null) value = ArtworkLoader.load(listOf(url), maxPx) }
+            img?.let { androidx.compose.foundation.Image(it, null, Modifier.matchParentSize().testTag("poster-image"), contentScale = ContentScale.Crop) }
+        }
         if (selected) {
             Icon(
                 Icons.Filled.CheckCircle, null,

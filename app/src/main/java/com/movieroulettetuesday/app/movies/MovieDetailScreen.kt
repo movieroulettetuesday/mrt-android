@@ -238,7 +238,7 @@ fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> 
                     if (gi > 0) HorizontalDivider()
                     Column(Modifier.testTag("streaming-${g.kind.tag}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(g.kind.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        g.items.forEach { item -> OfferItemRow(item, g.kind, movie, context) }
+                        g.items.forEach { item -> OfferItemRow(item, g.kind, movie, context, onOpen) }
                     }
                 }
                 offers.asOf?.let {
@@ -261,13 +261,15 @@ fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> 
 }
 
 @Composable
-private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers.Kind, movie: Movie, context: android.content.Context) {
+private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers.Kind, movie: Movie, context: android.content.Context, onOpenUrl: (String) -> Unit) {
     val p = item.provider
-    val open = { ProviderLaunch.open(context, ProviderLaunch.plan(p, movie)); Unit }
+    val link = item.offerUrl
+    val nameOnly = kind == WhereToWatchOffers.Kind.Stream && link == null
+    val open = { if (link != null) onOpenUrl(link) else ProviderLaunch.open(context, ProviderLaunch.plan(p, movie)); Unit }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(onClickLabel = "Watch on ${p.name}", onClick = open)
-            .semantics(mergeDescendants = true) { contentDescription = "${p.name}${item.badge?.let { ", $it" }.orEmpty()}. Opens outside the app" }
+            .then(if (nameOnly) Modifier else Modifier.clickable(onClickLabel = "Watch on ${p.name}", onClick = open))
+            .semantics(mergeDescendants = true) { contentDescription = "${p.name}${item.badge?.let { ", $it" }.orEmpty()}${if (nameOnly) "" else ". Opens outside the app"}" }
             .padding(vertical = 6.dp)
             .testTag("provider-${kind.tag}-${p.id}"),
         verticalAlignment = Alignment.CenterVertically,
@@ -283,13 +285,13 @@ private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers
                         .padding(8.dp, 2.dp))
             }
         }
-        if (kind.watchButton) {
+        if (kind.watchButton || link != null) {
             if (kind == WhereToWatchOffers.Kind.Included) {
                 FilledTonalButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
             } else {
                 OutlinedButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
             }
-        } else {
+        } else if (!nameOnly) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
         }
     }
