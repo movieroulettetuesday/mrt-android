@@ -14,7 +14,7 @@ import org.junit.Test
  * 1.2 catalog fields (`posterPath`, `related`, top-level `offerLinks`).
  * `movies-pre-1.2.json` is the previous bundled file (iOS 541a48ff, sha256 7fc55a43…) with no 1.2 fields.
  * `movies-1.2-fixture.json` is the earlier iOS branch file (c1f4329, sha256 7da943bd…, 56 films with related).
- * The bundled assets file is the final catalog from iOS main 7a1d8af4 (sha256 98efce82…, 58 films with related).
+ * The bundled assets file is the catalog from iOS main b8fdea00 (sha256 0b8e1c71…, 185 posters, 58 films with related).
  */
 class CatalogFields12Test {
     private val bundled = File("src/main/assets/movies.json").readText()
@@ -29,18 +29,14 @@ class CatalogFields12Test {
     }
 
     @Test fun newFieldsParse() {
-        fun check(src: String, relatedCount: Int) {
+        fun check(src: String, relatedCount: Int, posters: Int, missing: List<String>) {
             val c = CatalogJson.decode(src)
             assertEquals(186, c.movies.size)
             val first = c.movies.first { it.posterPath != null }
             assertTrue(first.posterPath!!.startsWith("/"))
             assertEquals("https://image.tmdb.org/t/p/w342${first.posterPath}", first.posterImageURL)
-            assertEquals(183, c.movies.count { it.posterPath != null })
-            // Same three titles are missing posterPath on iOS main; the fallback tile is correct, not a load failure.
-            assertEquals(
-                listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"),
-                c.movies.filter { it.posterPath == null }.map { it.title },
-            )
+            assertEquals(posters, c.movies.count { it.posterPath != null })
+            assertEquals(missing, c.movies.filter { it.posterPath == null }.map { it.title })
             val withRelated = c.movies.filter { it.related.isNotEmpty() }
             assertEquals(relatedCount, withRelated.size)
             val ids = c.movies.map { it.id }.toSet()
@@ -49,8 +45,8 @@ class CatalogFields12Test {
             assertEquals("https://www.primevideo.com/", c.offerLinks["amazon prime video"])
             assertTrue(c.offerLinks.values.all { it.startsWith("https://") })
         }
-        check(fixture, 56)
-        check(bundled, 58)
+        check(fixture, 56, 183, listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"))
+        check(bundled, 58, 185, listOf("Palmer Rockey's SCARLET WARNING 666"))
     }
 
     @Test fun newFieldsAreAdditiveOnly() {
