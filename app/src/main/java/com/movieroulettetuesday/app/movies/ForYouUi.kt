@@ -1,5 +1,11 @@
 package com.movieroulettetuesday.app.movies
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -330,4 +336,108 @@ fun LazyListScope.personalSection(
         }
         MoviesRow.OnboardingSheet, MoviesRow.AllMovies -> Unit
     }
+}
+
+/** "If you like this" on Movie and Episode pages: up to six catalog movies from the shared related rule. */
+@Composable
+fun IfYouLikeThis(picks: List<ShelfPick>, catalog: MovieCatalog, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+    if (picks.isEmpty()) return
+    Column(modifier.fillMaxWidth().testTag("if-you-like-this")) {
+        Text("If you like this", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Shared cast, crew, genre and era", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyRow(
+            Modifier.fillMaxWidth().padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(picks, key = { it.movie.id }) { p ->
+                val tile = Modifier.width(112.dp).testTag("related-${p.movie.id}")
+                PosterTile(
+                    p.movie, catalog,
+                    subtitle = catalog.subtitle(p.movie).substringBefore(" · "),
+                    modifier = if (onOpen != null) tile.clickable(onClickLabel = "Open ${p.movie.title}") { onOpen(p.movie.id) } else tile,
+                )
+            }
+        }
+    }
+}
+
+enum class ForYouTab(val label: String) { NewToMe("New to Me"), Rewatch("Rewatch Favorites") }
+
+/** The full For You page (mockup `rewatch.png`): New to Me / Rewatch Favorites over a two-column poster grid. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ForYouPageScreen(
+    page: com.movieroulettetuesday.app.taste.ForYouPage,
+    catalog: MovieCatalog,
+    ratings: PersonalRatings,
+    services: List<String>,
+    onOpen: (String) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ForYouTab.NewToMe) }
+    val list = if (tab == ForYouTab.NewToMe) page.newToMe else page.rewatch
+    Column(modifier.fillMaxSize().testTag("for-you-page")) {
+        androidx.compose.material3.TopAppBar(
+            title = { Text("For You") },
+            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            ForYouTab.entries.forEachIndexed { i, t ->
+                SegmentedButton(
+                    tab == t, { tab = t }, SegmentedButtonDefaults.itemShape(i, ForYouTab.entries.size),
+                    Modifier.testTag("for-you-tab-${t.name}"),
+                ) { Text(t.label) }
+            }
+        }
+        Text(
+            if (tab == ForYouTab.NewToMe) "Movies you haven't seen, picked from your taste" else "Movies you've watched and rated 4 stars or more",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(16.dp, 10.dp, 16.dp, 4.dp),
+        )
+        if (list.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(32.dp).testTag("for-you-empty"), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(if (tab == ForYouTab.Rewatch) Icons.Filled.Star else Icons.Filled.AutoAwesome, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    if (tab == ForYouTab.Rewatch) "Rate a movie 4 stars or more and it'll wait for you here." else "Rate a few movies and For You fills in.",
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+            return@Column
+        }
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
+            Modifier.fillMaxWidth().testTag("for-you-grid"),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            items(list.size, key = { list[it].movieId }) { i ->
+                val r = list[i]
+                val m = catalog.movie(r.movieId) ?: return@items
+                val rewatch = tab == ForYouTab.Rewatch
+                Column(Modifier.clickable { onOpen(m.id) }.testTag("page-tile-${m.id}")) {
+                    PosterArt(m, catalog, Modifier.fillMaxWidth(), badge = if (rewatch) "Rewatch" else if (m.episodeIds.isNotEmpty()) "On the show" else null,
+                        badgeIcon = if (rewatch) Icons.Filled.Replay else Icons.Filled.Mic)
+                    Text(m.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                    val h = ratings.halfStars(m.id)
+                    if (rewatch && h != null) Text("You rated ${ReasonText.stars(h)}★", style = MaterialTheme.typography.bodySmall, color = BrandColors.JackpotGold)
+                    val line = if (rewatch) whereLine(m, services) else ReasonText.short(r.reasons.firstOrNull(), catalog, ratings, emptyList())
+                    line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+/** "Streaming on Hulu" / "Free on Kanopy" for a rewatch tile: your services first, no prices. */
+private fun whereLine(m: Movie, services: List<String>): String? {
+    val s = m.streaming ?: return null
+    val owned = services.map(com.movieroulettetuesday.app.taste.TasteModel::brandKey).toSet()
+    fun mine(p: com.movieroulettetuesday.app.catalog.StreamingInfo.Provider) = com.movieroulettetuesday.app.taste.TasteModel.brandKey(p.name) in owned
+    s.stream.firstOrNull(::mine)?.let { return "Streaming on ${it.name}" }
+    s.free.firstOrNull(::mine)?.let { return "Free on ${it.name}" }
+    s.free.firstOrNull()?.let { return "Free on ${it.name}" }
+    return s.stream.firstOrNull()?.let { "Streaming on ${it.name}" }
 }

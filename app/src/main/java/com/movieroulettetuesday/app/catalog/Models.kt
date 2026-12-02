@@ -59,7 +59,19 @@ data class Movie(
     val hostRating: Double? = null,
     val tmdbId: Int? = null,
     val streaming: StreamingInfo? = null,
-)
+    /** 1.2 catalog: TMDB poster path ("/abc.jpg") or null; the app falls back to its designed tile. */
+    val posterPath: String? = null,
+    /** 1.2 catalog: hand-picked "films like this", catalog movie ids only, at most [MAX_RELATED]. Empty = feature overlap. */
+    val related: List<String> = emptyList(),
+) {
+    /** w342 TMDB poster, or null when there's no usable path. */
+    val posterImageURL: String? get() = posterPath?.takeIf { it.startsWith("/") && it.length > 1 }?.let { TMDB_POSTER_BASE + it }
+
+    companion object {
+        const val TMDB_POSTER_BASE = "https://image.tmdb.org/t/p/w342"
+        const val MAX_RELATED = 6
+    }
+}
 
 /** One slice of the wheel. */
 data class RouletteCategory(
@@ -85,6 +97,8 @@ data class MovieCatalog(
     val show: ShowInfo? = null,
     val categories: List<RouletteCategory>,
     val movies: List<Movie>,
+    /** 1.2 catalog: brand key (taste-model `brandKey`) → official https provider page. Empty = names only. */
+    val offerLinks: Map<String, String> = emptyMap(),
 ) {
     val showInfo: ShowInfo get() = show ?: ShowInfo.MRT
 

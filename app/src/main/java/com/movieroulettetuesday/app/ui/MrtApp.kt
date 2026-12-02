@@ -139,13 +139,14 @@ fun rememberPersonalShelf(app: MrtApplication, inputs: MoviesInputs): PersonalSh
     return PersonalShelf(shelves, p.lovedMovies, p.personalize)
 }
 
-fun personalActions(app: MrtApplication, openEpisode: (String) -> Unit) = PersonalActions(
+fun personalActions(app: MrtApplication, seeAll: (() -> Unit)? = null, openEpisode: (String) -> Unit) = PersonalActions(
     notForMe = app.personalization::hide,
     undoNotForMe = app.personalization::showAgain,
     setStatus = { id, status -> app.personalRatings.setStatus(status, id) },
     openCard = { app.onboardingFromCard.value = true },
     dismissCard = app.personalization::dismissOnboarding,
     openEpisode = openEpisode,
+    seeAll = seeAll,
 )
 
 /** A page pushed inside a detail pane (iOS: the `NavigationStack` in the split view's detail column). */
@@ -594,13 +595,20 @@ private fun NavGraphBuilder.movieDetail(prefix: String, nav: NavHostController, 
             movieId = entry.arguments?.getString("id").orEmpty(),
             onBack = { nav.popBackStack() },
             onOpenEpisode = if (linkEpisodes) ({ nav.navigate(Routes.episode(prefix, it)) }) else null,
+            onOpenMovie = { nav.navigate(Routes.movie(prefix, it)) },
         )
     }
 }
 
 /** Movie page with the community sections; a pushed route on phones, the detail pane on tablets. */
 @Composable
-private fun MovieDetailContent(app: MrtApplication, movieId: String, onBack: (() -> Unit)?, onOpenEpisode: ((String) -> Unit)?) {
+private fun MovieDetailContent(
+    app: MrtApplication,
+    movieId: String,
+    onBack: (() -> Unit)?,
+    onOpenEpisode: ((String) -> Unit)?,
+    onOpenMovie: ((String) -> Unit)? = null,
+) {
     val inputs = rememberMoviesInputs(app)
     val community = app.community
     val autoShare by app.preferences.autoShareRatings.collectAsStateWithLifecycle()
@@ -623,8 +631,25 @@ private fun MovieDetailContent(app: MrtApplication, movieId: String, onBack: (()
         onRated = { half ->
             if (sharing && half != null && half in HalfStars.range) scope.launch { community?.submitListenerRating(movieId, half) }
         },
-        extra = { movie -> community?.let { ListenerRatingSection(movie.id, inputs.ratings.halfStars(movie.id), it) } },
+        extra = { movie ->
+            community?.let { ListenerRatingSection(movie.id, inputs.ratings.halfStars(movie.id), it) }
+            RelatedRow(app, inputs, movie.id, onOpenMovie)
+        },
     )
+}
+
+/** "If you like this" (1.2) under a Movie or Episode page. Off under tests, like the other personal rows. */
+@Composable
+private fun RelatedRow(app: MrtApplication, inputs: MoviesInputs, movieId: String, onOpenMovie: ((String) -> Unit)?) {
+    if (!app.onboardingEnabled) return
+    val catalog = inputs.catalog ?: return
+    val p by app.personalization.state.collectAsStateWithLifecycle()
+    val day = remember { TasteAdapter.day(System.currentTimeMillis()) }
+    val picks = remember(catalog, inputs.ratings, p, inputs.services, movieId) {
+        ForYouShelves.related(catalog, inputs.ratings, p, inputs.services, movieId, day)
+            .mapNotNull { r -> r.movieId?.let(catalog::movie)?.let { com.movieroulettetuesday.app.movies.ShelfPick(it, r.reasons) } }
+    }
+    com.movieroulettetuesday.app.movies.IfYouLikeThis(picks, catalog, onOpenMovie)
 }
 
 private fun NavGraphBuilder.episodeDetail(prefix: String, nav: NavHostController, app: MrtApplication, linkMovie: Boolean) {
@@ -651,6 +676,7 @@ private fun EpisodeDetailContent(app: MrtApplication, guid: String, onBack: (() 
         onOpenMovie = onOpenMovie,
         extra = { episode ->
             app.community?.let { c -> EpisodePollSection(c.poll(episode.guid, inputs.catalog?.showInfo ?: ShowInfo.MRT), c) }
+            inputs.catalog?.movieForEpisodeGuid(episode.guid)?.let { RelatedRow(app, inputs, it.id, onOpenMovie) }
         },
     )
 }
@@ -667,7 +693,8 @@ private fun PanePageContent(
 ) {
     when (page) {
         is PanePage.Movie -> MovieDetailContent(app, page.id, onBack,
-            onOpenEpisode = if (linkEpisodes) ({ stack.add(PanePage.Episode(it)) }) else null)
+            onOpenEpisode = if (linkEpisodes) ({ stack.add(PanePage.Episode(it)) }) else null,
+            onOpenMovie = { stack.add(PanePage.Movie(it)) })
         is PanePage.Episode -> EpisodeDetailContent(app, page.guid, onBack,
             onOpenMovie = if (linkMovie) ({ stack.add(PanePage.Movie(it)) }) else null)
     }
@@ -740,6 +767,23 @@ private fun NavGraphBuilder.moviesGraph(
     onNLSwitch: (NLSearchFilter.Kind, String, NLSearchFilter) -> Unit,
 ) {
     navigation(startDestination = "movies/list", route = TopLevelDestination.Movies.route) {
+        composable("movies/for-you") {
+            val inputs = rememberMoviesInputs(app)
+            val catalog = inputs.catalog
+            val p by app.personalization.state.collectAsStateWithLifecycle()
+            val log by app.spinHistory.log.collectAsStateWithLifecycle()
+            val day = remember { TasteAdapter.day(System.currentTimeMillis()) }
+            if (catalog != null) {
+                val page = remember(catalog, inputs.ratings, p, inputs.services, log) {
+                    ForYouShelves.page(catalog, inputs.ratings, p, inputs.services, log.results, day)
+                }
+                com.movieroulettetuesday.app.movies.ForYouPageScreen(
+                    page, catalog, inputs.ratings, TasteAdapter.serviceNames(catalog, inputs.services),
+                    onOpen = { if (regular) { panes.movie = it; nav.popBackStack() } else nav.navigate(Routes.movie("movies", it)) },
+                    onBack = { nav.popBackStack() },
+                )
+            }
+        }
         composable("movies/list") {
             val list: @Composable () -> Unit = {
                 val pendingWatchlist by app.pendingWatchlist.collectAsStateWithLifecycle()
@@ -750,7 +794,7 @@ private fun NavGraphBuilder.moviesGraph(
                     inputs = inputs,
                     personal = rememberPersonalShelf(app, inputs),
                     personalActions = remember(regular) {
-                        personalActions(app) { guid ->
+                        personalActions(app, seeAll = { nav.navigate("movies/for-you") }) { guid ->
                             if (regular) inputs.catalog?.movieForEpisodeGuid(guid)?.let { panes.movie = it.id }
                             else nav.navigate(Routes.episode("movies", guid))
                         }
@@ -778,7 +822,8 @@ private fun NavGraphBuilder.moviesGraph(
                         {
                             key(m) {
                                 PaneStack(panes.movieStack, root = {
-                                    MovieDetailContent(app, m, onBack = null, onOpenEpisode = { panes.movieStack.add(PanePage.Episode(it)) })
+                                    MovieDetailContent(app, m, onBack = null, onOpenEpisode = { panes.movieStack.add(PanePage.Episode(it)) },
+                                        onOpenMovie = { panes.movieStack.add(PanePage.Movie(it)) })
                                 }) { page, pop ->
                                     // Same links as the phone stack: Movie -> an episode, which doesn't link back.
                                     PanePageContent(app, page, pop, panes.movieStack, linkMovie = false, linkEpisodes = true)

@@ -67,7 +67,7 @@ class MoviesScreenTest {
             }
         }
         compose.onNodeWithTag("movie-title").assertTextContains(movie.title)
-        compose.onNodeWithTag("streaming-stream").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("streaming-included").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("my-rating-stars").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(7f) }
         compose.onNodeWithTag("my-rating-label").assertTextContains("3.5 of 5")
         assertEquals(7, store.ratings.value.halfStars(movie.id))

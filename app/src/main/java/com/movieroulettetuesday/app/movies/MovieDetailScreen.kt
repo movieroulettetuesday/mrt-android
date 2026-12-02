@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.movies
 
+import androidx.compose.material3.FilledTonalButton
 import com.movieroulettetuesday.app.catalog.displayColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -145,6 +146,7 @@ fun MovieDetailScreen(
                     movie, inputs.services,
                     onOpen = { ExternalLinks.open(context, it) },
                     modifier = Modifier.bringIntoViewRequester(whereToWatchRequester),
+                    catalog = catalog,
                 )
 
                 MrtSection("Your Rating") {
@@ -221,23 +223,28 @@ private fun EpisodeLinkRow(guid: String, movie: Movie, inputs: MoviesInputs, onO
     }
 }
 
-/** Stream / Free / Rent or buy rows, attribution, TMDB link (always shown). */
+/** Where to Watch on the shared offers rules ([WhereToWatchOffers]), attribution, TMDB link (always shown). */
 @Composable
-fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> Unit, modifier: Modifier = Modifier, catalog: MovieCatalog? = null) {
     val display = WhereToWatchDisplay.of(movie)
-    val s = movie.streaming ?: StreamingInfo()
+    val offers = remember(movie, catalog, services) { WhereToWatchOffers.of(movie, catalog, services) }
     val context = LocalContext.current
     Column(modifier.testTag("where-to-watch")) {
         MrtSection("Where to Watch · ${display.region}") {
-            if (display.showsEmptyMessage) {
+            if (display.showsEmptyMessage || offers.isEmpty) {
                 Text(WhereToWatchDisplay.EMPTY_MESSAGE, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("streaming-empty"))
             } else {
-                val openProvider: (StreamingInfo.Provider) -> Unit = { p ->
-                    ProviderLaunch.open(context, ProviderLaunch.plan(p, movie))
+                offers.groups.forEachIndexed { gi, g ->
+                    if (gi > 0) HorizontalDivider()
+                    Column(Modifier.testTag("streaming-${g.kind.tag}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(g.kind.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        g.items.forEach { item -> OfferItemRow(item, g.kind, movie, context, onOpen) }
+                    }
                 }
-                ProviderRow("Stream", s.stream, services, "stream", openProvider)
-                ProviderRow("Free", s.free, services, "free", openProvider)
-                ProviderRow("Rent or buy", StreamingCatalog.rentOrBuy(s), services, "rent-buy", openProvider)
+                offers.asOf?.let {
+                    Text("As of $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("streaming-as-of"))
+                }
             }
             display.link?.let { link ->
                 TextButton(onClick = { onOpen(link) }, modifier = Modifier.testTag("streaming-tmdb-link")) {
@@ -254,41 +261,45 @@ fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> 
 }
 
 @Composable
-private fun ProviderRow(
-    title: String,
-    providers: List<StreamingInfo.Provider>,
-    services: MyServices,
-    id: String,
-    onProvider: (StreamingInfo.Provider) -> Unit,
-) {
-    val shown = StreamingCatalog.collapsingParamountPlusDuplicates(providers)
-    if (shown.isEmpty()) return
-    Column(Modifier.testTag("streaming-$id"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            // Any saved Paramount+ tier still marks the row, though only one logo shows.
-            if (providers.any { services.contains(it.id) }) {
-                Text("Your service", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.background(BrandColors.TealDark, RoundedCornerShape(50)).padding(10.dp, 4.dp))
+private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers.Kind, movie: Movie, context: android.content.Context, onOpenUrl: (String) -> Unit) {
+    val p = item.provider
+    val link = item.offerUrl
+    val nameOnly = kind == WhereToWatchOffers.Kind.Stream && link == null
+    val open = { if (link != null) onOpenUrl(link) else ProviderLaunch.open(context, ProviderLaunch.plan(p, movie)); Unit }
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (nameOnly) Modifier else Modifier.clickable(onClickLabel = "Watch on ${p.name}", onClick = open))
+            .semantics(mergeDescendants = true) { contentDescription = "${p.name}${item.badge?.let { ", $it" }.orEmpty()}${if (nameOnly) "" else ". Opens outside the app"}" }
+            .padding(vertical = 6.dp)
+            .testTag("provider-${kind.tag}-${p.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProviderLogo(p, 40.dp)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            item.badge?.let { b ->
+                Text(b, color = if (kind == WhereToWatchOffers.Kind.Included) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 2.dp)
+                        .background(if (kind == WhereToWatchOffers.Kind.Included) BrandColors.TealDark else MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+                        .padding(8.dp, 2.dp))
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            shown.forEach { p ->
-                Column(
-                    Modifier
-                        .width(64.dp)
-                        .clickable(onClickLabel = "Open ${p.name}") { onProvider(p) }
-                        .semantics(mergeDescendants = true) { contentDescription = "${p.name}. Opens outside the app" }
-                        .testTag("provider-$id-${p.id}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    ProviderLogo(p, 44.dp)
-                    Text(p.name, style = MaterialTheme.typography.labelSmall, maxLines = 2, textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        if (kind.watchButton || link != null) {
+            if (kind == WhereToWatchOffers.Kind.Included) {
+                FilledTonalButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
+            } else {
+                OutlinedButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
             }
+        } else if (!nameOnly) {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
         }
     }
+}
+
+/** "Netflix Standard with Ads" → "Netflix": the button names the brand. */
+private fun shortName(name: String): String = name.substringBefore(" with ").substringBefore(" Amazon Channel").substringBefore(" Standard").let {
+    if (it.length > 16) it.take(15).trimEnd() + "…" else it
 }
 
 @Composable

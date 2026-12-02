@@ -22,6 +22,8 @@ object TasteAdapter {
         streaming = m.streaming?.let { s ->
             TasteStreaming(s.updated, s.stream.map { it.name }, s.free.map { it.name }, s.rent.map { it.name }, s.buy.map { it.name })
         },
+        // 1.2 catalog `related` (hand-picked, catalog-only); empty → the model's feature-overlap fallback.
+        related = m.related.map { RelatedRef(movieId = it) },
     )
 
     /**

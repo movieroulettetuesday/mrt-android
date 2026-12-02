@@ -5,6 +5,7 @@ import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.movies.HalfStars
 import com.movieroulettetuesday.app.movies.MyServices
 import com.movieroulettetuesday.app.movies.PersonalRatings
+import com.movieroulettetuesday.app.movies.WatchStatus
 import com.movieroulettetuesday.app.roulette.SpinResult
 
 /** Everything the Movies tab's personal shelves show, worked out on the device from the shared model. */
@@ -19,6 +20,34 @@ data class ForYouShelves(
 
     companion object {
         val EMPTY = ForYouShelves(emptyList(), emptyList(), null, emptyList(), 0)
+        const val PAGE_LIMIT = 40
+
+        /**
+         * The full For You page: New to Me is the normal ranking; Rewatch Favorites ranks with rewatch on
+         * and keeps only watched movies rated 4+ stars (8+ half-stars), the shared rule.
+         */
+        fun page(
+            catalog: MovieCatalog,
+            ratings: PersonalRatings,
+            personalization: Personalization,
+            services: MyServices,
+            spins: List<SpinResult>,
+            nowDay: Long,
+            seed: Int = 0,
+        ): ForYouPage {
+            val tc = TasteAdapter.catalog(catalog)
+            val state = TasteAdapter.state(ratings, personalization, TasteAdapter.serviceNames(catalog, services), spins)
+            val rewatch = TasteModel.rank(tc, state.copy(rewatch = true), nowDay, seed, limit = catalog.movies.size)
+                .filter { ratings.status(it.movieId) == WatchStatus.Watched && (ratings.halfStars(it.movieId) ?: 0) >= TasteModel.REWATCH_MIN_HALF_STARS }
+            return ForYouPage(TasteModel.rank(tc, state, nowDay, seed, limit = PAGE_LIMIT), rewatch)
+        }
+
+        /** "If you like this": catalog movies from the shared related rule (feature overlap until related lists land). */
+        fun related(catalog: MovieCatalog, ratings: PersonalRatings, personalization: Personalization, services: MyServices, movieId: String, nowDay: Long): List<RelatedItem> {
+            val tc = TasteAdapter.catalog(catalog)
+            val state = TasteAdapter.state(ratings, personalization, TasteAdapter.serviceNames(catalog, services), emptyList())
+            return TasteModel.related(tc, state, movieId, nowDay).items.filter { it.movieId != null }
+        }
 
         fun build(
             catalog: MovieCatalog,
@@ -43,6 +72,8 @@ data class ForYouShelves(
         }
     }
 }
+
+data class ForYouPage(val newToMe: List<RankedMovie>, val rewatch: List<RankedMovie>)
 
 /**
  * Fixed, app-written reason copy (the spec's reasons; never model text). Mockup wording: "Because you

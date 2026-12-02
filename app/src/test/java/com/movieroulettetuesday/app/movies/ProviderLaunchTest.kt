@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.movies
 
+import androidx.compose.ui.test.assertHasNoClickAction
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -198,11 +199,14 @@ class ProviderChipTapTest {
             }
         }
         compose.onNodeWithTag("streaming-stream").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("provider-stream-8").assertIsDisplayed().assertHasClickAction().performClick()
+        // 1.2: a stream row with no catalog offerLinks entry is the name only (no tap, no launch).
+        compose.onNodeWithTag("provider-stream-8").assertIsDisplayed().assertHasNoClickAction()
         val app = ApplicationProvider.getApplicationContext<Application>()
-        assertEquals("https://www.netflix.com/search?q=The%20Thing", shadowOf(app).nextStartedActivity.dataString)
-        compose.onNodeWithTag("provider-stream-2303").assertIsDisplayed()
+        // 1.2 offers rules: the saved Paramount+ tier (Essential) moves to "On your services"; one row per brand.
+        compose.onNodeWithTag("provider-included-2616").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithTag("provider-included-2303").assertCountEquals(0)
         compose.onAllNodesWithTag("provider-stream-2616").assertCountEquals(0)
+        compose.onAllNodesWithTag("provider-stream-2303").assertCountEquals(0)
         compose.onNodeWithTag("streaming-free").performScrollTo()
         compose.onNodeWithTag("provider-free-331").assertHasClickAction().performClick()
         assertEquals(watch, shadowOf(app).nextStartedActivity.dataString)

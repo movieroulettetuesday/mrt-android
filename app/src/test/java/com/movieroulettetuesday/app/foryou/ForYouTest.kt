@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.foryou
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -96,7 +97,7 @@ class ForYouTest {
         compose.setContent {
             var pers by remember { mutableStateOf(p) }
             val s = remember(pers) { shelves(pers) }
-            MrtTheme { Surface(color = MaterialTheme.colorScheme.background) {
+            MrtTheme { Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 MoviesScreen(
                     MoviesInputs(catalog, ratings, stats, MyServices()), {}, {}, {},
                     personal = PersonalShelf(s, pers.lovedMovies, pers.personalize),
@@ -163,7 +164,7 @@ class ForYouTest {
         compose.setContent {
             var on by remember { mutableStateOf(true) }
             var hiddenList by remember { mutableStateOf(listOf("x" to "Troll 2", "y" to "Cats")) }
-            MrtTheme { Surface(color = MaterialTheme.colorScheme.background) {
+            MrtTheme { Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 PersonalizationScreen(
                     PersonalizationSettings(on, "Netflix, Tubi TV", hiddenList, listOf("The Thing")),
                     PersonalizationActions(
