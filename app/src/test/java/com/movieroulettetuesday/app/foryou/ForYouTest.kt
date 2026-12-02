@@ -8,6 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -126,6 +129,16 @@ class ForYouTest {
         assertEquals(listOf(first), hidden)
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodesWithTag("for-you-row-$first").fetchSemanticsNodes().size)
+        val shelf = compose.onNodeWithTag("for-you-row").fetchSemanticsNode().boundsInRoot
+        val tiles = compose.onAllNodes(
+            SemanticsMatcher("For You shelf tile") { node ->
+                val tag = node.config.getOrNull(SemanticsProperties.TestTag) ?: return@SemanticsMatcher false
+                tag.startsWith("for-you-row-")
+            },
+        ).fetchSemanticsNodes()
+        assertTrue("For You shelf should still have a poster after Not for me", tiles.isNotEmpty())
+        val leftmost = tiles.minBy { it.boundsInRoot.left }.boundsInRoot
+        assertTrue("new first poster should sit inside the shelf padding, not clipped on the left (${leftmost.left} vs ${shelf.left})", leftmost.left + 1f >= shelf.left)
         compose.onNodeWithText("Undo").performClick()
         assertEquals(listOf(first), undone)
         compose.onNodeWithTag("for-you-row-$first").assertIsDisplayed()

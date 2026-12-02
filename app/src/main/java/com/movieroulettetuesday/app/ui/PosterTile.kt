@@ -4,6 +4,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -88,7 +93,12 @@ fun PosterArt(
         movie.posterImageURL?.let { url ->
             val maxPx = 342
             val img by produceState(ArtworkLoader.cached(url, maxPx), url) { if (value == null) value = ArtworkLoader.load(listOf(url), maxPx) }
-            img?.let { androidx.compose.foundation.Image(it, null, Modifier.matchParentSize().testTag("poster-image"), contentScale = ContentScale.Crop) }
+            val bitmap = img
+            if (bitmap != null) {
+                androidx.compose.foundation.Image(bitmap, null, Modifier.matchParentSize().testTag("poster-image"), contentScale = ContentScale.Crop)
+            } else if (ArtworkLoader.enabled) {
+                PosterShimmer(Modifier.matchParentSize())
+            }
         }
         if (selected) {
             Icon(
@@ -121,13 +131,26 @@ fun PosterTile(
 ) {
     Column(modifier) {
         PosterArt(movie, catalog, Modifier.fillMaxWidth(), selected, badge)
-        Text(movie.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        Text(movie.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).testTag("poster-title"))
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("poster-subtitle"))
         }
     }
+}
+
+
+@Composable
+private fun PosterShimmer(modifier: Modifier) {
+    val pulse = rememberInfiniteTransition(label = "poster-shimmer")
+    val alpha by pulse.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.38f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "poster-shimmer-alpha",
+    )
+    Box(modifier.background(Color.White.copy(alpha = alpha)).testTag("poster-shimmer"))
 }
 
 private fun Color.compositeOver(background: Color): Color {

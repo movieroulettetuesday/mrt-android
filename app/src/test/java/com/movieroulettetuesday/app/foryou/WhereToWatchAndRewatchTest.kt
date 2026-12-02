@@ -11,6 +11,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -104,6 +106,28 @@ class WhereToWatchAndRewatchTest {
         assertEquals("no Watch button on rent/buy", 0, compose.onAllNodesWithTag("watch-on-2").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("$", substring = true).fetchSemanticsNodes().size)
         Shots.save(compose.activity, "where-to-watch")
+    }
+
+    @Test fun longProviderNamesStayInFullAndTheWatchButtonMovesBelow() {
+        val prime = StreamingInfo.Provider(119, "Amazon Prime Video")
+        val m = movie.copy(
+            id = "prime",
+            streaming = StreamingInfo(
+                link = "https://www.themoviedb.org/movie/1091/watch", updated = "2026-11-30",
+                stream = listOf(prime), free = emptyList(), rent = emptyList(), buy = emptyList(),
+            ),
+        )
+        compose.setContent {
+            MrtTheme { Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+                    WhereToWatchSection(m, MyServices(setOf(119)), onOpen = {},
+                        catalog = MovieCatalog(categories = emptyList(), movies = listOf(m)))
+                }
+            } }
+        }
+        compose.onNodeWithTag("provider-included-119").assertIsDisplayed().assertTextContains("Amazon Prime Video")
+        compose.onNodeWithTag("watch-on-119").assertIsDisplayed().assertTextEquals("Watch on Amazon Prime Video")
+        compose.onNodeWithText("Your service").assertIsDisplayed()
     }
 
     private val rated = catalog.movies.take(3)

@@ -113,7 +113,7 @@ fun MovieDetailScreen(
         }
         val spins = inputs.stats.spinCount(movie.id)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -266,6 +266,7 @@ private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers
     val link = item.offerUrl
     val nameOnly = kind == WhereToWatchOffers.Kind.Stream && link == null
     val open = { if (link != null) onOpenUrl(link) else ProviderLaunch.open(context, ProviderLaunch.plan(p, movie)); Unit }
+    val showWatch = kind.watchButton || link != null
     Row(
         Modifier.fillMaxWidth()
             .then(if (nameOnly) Modifier else Modifier.clickable(onClickLabel = "Watch on ${p.name}", onClick = open))
@@ -275,8 +276,8 @@ private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProviderLogo(p, 40.dp)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(p.name, fontWeight = FontWeight.SemiBold)
             item.badge?.let { b ->
                 Text(b, color = if (kind == WhereToWatchOffers.Kind.Included) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
@@ -284,23 +285,23 @@ private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers
                         .background(if (kind == WhereToWatchOffers.Kind.Included) BrandColors.TealDark else MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
                         .padding(8.dp, 2.dp))
             }
-        }
-        if (kind.watchButton || link != null) {
-            if (kind == WhereToWatchOffers.Kind.Included) {
-                FilledTonalButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
-            } else {
-                OutlinedButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 1) }
+            if (showWatch) {
+                if (kind == WhereToWatchOffers.Kind.Included) {
+                    FilledTonalButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 2) }
+                } else {
+                    OutlinedButton(open, Modifier.testTag("watch-on-${p.id}")) { Text("Watch on ${shortName(p.name)}", maxLines = 2) }
+                }
             }
-        } else if (!nameOnly) {
+        }
+        if (!showWatch && !nameOnly) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.outline)
         }
     }
 }
 
-/** "Netflix Standard with Ads" → "Netflix": the button names the brand. */
-private fun shortName(name: String): String = name.substringBefore(" with ").substringBefore(" Amazon Channel").substringBefore(" Standard").let {
-    if (it.length > 16) it.take(15).trimEnd() + "…" else it
-}
+/** "Netflix Standard with Ads" → "Netflix": the button names the brand, without cutting it short. */
+private fun shortName(name: String): String =
+    name.substringBefore(" with ").substringBefore(" Amazon Channel").substringBefore(" Standard")
 
 @Composable
 private fun ListenSection(movie: Movie, catalog: MovieCatalog, episodesByGUID: Map<String, PodcastEpisode>, onOpen: (String) -> Unit) {
