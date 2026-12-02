@@ -38,6 +38,12 @@ class RouletteViewModel(
     private val jackpot: JackpotSelector = RatingWeightedSelector(),
     /** Each recorded spin (movie, credited category, epoch ms): the home-screen widget's "last spin". */
     private val onSpinRecorded: (Movie, RouletteCategory, Long) -> Unit = { _, _, _ -> },
+    /**
+     * 1.2 taste model "kept spin" (MRT App, Dec 1): a revealed pick the user didn't re-spin before
+     * leaving the reveal. Called with the movie and the reveal time (epoch ms) when the reveal closes
+     * without Spin Again.
+     */
+    private val onKept: (Movie, Long) -> Unit = { _, _ -> },
 ) : ViewModel(scope) {
 
     data class Reveal(
@@ -47,6 +53,7 @@ class RouletteViewModel(
         /** Spins of this movie on this device, including this one. */
         val spinCount: Int,
         val isJackpot: Boolean = false,
+        val revealedAtEpochMs: Long = 0,
     )
 
     /**
@@ -277,7 +284,7 @@ class RouletteViewModel(
         _state.update {
             it.copy(
                 notice = if (isJackpot) "Infamous Jackpot!" else null,
-                reveal = Reveal(result.id, movie, category, history.spinCount(movie.id), isJackpot),
+                reveal = Reveal(result.id, movie, category, history.spinCount(movie.id), isJackpot, result.timestampEpochMs),
             )
         }
     }
@@ -289,7 +296,8 @@ class RouletteViewModel(
     }
 
     fun dismissReveal() {
-        if (_state.value.reveal == null) return
+        val closing = _state.value.reveal ?: return
+        if (!spinAgainRequested) runCatching { onKept(closing.movie, closing.revealedAtEpochMs) }
         _state.update { it.copy(reveal = null) }
         applyPendingIfIdle()
         if (spinAgainRequested) {

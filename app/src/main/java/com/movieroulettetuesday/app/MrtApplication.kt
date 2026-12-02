@@ -57,6 +57,8 @@ class MrtApplication : Application() {
         ArtworkLoader.diskDir = File(cacheDir, "artwork")
         if (!isUnderTest) suggestionModel = MlKitSuggestionModel()
         if (!isUnderTest) nlSearchModel = com.movieroulettetuesday.app.search.nl.MlKitNLSearchModel()
+        // 1.2: fix existingUser now, before anything this session writes ratings, spins or services.
+        personalization.value
         if (!isUnderTest && preferences.newEpisodeAlerts.value) NewEpisodeSchedule.schedule(this) // KEEP: no reset
         val config = if (isUnderTest) CommunityConfig.disabled
         else CommunityConfig.fromBuild(BuildConfig.MRT_CLOUDKIT_API_TOKEN, BuildConfig.MRT_RELAY_URL)
@@ -174,6 +176,20 @@ class MrtApplication : Application() {
     }
 
     val preferences: AppPreferences by lazy { AppPreferences(settings) }
+
+    /**
+     * 1.2 taste state (Personalize switch, loved movies, Not for me, kept spins, onboarding flags).
+     * On device only. `existingUser` is fixed on the first 1.2 launch (MRT App rule, never recomputed).
+     */
+    val personalization: com.movieroulettetuesday.app.taste.PersonalizationStore by lazy {
+        com.movieroulettetuesday.app.taste.PersonalizationStore(
+            if (isUnderTest) null else File(filesDir, com.movieroulettetuesday.app.taste.PersonalizationStore.FILE_NAME),
+        ).also { store ->
+            store.markExistingUserOnce {
+                com.movieroulettetuesday.app.taste.TasteAdapter.hasExistingData(personalRatings.ratings.value, spinHistory.totalSpins, myServices.value)
+            }
+        }
+    }
 
     /** wheel-spin.m4a player; silent under tests. */
     val spinSound: com.movieroulettetuesday.app.roulette.SpinFeedback by lazy {
