@@ -26,10 +26,9 @@ fun OnboardingGate(app: MrtApplication) {
     if (!fromCard && !showsOnboardingSheet(p)) return
     val catalogState by app.catalogRepository.state.collectAsStateWithLifecycle()
     val catalog = (catalogState as? CatalogRepository.State.Loaded)?.catalog ?: return
-    val episodes by app.episodeRepository.state.collectAsStateWithLifecycle()
     val services by app.myServices.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val order = remember(catalog, episodes) { TasteAdapter.episodeOrder(catalog, episodes.episodes) }
+    val order = remember(catalog) { TasteAdapter.episodeOrder(catalog) }
     val detected = remember(catalog) {
         catalog.movies.firstOrNull()?.let { InstalledServices.detect(context, OnboardingModel.serviceChoices(catalog), it) }.orEmpty()
     }

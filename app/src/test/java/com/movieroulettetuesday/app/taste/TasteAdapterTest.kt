@@ -4,7 +4,6 @@ import com.movieroulettetuesday.app.catalog.CatalogJson
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.MovieCatalog
 import com.movieroulettetuesday.app.catalog.StreamingInfo
-import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.movies.MyServices
 import com.movieroulettetuesday.app.movies.PersonalRatings
 import com.movieroulettetuesday.app.movies.WatchStatus
@@ -19,16 +18,15 @@ class TasteAdapterTest {
     private fun movie(id: String, vararg eps: String, stream: List<StreamingInfo.Provider> = emptyList(), free: List<StreamingInfo.Provider> = emptyList()) =
         Movie(id, id, 2000, "Drama", episodeIds = eps.toList(), streaming = StreamingInfo(stream = stream, free = free))
 
-    @Test fun episodeOrderIsSeasonThenEpisodeNewestFirstThenUnknownsByBuzzsproutId() {
+    @Test fun episodeOrderIsBuzzsproutNumberDescending() {
         val catalog = MovieCatalog(categories = emptyList(), movies = listOf(
-            movie("a", "Buzzsprout-100"), movie("b", "Buzzsprout-300"), movie("c", "Buzzsprout-200", "Buzzsprout-900"), movie("d", "Buzzsprout-50"),
+            movie("a", "Buzzsprout-100"), movie("b", "Buzzsprout-300"), movie("c", "Buzzsprout-200", "Buzzsprout-900"), movie("d", "Buzzsprout-50", "Buzzsprout-300"),
+            movie("e", "Buzzsprout-1000"),
         ))
-        val eps = listOf(
-            PodcastEpisode("Buzzsprout-100", "x", season = 4, episode = 42),
-            PodcastEpisode("Buzzsprout-300", "x", season = 4, episode = 3),
-            PodcastEpisode("Buzzsprout-200", "x", season = 3, episode = 50),
-        )
-        assertEquals(listOf("Buzzsprout-100", "Buzzsprout-300", "Buzzsprout-200", "Buzzsprout-900", "Buzzsprout-50"), TasteAdapter.episodeOrder(catalog, eps))
+        // Numeric, not lexicographic: 1000 beats 900; duplicates collapse.
+        assertEquals(listOf("Buzzsprout-1000", "Buzzsprout-900", "Buzzsprout-300", "Buzzsprout-200", "Buzzsprout-100", "Buzzsprout-50"), TasteAdapter.episodeOrder(catalog))
+        assertEquals(42L, TasteAdapter.buzzsproutNumber("Buzzsprout-42"))
+        assertEquals(null, TasteAdapter.buzzsproutNumber("other-42"))
     }
 
     @Test fun serviceNamesComeFromTheCatalogProviders() {
@@ -67,7 +65,7 @@ class TasteAdapterTest {
     /** The real bundled catalog runs through the model: For You and films like X fill without posters or related lists. */
     @Test fun bundledCatalogRanksAndRelates() {
         val catalog = CatalogJson.decode(SharedVectors.bundledBytes)
-        val tc = TasteAdapter.catalog(catalog, emptyList())
+        val tc = TasteAdapter.catalog(catalog)
         assertEquals(catalog.movies.size, tc.movies.size)
         val loved = catalog.movies.filter { "cat-horror" in it.categories }.take(3).map { it.id }
         val state = TasteAdapter.state(PersonalRatings(), Personalization(lovedMovies = loved), emptyList(), emptyList())

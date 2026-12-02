@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 class OnboardingTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val catalog = CatalogJson.decode(File("src/main/assets/movies.json").readBytes())
-    private val order = TasteAdapter.episodeOrder(catalog, emptyList())
+    private val order = TasteAdapter.episodeOrder(catalog)
 
     @Test fun modelOrdersByNewestEpisodeCapsAtThreeAndCollapsesBrands() {
         val ordered = OnboardingModel.pickOrder(catalog, order)
