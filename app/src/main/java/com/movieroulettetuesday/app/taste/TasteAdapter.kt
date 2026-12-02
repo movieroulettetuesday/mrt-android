@@ -2,7 +2,6 @@ package com.movieroulettetuesday.app.taste
 
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.MovieCatalog
-import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.movies.MyServices
 import com.movieroulettetuesday.app.movies.PersonalRatings
 import com.movieroulettetuesday.app.roulette.SpinResult
@@ -26,25 +25,17 @@ object TasteAdapter {
     )
 
     /**
-     * Episode order (MRT App, Dec 1): the catalog's episode ids, newest first by season then episode
-     * (S4E42 first). The catalog has no S/E numbers, so they come from the episodes the app knows; ids
-     * without S/E follow, by Buzzsprout numeric id descending.
+     * Episode order (MRT App ruling, Dec 1, matches iOS): the catalog's distinct episode ids sorted by
+     * the number after "Buzzsprout-", descending (newest first). No titles, no feed order. Ids without
+     * that number (none today) go last, by id, so the order stays total.
      */
-    fun episodeOrder(catalog: MovieCatalog, episodes: Collection<PodcastEpisode>): List<String> {
-        val se = episodes.associateBy { it.guid }
-        val ids = catalog.movies.flatMap { it.episodeIds }.distinct()
-        fun numeric(id: String) = id.substringAfterLast('-').toLongOrNull() ?: -1L
-        return ids.sortedWith(
-            compareByDescending<String> { se[it]?.season != null && se[it]?.episode != null }
-                .thenByDescending { se[it]?.season ?: -1 }
-                .thenByDescending { se[it]?.episode ?: -1 }
-                .thenByDescending(::numeric)
-                .thenBy { it },
-        )
-    }
+    fun episodeOrder(catalog: MovieCatalog): List<String> =
+        catalog.movies.flatMap { it.episodeIds }.distinct()
+            .sortedWith(compareByDescending<String> { buzzsproutNumber(it) ?: -1L }.thenBy { it })
 
-    fun catalog(catalog: MovieCatalog, episodes: Collection<PodcastEpisode>) =
-        TasteCatalog(catalog.movies.map(::movie), episodeOrder(catalog, episodes))
+    fun buzzsproutNumber(id: String): Long? = id.substringAfter("Buzzsprout-", "").takeIf { it.isNotEmpty() }?.toLongOrNull()
+
+    fun catalog(catalog: MovieCatalog) = TasteCatalog(catalog.movies.map(::movie), episodeOrder(catalog))
 
     /** My Services are provider ids; the model matches display names by brand. */
     fun serviceNames(catalog: MovieCatalog?, services: MyServices): List<String> {
