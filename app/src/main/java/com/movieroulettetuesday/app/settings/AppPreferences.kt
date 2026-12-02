@@ -35,6 +35,22 @@ class AppPreferences(private val store: KeyValueStore) {
     private val _autoShareRatings = MutableStateFlow(store.getBoolean(AUTO_SHARE_RATINGS, false))
     val autoShareRatings: StateFlow<Boolean> = _autoShareRatings.asStateFlow()
 
+    /** Holiday skin (snow, wheel lights) during [com.movieroulettetuesday.app.holiday.HolidaySeason]. On by default. */
+    private val _holidayTheme = MutableStateFlow(store.getBoolean(HOLIDAY_THEME, true))
+    val holidayTheme: StateFlow<Boolean> = _holidayTheme.asStateFlow()
+
+    private val _holidayIconOffered = MutableStateFlow(store.getString(HOLIDAY_ICON_OFFERED)?.toIntOrNull())
+    /** Season (December's year) the one-time holiday icon offer was shown, or null. */
+    val holidayIconOffered: StateFlow<Int?> = _holidayIconOffered.asStateFlow()
+
+    private val _holidayRevertAsked = MutableStateFlow(store.getString(HOLIDAY_REVERT_ASKED)?.toIntOrNull())
+    /** Season the "switch back to the classic icon?" prompt was answered for, or null. */
+    val holidayRevertAsked: StateFlow<Int?> = _holidayRevertAsked.asStateFlow()
+
+    fun setHolidayTheme(on: Boolean) { store.putBoolean(HOLIDAY_THEME, on); _holidayTheme.value = on }
+    fun markHolidayIconOffered(season: Int) { store.putString(HOLIDAY_ICON_OFFERED, season.toString()); _holidayIconOffered.value = season }
+    fun markHolidayRevertAsked(season: Int) { store.putString(HOLIDAY_REVERT_ASKED, season.toString()); _holidayRevertAsked.value = season }
+
     fun setAppearance(value: AppearancePreference) { store.putString(AppearancePreference.STORAGE_KEY, value.raw); _appearance.value = value }
     fun setTickSound(on: Boolean) { store.putBoolean(TICK_SOUND, on); _tickSound.value = on }
     fun setHaptics(on: Boolean) { store.putBoolean(HAPTICS, on); _haptics.value = on }
@@ -46,6 +62,9 @@ class AppPreferences(private val store: KeyValueStore) {
         const val HAPTICS = "settings.haptics"
         const val NEW_EPISODE_ALERTS = "settings.newEpisodeAlerts"
         const val AUTO_SHARE_RATINGS = "settings.autoShareRatings"
+        const val HOLIDAY_THEME = "settings.holidayTheme"
+        const val HOLIDAY_ICON_OFFERED = "holiday.iconOfferedSeason"
+        const val HOLIDAY_REVERT_ASKED = "holiday.revertAskedSeason"
     }
 }
 

@@ -46,7 +46,7 @@ Branch per change (`setup/…`, `feature/…`, `fix/…`) → gate (tests + lint
 ## Decisions
 - **Package / applicationId `com.movieroulettetuesday.app`.** It is the same as the iOS bundle id (`com.movieroulettetuesday.app`) and the CloudKit/App Group naming, and it is permanent on Play. The Kotlin namespace is the same.
 - **Versioning:** `versionName` is semantic MAJOR.MINOR.PATCH (starts at 1.0.0). `versionCode` is an integer, +1 for every build uploaded to Play, never reused (starts at 1; Play max is 2,100,000,000). The catalog cache is keyed by versionCode, like iOS uses CFBundleVersion.
-- minSdk 26, targetSdk/compileSdk 36 (Play requirement for new apps from Aug 31, 2026).
+- minSdk 26, targetSdk 36, compileSdk 37.1 (needed by Compose BOM 2026.11.01 / Material3 1.5.0).
 - The single activity is Compose; tabs match iOS (Roulette, Episodes, Movies, Stats). The tab icon avoids dice (Matthew asked iOS to drop dice imagery).
 - The manifest removes `com.google.android.gms.permission.AD_ID` (`tools:node="remove"`; verified absent in merged debug and release manifests). `usesCleartextTraffic=false` plus a network security config with cleartext off. Backups are off (`allowBackup=false`).
 - Release signing comes only from `MRT_UPLOAD_KEYSTORE`, `MRT_UPLOAD_KEYSTORE_PASSWORD`, `MRT_UPLOAD_KEY_ALIAS` and `MRT_UPLOAD_KEY_PASSWORD`. When any is missing, the release build is unsigned (logged). Upload key lives at `/home/box/mrt-secrets/play-upload/` (outside git); passwords in env. **Backup plan still TBD** — tracked on the go-live checklist.

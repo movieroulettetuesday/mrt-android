@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static string of lights for the widget during the holiday season (shared bulb colors, mrt-shared/holiday). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="140dp" android:height="16dp" android:viewportWidth="140" android:viewportHeight="16">
+    <path android:strokeColor="#2E4A3E" android:strokeWidth="1.2" android:fillColor="#00000000" android:pathData="M2,3 Q70.0,10 138,3" />
+    <path android:fillColor="#C62833" android:pathData="M8.0,5.8 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#F2C14E" android:pathData="M23.5,7.0 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#1F7A4D" android:pathData="M39.0,7.8 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#4FA3E0" android:pathData="M54.5,8.3 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#C62833" android:pathData="M70.0,8.5 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#F2C14E" android:pathData="M85.5,8.3 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#1F7A4D" android:pathData="M101.0,7.8 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#4FA3E0" android:pathData="M116.5,7.0 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#C62833" android:pathData="M132.0,5.8 m-3.2,3.2 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+</vector>

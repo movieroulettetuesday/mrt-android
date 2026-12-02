@@ -1,7 +1,7 @@
 {
   "_generated" : {
     "by" : "tools/vector-gen (runs iOS RouletteCore unchanged)",
-    "iosCommit" : "f3a6a04",
+    "iosCommit" : "541a48f",
     "note" : "Do not edit by hand. Non-finite numbers are encoded as the strings \"NaN\", \"Infinity\", \"-Infinity\". Compare floats with abs tolerance 1e-9 unless a case says otherwise. Dates are ISO-8601 UTC."
   },
   "appSpinSequence" : {
@@ -127,7 +127,7 @@
           {
             "categoryId" : "cat-scifi",
             "landed" : "cat-scifi",
-            "movieId" : "project-hail-mary-2026",
+            "movieId" : "excalibur-1981",
             "outcome" : "normal",
             "rotation" : 38703,
             "wasForcedRespin" : false
@@ -135,7 +135,7 @@
           {
             "categoryId" : "cat-scifi",
             "landed" : "cat-scifi",
-            "movieId" : "the-thing-1982",
+            "movieId" : "lord-of-illusions-1995",
             "outcome" : "normal",
             "rotation" : 41241.722582498543,
             "wasForcedRespin" : false

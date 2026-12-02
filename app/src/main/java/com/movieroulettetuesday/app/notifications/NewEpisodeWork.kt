@@ -18,7 +18,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.movieroulettetuesday.app.MainActivity
+import com.movieroulettetuesday.app.MrtActivity
 import com.movieroulettetuesday.app.MrtApplication
 import com.movieroulettetuesday.app.R
 import java.util.concurrent.TimeUnit
@@ -41,7 +41,7 @@ class NewEpisodeNotifier(private val context: Context) : EpisodeNotifier {
     override fun notify(text: NewEpisodeDiff.Text, guid: String) {
         if (!canPost()) return
         ensureChannel()
-        val open = Intent(context, MainActivity::class.java)
+        val open = Intent(context, MrtActivity::class.java)
             .setAction(ACTION_OPEN_EPISODE)
             .putExtra(EXTRA_GUID, guid)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

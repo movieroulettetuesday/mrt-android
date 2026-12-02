@@ -47,25 +47,54 @@
         android:theme="@style/Theme.MRT"
         android:usesCleartextTraffic="false"
         tools:targetApi="36">
+        <!-- The real activity. The launcher entries are the two aliases below, so the app icon can switch
+             (opt-in holiday icon). The classic alias keeps the old component name ".MainActivity", so
+             existing home-screen icons survive the update. Deep links, widget, notification and shortcut
+             intents all target MrtActivity directly and keep working whichever icon is on. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".MrtActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.MRT">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mrt" />
             </intent-filter>
+        </activity>
+
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MrtActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".HolidayLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_holiday"
+            android:roundIcon="@mipmap/ic_launcher_holiday"
+            android:targetActivity=".MrtActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <receiver
             android:name=".widget.SpinOfTheDayWidgetReceiver"

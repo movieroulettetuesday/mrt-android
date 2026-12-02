@@ -22,6 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
@@ -77,12 +79,16 @@ data class SettingsState(
     val autoShareRatings: Boolean? = null,
     val communityEnabled: Boolean = false,
     val tickSound: Boolean = true,
+    val holidayTheme: Boolean = true,
+    val holidayIcon: Boolean = false,
 )
 
 class SettingsActions(
     val setAppearance: (AppearancePreference) -> Unit,
     val setHaptics: (Boolean) -> Unit,
     val setTickSound: (Boolean) -> Unit = {},
+    val setHolidayTheme: (Boolean) -> Unit = {},
+    val setHolidayIcon: (Boolean) -> Unit = {},
     val setNewEpisodeAlerts: (Boolean) -> Unit,
     val setAutoShareRatings: (Boolean) -> Unit,
     val openMyServices: () -> Unit,
@@ -107,6 +113,10 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
         Section("Spin", "Sound plays at media volume. Tap STOP in the center to stop a spin early.") {
             ToggleRow("Spin sound", Icons.Filled.MusicNote, state.tickSound, actions.setTickSound, "settings-tick-sound")
             ToggleRow("Haptics", Icons.Filled.Vibration, state.haptics, actions.setHaptics, "settings-haptics")
+        }
+        Section("Holidays", "Snow and wheel lights run Dec 1 through Jan 1. On some phones the home-screen icon moves back to the app drawer when the icon changes.") {
+            ToggleRow("Holiday theme", Icons.Filled.AcUnit, state.holidayTheme, actions.setHolidayTheme, "settings-holiday-theme")
+            ToggleRow("Holiday app icon", Icons.Filled.Celebration, state.holidayIcon, actions.setHolidayIcon, "settings-holiday-icon")
         }
         Section("Notifications", "Checks for new episodes in the background, so alerts can arrive late.") {
             ToggleRow("New-episode alert", Icons.Filled.Mail, state.newEpisodeAlerts, actions.setNewEpisodeAlerts, "settings-new-episode-alert")

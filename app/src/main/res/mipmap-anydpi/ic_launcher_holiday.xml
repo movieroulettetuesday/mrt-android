@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Holiday icon (MRT App shared art, mrt-shared/holiday, Nov 29 2026). Full-bleed foreground. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_holiday_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_holiday_monochrome" />
+</adaptive-icon>

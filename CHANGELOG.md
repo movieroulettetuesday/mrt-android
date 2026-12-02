@@ -2,6 +2,15 @@
 
 All notable changes to Movie Roulette Tuesday for Android.
 
+## 1.1.1 (versionCode 4)
+
+Released Nov 29, 2026 as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.1.1-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)).
+
+- Holiday theme from Dec 1 through Jan 1: lights around the wheel and snow on the Roulette tab, still when animations are off or Battery Saver is on. Settings > Holidays turns it off. The Spin of the Day widget shows a row of lights during the season.
+- Optional holiday app icon, offered once in December, with a one-time question after Jan 1 about switching back. Switch either way in Settings > Holidays.
+- New holiday icon art, shared with iOS.
+- Under the hood: the launcher icon now comes from two activity-aliases, and the app's activity is `MrtActivity`. The classic icon keeps its old component name, so home-screen icons survive this update.
+
 ## 1.1 (versionCode 3)
 
 Released Nov 19, 2026 as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.1-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)).

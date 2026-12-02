@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 
 /**
- * `mrt://` routes into [com.movieroulettetuesday.app.MainActivity]. Path segments are decoded.
+ * `mrt://` routes into [com.movieroulettetuesday.app.MrtActivity]. Path segments are decoded.
  * Host is the verb (`spin`, `movie`, `episode`, `watchlist`, `wtw`, `suggest`, `latest`, `watched`).
  */
 sealed class DeepLink {
@@ -54,7 +54,7 @@ sealed class DeepLink {
 
     companion object {
         const val SCHEME = "mrt"
-        const val ACTIVITY = "com.movieroulettetuesday.app.MainActivity"
+        const val ACTIVITY = "com.movieroulettetuesday.app.MrtActivity"
         const val HOST_SPIN = "spin"
         const val HOST_MOVIE = "movie"
         const val HOST_EPISODE = "episode"
