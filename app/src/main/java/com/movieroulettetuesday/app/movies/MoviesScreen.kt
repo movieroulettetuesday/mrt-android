@@ -77,6 +77,12 @@ import com.movieroulettetuesday.app.search.nl.NLSearchModel
 import com.movieroulettetuesday.app.search.nl.NLSearchVocab
 import com.movieroulettetuesday.app.search.nl.UnavailableNLSearchModel
 import com.movieroulettetuesday.app.search.nl.rememberNLSearch
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.launch
 
 data class MoviesInputs(
@@ -111,7 +117,13 @@ fun MoviesScreen(
     /** A parsed question named the Episodes list: move the query and chips there. */
     onNLSwitch: (NLSearchFilter.Kind, String, NLSearchFilter) -> Unit = { _, _, _ -> },
     onNLDownloadable: () -> Unit = {},
+    /** 1.2 personal shelves (For You, Because you liked X). Null shows the plain list. */
+    personal: PersonalShelf? = null,
+    personalActions: PersonalActions? = null,
 ) {
+    val snackbar = remember { SnackbarHostState() }
+    var why by remember { mutableStateOf<ShelfPick?>(null) }
+    val haptics = LocalHapticFeedback.current
     var query by rememberSaveable { mutableStateOf("") }
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var listFilter by rememberSaveable { mutableStateOf(MovieListFilter.All) }
@@ -145,7 +157,28 @@ fun MoviesScreen(
     val nlFilter = nl.filterFor(query)
     val q = MovieQuery(query, categoryId, listFilter, sort, onMyServices, nlFilter)
 
-    Column(modifier.fillMaxSize()) {
+    fun hide(pick: ShelfPick) {
+        val a = personalActions ?: return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        a.notForMe(pick.movie.id)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar("We won't suggest ${pick.movie.title}", "Undo", duration = SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) a.undoNotForMe(pick.movie.id)
+        }
+    }
+    val onMenu: (ShelfPick, ShelfMenuAction) -> Unit = { pick, action ->
+        val id = pick.movie.id
+        when (action) {
+            ShelfMenuAction.Watchlist -> personalActions?.setStatus(id, if (inputs.ratings.status(id) == WatchStatus.WantToWatch) null else WatchStatus.WantToWatch)
+            ShelfMenuAction.Watched -> personalActions?.setStatus(id, WatchStatus.Watched)
+            ShelfMenuAction.Why -> why = pick
+            ShelfMenuAction.NotForMe -> hide(pick)
+        }
+    }
+
+    Box(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Movies") },
             actions = {
@@ -202,6 +235,9 @@ fun MoviesScreen(
                         }
                     }
                 }
+                if (q.isPlain && personal != null && personalActions != null) {
+                    personalSection(personal, personalActions, catalog, inputs.ratings, onOpenMovie, onMenu) { listFilter = MovieListFilter.Watchlist; onMyServices = true }
+                }
                 if (q.isPlain) {
                     item {
                         Row(Modifier.fillMaxWidth().clickable(onClick = onSuggest).padding(16.dp, 12.dp).testTag("suggest-row"),
@@ -232,6 +268,18 @@ fun MoviesScreen(
                 }
             }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).testTag("movies-snackbar"))
+    }
+    val pick = why
+    if (pick != null && catalog != null) {
+        WhyThisSheet(
+            pick, catalog, inputs.ratings, personal?.lovedMovies.orEmpty(), inputs.episodesByGUID,
+            onDismiss = { why = null },
+            onHear = personalActions?.openEpisode?.let { open -> { guid: String -> why = null; open(guid) } },
+            onWatchlist = { onMenu(pick, ShelfMenuAction.Watchlist) },
+            onNotForMe = { why = null; hide(pick) },
+        )
     }
 }
 

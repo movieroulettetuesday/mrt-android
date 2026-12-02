@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,8 +40,16 @@ fun posterInitial(title: String): String {
 }
 
 /** Category color behind the fallback tile (the movie's first category, grey when unknown). */
-fun posterColor(movie: Movie, catalog: MovieCatalog?): Color =
-    movie.categories.firstNotNullOfOrNull { catalog?.category(it) }?.let { Color(it.displayColor.argb) } ?: Color(0xFF6B7B80)
+fun posterColor(movie: Movie, catalog: MovieCatalog?): Color {
+    val base = movie.categories.firstNotNullOfOrNull { catalog?.category(it) }?.let { Color(it.displayColor.argb) } ?: Color(0xFF6B7B80)
+    // Same category family, but neighbours on a shelf shouldn't look identical: nudge hue and depth per title.
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(base.toArgb(), hsv)
+    val h = Math.floorMod(movie.id.hashCode(), 7) - 3
+    hsv[0] = (hsv[0] + h * 9f + 360f) % 360f
+    hsv[2] = (hsv[2] * (0.82f + Math.floorMod(movie.id.hashCode() / 7, 4) * 0.06f)).coerceIn(0.25f, 0.95f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
 
 /**
  * The 1.2 poster: the spec's designed fallback tile (category color, big initial, soft shade) until

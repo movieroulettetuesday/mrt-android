@@ -1,0 +1,333 @@
+package com.movieroulettetuesday.app.movies
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.movieroulettetuesday.app.catalog.Movie
+import com.movieroulettetuesday.app.catalog.MovieCatalog
+import com.movieroulettetuesday.app.episodes.PodcastEpisode
+import com.movieroulettetuesday.app.taste.ForYouShelves
+import com.movieroulettetuesday.app.taste.MoviesRow
+import com.movieroulettetuesday.app.taste.Reason
+import com.movieroulettetuesday.app.taste.ReasonText
+import com.movieroulettetuesday.app.ui.PosterArt
+import com.movieroulettetuesday.app.ui.PosterTile
+import com.movieroulettetuesday.app.ui.theme.BrandColors
+
+/** The Movies tab's personal part (1.2): shelves from the shared taste model plus the user's lists. */
+data class PersonalShelf(
+    val shelves: ForYouShelves,
+    val lovedMovies: List<String> = emptyList(),
+    val personalize: Boolean = true,
+)
+
+class PersonalActions(
+    val notForMe: (String) -> Unit,
+    val undoNotForMe: (String) -> Unit,
+    val setStatus: (String, WatchStatus?) -> Unit,
+    val openCard: () -> Unit,
+    val dismissCard: () -> Unit,
+    val openEpisode: (String) -> Unit = {},
+    /** Full For You page (with Rewatch Favorites); null hides "See All". */
+    val seeAll: (() -> Unit)? = null,
+)
+
+/** What a long-press / Why this? acts on. */
+data class ShelfPick(val movie: Movie, val reasons: List<Reason>)
+
+@Composable
+fun PersonalizeCard(onStart: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth().padding(16.dp, 8.dp).testTag("personalize-card"),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Personalize for me", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("Pick 3 movies you love and your services, and For You fills in with shows you'll want to hear.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            IconButton(onDismiss, Modifier.testTag("personalize-card-dismiss")) { Icon(Icons.Filled.Close, "Not now") }
+        }
+        Button(onStart, Modifier.padding(16.dp, 8.dp, 16.dp, 14.dp).testTag("personalize-card-start")) { Text("Personalize in 30 Seconds") }
+    }
+}
+
+@Composable
+fun ShelfHeader(title: String, subtitle: String?, actionLabel: String? = null, onAction: (() -> Unit)? = null, tag: String) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 16.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        if (actionLabel != null && onAction != null) TextButton(onAction, Modifier.testTag("$tag-action")) { Text(actionLabel) }
+    }
+}
+
+@Composable
+fun PosterShelf(
+    items: List<ShelfPick>,
+    catalog: MovieCatalog,
+    shelf: PersonalShelf,
+    ratings: PersonalRatings,
+    tag: String,
+    onOpen: (String) -> Unit,
+    onMenu: (ShelfPick, ShelfMenuAction) -> Unit,
+) {
+    val state = rememberLazyListState()
+    val ids = items.map { it.movie.id }
+    var seen by remember { mutableStateOf(ids) }
+    LaunchedEffect(ids) {
+        // Undo puts a poster back: bring it into view instead of leaving it off-screen behind the anchor.
+        val back = ids.indexOfFirst { it !in seen }
+        seen = ids
+        if (back >= 0) state.animateScrollToItem(back)
+    }
+    LazyRow(
+        Modifier.fillMaxWidth().testTag(tag),
+        state = state,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(items, key = { it.movie.id }) { pick ->
+            ShelfTile(pick, catalog, ratings, shelf.lovedMovies, ratings.status(pick.movie.id), onOpen, onMenu, "$tag-${pick.movie.id}", Modifier.animateItem())
+        }
+    }
+}
+
+enum class ShelfMenuAction { Watchlist, Watched, Why, NotForMe }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfTile(
+    pick: ShelfPick,
+    catalog: MovieCatalog,
+    ratings: PersonalRatings,
+    loved: List<String>,
+    status: WatchStatus?,
+    onOpen: (String) -> Unit,
+    onMenu: (ShelfPick, ShelfMenuAction) -> Unit,
+    tileTag: String,
+    modifier: Modifier = Modifier,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val m = pick.movie
+    Box(modifier) {
+        PosterTile(
+            m, catalog,
+            badge = if (m.episodeIds.isNotEmpty()) "On the show" else null,
+            subtitle = ReasonText.short(pick.reasons.firstOrNull(), catalog, ratings, loved),
+            modifier = Modifier.width(132.dp)
+                .combinedClickable(
+                    onClick = { onOpen(m.id) },
+                    onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
+                    onLongClickLabel = "More for ${m.title}",
+                )
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Why this?") { onMenu(pick, ShelfMenuAction.Why); true },
+                        CustomAccessibilityAction("Not for me") { onMenu(pick, ShelfMenuAction.NotForMe); true },
+                    )
+                }
+                .testTag(tileTag),
+        )
+        DropdownMenu(menu, { menu = false }, Modifier.testTag("tile-menu")) {
+            val onList = status == WatchStatus.WantToWatch
+            MenuItem(if (onList) "Remove from Watchlist" else "Add to Watchlist", if (onList) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, "menu-watchlist") {
+                menu = false; onMenu(pick, ShelfMenuAction.Watchlist)
+            }
+            MenuItem("Mark Watched", Icons.Filled.Visibility, "menu-watched") { menu = false; onMenu(pick, ShelfMenuAction.Watched) }
+            MenuItem("Why This?", Icons.Filled.Info, "menu-why") { menu = false; onMenu(pick, ShelfMenuAction.Why) }
+            HorizontalDivider()
+            DropdownMenuItem(
+                { Text("Not for Me", color = MaterialTheme.colorScheme.error) },
+                { menu = false; onMenu(pick, ShelfMenuAction.NotForMe) },
+                trailingIcon = { Icon(Icons.Filled.ThumbDown, null, tint = MaterialTheme.colorScheme.error) },
+                modifier = Modifier.testTag("menu-not-for-me"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(label: String, icon: ImageVector, tag: String, onClick: () -> Unit) =
+    DropdownMenuItem({ Text(label) }, onClick, trailingIcon = { Icon(icon, null) }, modifier = Modifier.testTag(tag))
+
+private fun reasonIcon(r: Reason): ImageVector = when (r) {
+    is Reason.BecauseYouLiked -> Icons.Filled.Star
+    is Reason.OnYourServices, is Reason.FreeOn -> Icons.Filled.Tv
+    is Reason.FromEpisode, is Reason.WeCovered -> Icons.Filled.Mic
+    Reason.OnWatchlist -> Icons.Filled.Bookmark
+    else -> Icons.Filled.Category
+}
+
+/** "Why this?" (mockup `for-you-v2.png`): the app-written reasons, then Hear the Episode, Watchlist, Not for Me. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WhyThisSheet(
+    pick: ShelfPick,
+    catalog: MovieCatalog,
+    ratings: PersonalRatings,
+    loved: List<String>,
+    episodes: Map<String, PodcastEpisode>,
+    onDismiss: () -> Unit,
+    onHear: ((String) -> Unit)?,
+    onWatchlist: () -> Unit,
+    onNotForMe: () -> Unit,
+) {
+    val m = pick.movie
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), modifier = Modifier.testTag("why-sheet")) {
+        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PosterArt(m, catalog, Modifier.width(64.dp))
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(m.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(catalog.subtitle(m), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Text("Why this?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp, bottom = 4.dp))
+            pick.reasons.forEachIndexed { i, r ->
+                if (i > 0) HorizontalDivider()
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("why-reason-$i"), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(reasonIcon(r), null, tint = if (r is Reason.BecauseYouLiked) BrandColors.JackpotGold else MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Text(ReasonText.full(r, catalog, ratings, loved, episodes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+            val guid = m.episodeIds.firstOrNull()
+            if (guid != null && onHear != null) {
+                Button({ onHear(guid) }, Modifier.fillMaxWidth().padding(top = 12.dp).height(50.dp).testTag("why-hear")) {
+                    Icon(Icons.Filled.Headphones, null); Spacer(Modifier.width(8.dp)); Text("Hear the Episode")
+                }
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val onList = ratings.status(m.id) == WatchStatus.WantToWatch
+                OutlinedButton(onWatchlist, Modifier.weight(1f).height(48.dp).testTag("why-watchlist")) { Text(if (onList) "On Watchlist" else "Watchlist") }
+                OutlinedButton(onNotForMe, Modifier.weight(1f).height(48.dp).testTag("why-not-for-me"),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Not for Me") }
+            }
+            Text("Worked out on your phone from your ratings, watchlist and spins. Nothing is sent.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
+        }
+    }
+}
+
+/** The personal rows, in [ForYouShelves.rows] order, above Suggest a movie and the full list. */
+fun LazyListScope.personalSection(
+    personal: PersonalShelf,
+    actions: PersonalActions,
+    catalog: MovieCatalog,
+    ratings: PersonalRatings,
+    onOpen: (String) -> Unit,
+    onMenu: (ShelfPick, ShelfMenuAction) -> Unit,
+    onWatchlistOnServices: () -> Unit,
+) {
+    val s = personal.shelves
+    for (row in s.rows) when (row) {
+        MoviesRow.OnboardingCard -> item(key = "personalize-card") { PersonalizeCard(actions.openCard, actions.dismissCard) }
+        MoviesRow.ForYou -> {
+            val picks = s.forYou.mapNotNull { r -> catalog.movie(r.movieId)?.let { ShelfPick(it, r.reasons) } }
+            if (picks.isNotEmpty()) item(key = "for-you") {
+                ShelfHeader(
+                    if (personal.personalize) "For You" else "Start Here",
+                    if (personal.personalize) "From your ratings, watchlist and spins" else "Personalize is off: favorites from the show",
+                    "See All".takeIf { actions.seeAll != null }, actions.seeAll, "shelf-for-you",
+                )
+                PosterShelf(picks, catalog, personal, ratings, "for-you-row", onOpen, onMenu)
+            }
+        }
+        is MoviesRow.BecauseYouLiked -> {
+            val anchor = catalog.movie(row.movieId) ?: continue
+            val picks = s.because.mapNotNull { r -> r.movieId?.let(catalog::movie)?.let { ShelfPick(it, r.reasons) } }
+            if (picks.isNotEmpty()) item(key = "because") {
+                ShelfHeader("Because you liked ${anchor.title}", "Shared cast, crew, genre and era", tag = "shelf-because")
+                PosterShelf(picks, catalog, personal, ratings, "because-row", onOpen, onMenu)
+            }
+        }
+        is MoviesRow.WatchlistOnServices -> item(key = "watchlist-on-services") {
+            Card(
+                Modifier.fillMaxWidth().padding(16.dp, 8.dp).clickable(onClick = onWatchlistOnServices).testTag("watchlist-on-services"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            ) {
+                Row(Modifier.padding(16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Tv, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        if (row.count == 1) "1 watchlist movie is on your services" else "${row.count} watchlist movies are on your services",
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    )
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        }
+        MoviesRow.OnboardingSheet, MoviesRow.AllMovies -> Unit
+    }
+}

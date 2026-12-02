@@ -1,5 +1,14 @@
 package com.movieroulettetuesday.app.settings
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +102,7 @@ class SettingsActions(
     val setAutoShareRatings: (Boolean) -> Unit,
     val openMyServices: () -> Unit,
     val openCredits: () -> Unit,
+    val openPersonalization: () -> Unit = {},
     val suggest: () -> Unit,
     val close: () -> Unit,
 )
@@ -124,6 +134,9 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
         }
         Section("Where to Watch", "Choose your streaming services to filter the Movies tab.") {
             NavRow("My services", Icons.Filled.Tv, "settings-my-services", actions.openMyServices)
+        }
+        Section("For You", "Picks are worked out on your phone. Nothing is sent.") {
+            NavRow("Personalization", Icons.Filled.AutoAwesome, "settings-personalization", actions.openPersonalization)
         }
         state.autoShareRatings?.let { on ->
             Section("Listener Ratings", "Shares your star ratings anonymously with other listeners.") {
@@ -256,5 +269,76 @@ private fun NavRow(title: String, icon: ImageVector, tag: String, onClick: () ->
         Spacer(Modifier.width(12.dp))
         Text(title, Modifier.weight(1f))
         Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
+    }
+}
+
+/** What Settings › Personalization shows (1.2). [hidden] is the Not for me list as (id, title). */
+data class PersonalizationSettings(
+    val personalize: Boolean,
+    val servicesSummary: String,
+    val hidden: List<Pair<String, String>>,
+    val lovedTitles: List<String>,
+)
+
+class PersonalizationActions(
+    val setPersonalize: (Boolean) -> Unit,
+    val openMyServices: () -> Unit,
+    val showAgain: (String) -> Unit,
+    val resetTaste: () -> Unit,
+    val back: () -> Unit,
+)
+
+@Composable
+fun PersonalizationScreen(state: PersonalizationSettings, actions: PersonalizationActions) {
+    var confirm by remember { mutableStateOf(false) }
+    SettingsScaffold("Personalization", actions.back, Modifier.testTag("personalization-screen")) {
+        Section(null, "Off shows the same picks to everyone: favorites from the show. Your ratings and lists stay put.") {
+            ToggleRow("Personalize For You", Icons.Filled.AutoAwesome, state.personalize, actions.setPersonalize, "personalize-switch")
+        }
+        Section("Where to Watch", null) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = actions.openMyServices).testTag("personalization-services"),
+                verticalAlignment = Alignment.CenterVertically) {
+                Tile(Icons.Filled.Tv, BrandColors.TealDark)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("My services")
+                    Text(state.servicesSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
+            }
+        }
+        if (state.lovedTitles.isNotEmpty()) {
+            Section("Movies you love", null) {
+                Text(state.lovedTitles.joinToString(" · "), Modifier.testTag("personalization-loved"))
+            }
+        }
+        Section("Not for me", if (state.hidden.isEmpty()) "Long-press a poster and choose Not for Me to stop seeing it." else null) {
+            if (state.hidden.isEmpty()) Text("Nothing hidden", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("not-for-me-empty"))
+            state.hidden.forEachIndexed { i, (id, title) ->
+                if (i > 0) HorizontalDivider()
+                Row(Modifier.fillMaxWidth().testTag("hidden-$id"), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f))
+                    TextButton({ actions.showAgain(id) }, Modifier.testTag("show-again-$id")) { Text("Show Again") }
+                }
+            }
+        }
+        Section(null, "Clears movies you love, kept spins and Not for me. Ratings, watchlist and services stay.") {
+            OutlinedButton({ confirm = true }, Modifier.fillMaxWidth().testTag("reset-taste"),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Reset My Taste") }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Reset your taste?") },
+            text = { Text("For You starts fresh. Your ratings, watchlist and services aren't touched.") },
+            confirmButton = {
+                TextButton({ confirm = false; actions.resetTaste() }, Modifier.testTag("reset-confirm")) {
+                    Text("Reset", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton({ confirm = false }, Modifier.testTag("reset-cancel")) { Text("Cancel") } },
+            modifier = Modifier.testTag("reset-dialog"),
+        )
     }
 }
