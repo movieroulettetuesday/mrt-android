@@ -11,35 +11,41 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 1.2 catalog fields (`posterPath`, `related`, top-level `offerLinks`). The fixture is the iOS branch file
- * movie-roulette-tuesday@feature/1.2-catalog-update (c1f4329, sha256 7da943bd…) — a test fixture only; the
- * bundled movies.json is not replaced until the final file lands.
+ * 1.2 catalog fields (`posterPath`, `related`, top-level `offerLinks`).
+ * `movies-pre-1.2.json` is the previous bundled file (iOS 541a48ff, sha256 7fc55a43…) with no 1.2 fields.
+ * `movies-1.2-fixture.json` is the earlier iOS branch file (c1f4329, sha256 7da943bd…, 56 films with related).
+ * The bundled assets file is the final catalog from iOS main 7a1d8af4 (sha256 98efce82…, 58 films with related).
  */
 class CatalogFields12Test {
     private val bundled = File("src/main/assets/movies.json").readText()
+    private val pre12 = File("src/test/resources/catalog/movies-pre-1.2.json").readText()
     private val fixture = File("src/test/resources/catalog/movies-1.2-fixture.json").readText()
 
     @Test fun oldFileParsesUnchanged() {
-        val c = CatalogJson.decode(bundled)
+        val c = CatalogJson.decode(pre12)
         assertEquals(186, c.movies.size)
         assertTrue(c.movies.all { it.posterPath == null && it.related.isEmpty() && it.posterImageURL == null })
         assertEquals(emptyMap<String, String>(), c.offerLinks)
     }
 
     @Test fun newFieldsParse() {
-        val c = CatalogJson.decode(fixture)
-        assertEquals(186, c.movies.size)
-        val first = c.movies.first { it.posterPath != null }
-        assertTrue(first.posterPath!!.startsWith("/"))
-        assertEquals("https://image.tmdb.org/t/p/w342${first.posterPath}", first.posterImageURL)
-        assertEquals(183, c.movies.count { it.posterPath != null })
-        val withRelated = c.movies.filter { it.related.isNotEmpty() }
-        assertTrue(withRelated.isNotEmpty())
-        val ids = c.movies.map { it.id }.toSet()
-        assertTrue(withRelated.all { m -> m.related.size <= Movie.MAX_RELATED && m.related.all { it in ids && it != m.id } })
-        assertEquals(20, c.offerLinks.size)
-        assertEquals("https://www.primevideo.com/", c.offerLinks["amazon prime video"])
-        assertTrue(c.offerLinks.values.all { it.startsWith("https://") })
+        fun check(src: String, relatedCount: Int) {
+            val c = CatalogJson.decode(src)
+            assertEquals(186, c.movies.size)
+            val first = c.movies.first { it.posterPath != null }
+            assertTrue(first.posterPath!!.startsWith("/"))
+            assertEquals("https://image.tmdb.org/t/p/w342${first.posterPath}", first.posterImageURL)
+            assertEquals(183, c.movies.count { it.posterPath != null })
+            val withRelated = c.movies.filter { it.related.isNotEmpty() }
+            assertEquals(relatedCount, withRelated.size)
+            val ids = c.movies.map { it.id }.toSet()
+            assertTrue(withRelated.all { m -> m.related.size <= Movie.MAX_RELATED && m.related.all { it in ids && it != m.id } })
+            assertEquals(20, c.offerLinks.size)
+            assertEquals("https://www.primevideo.com/", c.offerLinks["amazon prime video"])
+            assertTrue(c.offerLinks.values.all { it.startsWith("https://") })
+        }
+        check(fixture, 56)
+        check(bundled, 58)
     }
 
     @Test fun newFieldsAreAdditiveOnly() {
