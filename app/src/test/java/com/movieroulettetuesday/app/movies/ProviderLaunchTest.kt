@@ -201,8 +201,11 @@ class ProviderChipTapTest {
         compose.onNodeWithTag("provider-stream-8").assertIsDisplayed().assertHasClickAction().performClick()
         val app = ApplicationProvider.getApplicationContext<Application>()
         assertEquals("https://www.netflix.com/search?q=The%20Thing", shadowOf(app).nextStartedActivity.dataString)
-        compose.onNodeWithTag("provider-stream-2303").assertIsDisplayed()
+        // 1.2 offers rules: the saved Paramount+ tier (Essential) moves to "On your services"; one row per brand.
+        compose.onNodeWithTag("provider-included-2616").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithTag("provider-included-2303").assertCountEquals(0)
         compose.onAllNodesWithTag("provider-stream-2616").assertCountEquals(0)
+        compose.onAllNodesWithTag("provider-stream-2303").assertCountEquals(0)
         compose.onNodeWithTag("streaming-free").performScrollTo()
         compose.onNodeWithTag("provider-free-331").assertHasClickAction().performClick()
         assertEquals(watch, shadowOf(app).nextStartedActivity.dataString)
