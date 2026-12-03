@@ -37,8 +37,11 @@ object HolidayCopy {
 fun HolidayIconPromptHost(prefs: AppPreferences, icons: AppIconSwitcher, today: () -> LocalDate = { LocalDate.now() }) {
     val offered by prefs.holidayIconOffered.collectAsStateWithLifecycle()
     val revertAsked by prefs.holidayRevertAsked.collectAsStateWithLifecycle()
-    var iconOn by remember { mutableStateOf(icons.current == AppIconSwitcher.Icon.Holiday) }
-    val date = remember { today() }
+    val resumeCount = LocalHolidayResumeCount.current
+    // Same date [HolidayMotion] re-read on resume, so the offer and switch-back prompt
+    // re-evaluate if the season changed while we were backgrounded (iOS refreshHoliday()).
+    val date = LocalHolidayToday.current ?: remember(resumeCount) { today() }
+    var iconOn by remember(resumeCount) { mutableStateOf(icons.current == AppIconSwitcher.Icon.Holiday) }
     when (HolidayPrompt.resolve(date, iconOn, offered, revertAsked)) {
         HolidayPrompt.None -> Unit
         HolidayPrompt.OfferIcon -> {

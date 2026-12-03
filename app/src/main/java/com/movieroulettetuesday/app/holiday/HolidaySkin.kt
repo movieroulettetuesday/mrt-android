@@ -62,41 +62,55 @@ data class HolidaySkin(val active: Boolean, val animate: Boolean) {
 val LocalHolidaySkin = staticCompositionLocalOf { HolidaySkin.Off }
 
 /**
- * Battery Saver, Remove-animations, and whether we are in the holiday season, plus a token that
+ * Battery Saver, Remove-animations, and the date the holiday skin last used, plus a token that
  * restarts the snow and wheel lights. Android does not deliver power-save broadcasts to a
  * stopped activity, so a flip while we were in the background left the flags stale and the
  * animations frozen. The festive date can also change while we are away (the skin should turn
- * itself off on Jan 2). Every return to the foreground re-reads the flags and the date and
- * bumps [resumeCount] (used as the views' `key`).
+ * itself off on Jan 2, and the icon offer or switch-back prompt should re-evaluate). Every
+ * return to the foreground re-reads the flags and the date and bumps [resumeCount]
+ * (used as the views' `key`, and to refresh [HolidayIconPromptHost]).
  */
 data class HolidayMotion(
     val powerSave: Boolean,
     val reduceMotion: Boolean,
     val festive: Boolean,
+    val today: LocalDate,
     val resumeCount: Int = 0,
 ) {
-    fun resume(powerSaveNow: Boolean, reduceMotionNow: Boolean, festiveNow: Boolean) =
-        copy(powerSave = powerSaveNow, reduceMotion = reduceMotionNow, festive = festiveNow, resumeCount = resumeCount + 1)
+    fun resume(powerSaveNow: Boolean, reduceMotionNow: Boolean, todayNow: LocalDate) =
+        copy(
+            powerSave = powerSaveNow,
+            reduceMotion = reduceMotionNow,
+            festive = HolidaySeason.isFestive(todayNow),
+            today = todayNow,
+            resumeCount = resumeCount + 1,
+        )
 }
 
 val LocalHolidayResumeCount = staticCompositionLocalOf { 0 }
+
+/** Date last read by [HolidayMotion] on start or resume; null outside [HolidaySkinProvider]. */
+val LocalHolidayToday = staticCompositionLocalOf<LocalDate?> { null }
 
 @Composable
 fun rememberHolidayMotion(
     powerSave: () -> Boolean,
     reduceMotion: () -> Boolean,
-    festive: () -> Boolean,
+    today: () -> LocalDate,
 ): HolidayMotion {
     val currentPowerSave by rememberUpdatedState(powerSave)
     val currentReduceMotion by rememberUpdatedState(reduceMotion)
-    val currentFestive by rememberUpdatedState(festive)
-    var motion by remember { mutableStateOf(HolidayMotion(powerSave(), reduceMotion(), festive())) }
+    val currentToday by rememberUpdatedState(today)
+    var motion by remember {
+        val d = today()
+        mutableStateOf(HolidayMotion(powerSave(), reduceMotion(), HolidaySeason.isFestive(d), d))
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                motion = motion.resume(currentPowerSave(), currentReduceMotion(), currentFestive())
+                motion = motion.resume(currentPowerSave(), currentReduceMotion(), currentToday())
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -122,7 +136,7 @@ fun rememberHolidayMotion(
     return motion
 }
 
-/** Re-reads motion flags and the festive date on resume and provides [LocalHolidaySkin] plus [LocalHolidayResumeCount]. */
+/** Re-reads motion flags and the date on resume and provides [LocalHolidaySkin], [LocalHolidayToday], and [LocalHolidayResumeCount]. */
 @Composable
 fun HolidaySkinProvider(
     themeOn: Boolean,
@@ -134,11 +148,12 @@ fun HolidaySkinProvider(
     val motion = rememberHolidayMotion(
         powerSave = { HolidaySkin.powerSave(context) },
         reduceMotion = { HolidaySkin.reduceMotion(context) },
-        festive = { HolidaySeason.isFestive(currentToday()) },
+        today = { currentToday() },
     )
     val skin = HolidaySkin.resolve(motion.festive, themeOn, motion.reduceMotion, motion.powerSave)
     CompositionLocalProvider(
         LocalHolidaySkin provides skin,
+        LocalHolidayToday provides motion.today,
         LocalHolidayResumeCount provides motion.resumeCount,
         content = content,
     )
