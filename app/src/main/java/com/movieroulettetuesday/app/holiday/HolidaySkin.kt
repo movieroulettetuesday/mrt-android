@@ -1,6 +1,10 @@
 package com.movieroulettetuesday.app.holiday
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
@@ -12,16 +16,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -44,6 +59,79 @@ data class HolidaySkin(val active: Boolean, val animate: Boolean) {
 }
 
 val LocalHolidaySkin = staticCompositionLocalOf { HolidaySkin.Off }
+
+/**
+ * Battery Saver and Remove-animations as the holiday skin last saw them, plus a token that
+ * restarts the snow and wheel lights. Android does not deliver power-save broadcasts to a
+ * stopped activity, so a flip while we were in the background left the flags stale and the
+ * animations frozen. Every return to the foreground re-reads both flags and bumps [resumeCount]
+ * (used as the views' `key`).
+ */
+data class HolidayMotion(
+    val powerSave: Boolean,
+    val reduceMotion: Boolean,
+    val resumeCount: Int = 0,
+) {
+    fun resume(powerSaveNow: Boolean, reduceMotionNow: Boolean) =
+        copy(powerSave = powerSaveNow, reduceMotion = reduceMotionNow, resumeCount = resumeCount + 1)
+}
+
+val LocalHolidayResumeCount = staticCompositionLocalOf { 0 }
+
+@Composable
+fun rememberHolidayMotion(
+    powerSave: () -> Boolean,
+    reduceMotion: () -> Boolean,
+): HolidayMotion {
+    val currentPowerSave by rememberUpdatedState(powerSave)
+    val currentReduceMotion by rememberUpdatedState(reduceMotion)
+    var motion by remember { mutableStateOf(HolidayMotion(powerSave(), reduceMotion())) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                motion = motion.resume(currentPowerSave(), currentReduceMotion())
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    motion = motion.copy(powerSave = currentPowerSave())
+                }
+            }
+        }
+        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            context.unregisterReceiver(receiver)
+        }
+    }
+    return motion
+}
+
+/** Re-reads motion flags on resume and provides [LocalHolidaySkin] plus [LocalHolidayResumeCount]. */
+@Composable
+fun HolidaySkinProvider(festive: Boolean, themeOn: Boolean, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val motion = rememberHolidayMotion(
+        powerSave = { HolidaySkin.powerSave(context) },
+        reduceMotion = { HolidaySkin.reduceMotion(context) },
+    )
+    val skin = HolidaySkin.resolve(festive, themeOn, motion.reduceMotion, motion.powerSave)
+    CompositionLocalProvider(
+        LocalHolidaySkin provides skin,
+        LocalHolidayResumeCount provides motion.resumeCount,
+        content = content,
+    )
+}
 
 object HolidayColors {
     val Red = Color(0xFFC62833)
@@ -95,21 +183,23 @@ private fun phase(animate: Boolean, millis: Int): State<Float> {
 @Composable
 fun WheelLights(skin: HolidaySkin, modifier: Modifier = Modifier) {
     if (!skin.active) return
-    val phase = phase(skin.animate, 2400)
-    val angles = remember { HolidayLights.angles() }
-    Canvas(modifier.fillMaxSize().testTag("holiday-lights")) {
-        val r = size.minDimension / 2
-        val c = Offset(size.width / 2, size.height / 2)
-        drawCircle(HolidayColors.Gold, r * 0.985f, c, style = Stroke(r * 0.02f))
-        val bulb = r * 0.028f
-        val ph = phase.value
-        angles.forEachIndexed { i, a ->
-            val rad = (a - 90) * PI / 180
-            val p = Offset(c.x + (r * 0.985f) * cos(rad).toFloat(), c.y + (r * 0.985f) * sin(rad).toFloat())
-            val color = HolidayColors.Bulbs[i % HolidayColors.Bulbs.size]
-            val b = HolidayLights.brightness(i, ph)
-            drawCircle(color.copy(alpha = 0.35f * b), bulb * 2.2f, p)
-            drawCircle(color.copy(alpha = b), bulb, p)
+    key(LocalHolidayResumeCount.current, skin.animate) {
+        val phase = phase(skin.animate, 2400)
+        val angles = remember { HolidayLights.angles() }
+        Canvas(modifier.fillMaxSize().testTag("holiday-lights")) {
+            val r = size.minDimension / 2
+            val c = Offset(size.width / 2, size.height / 2)
+            drawCircle(HolidayColors.Gold, r * 0.985f, c, style = Stroke(r * 0.02f))
+            val bulb = r * 0.028f
+            val ph = phase.value
+            angles.forEachIndexed { i, a ->
+                val rad = (a - 90) * PI / 180
+                val p = Offset(c.x + (r * 0.985f) * cos(rad).toFloat(), c.y + (r * 0.985f) * sin(rad).toFloat())
+                val color = HolidayColors.Bulbs[i % HolidayColors.Bulbs.size]
+                val b = HolidayLights.brightness(i, ph)
+                drawCircle(color.copy(alpha = 0.35f * b), bulb * 2.2f, p)
+                drawCircle(color.copy(alpha = b), bulb, p)
+            }
         }
     }
 }
@@ -118,14 +208,17 @@ fun WheelLights(skin: HolidaySkin, modifier: Modifier = Modifier) {
 @Composable
 fun SnowOverlay(skin: HolidaySkin, modifier: Modifier = Modifier) {
     if (!skin.active) return
-    val flakes = remember { SnowField.flakes() }
-    val t = phase(skin.animate, 14_000)
-    val flakeColor = if (com.movieroulettetuesday.app.ui.theme.LocalDarkTheme.current) Color.White.copy(alpha = 0.8f) else Color(0xFF9EC3C8)
-    Canvas(modifier.fillMaxSize().testTag("holiday-snow")) {
-        val tv = t.value
-        flakes.forEach { f ->
-            val (x, y) = SnowField.position(f, tv)
-            drawCircle(flakeColor, f.radius * density, Offset(x * size.width, y * size.height))
+    key(LocalHolidayResumeCount.current, skin.animate) {
+        val flakes = remember { SnowField.flakes() }
+        val t = phase(skin.animate, 14_000)
+        val flakeColor = if (com.movieroulettetuesday.app.ui.theme.LocalDarkTheme.current) Color.White.copy(alpha = 0.8f) else Color(0xFF9EC3C8)
+        Canvas(modifier.fillMaxSize().testTag("holiday-snow")) {
+            val tv = t.value
+            flakes.forEach { f ->
+                val (x, y) = SnowField.position(f, tv)
+                drawCircle(flakeColor, f.radius * density, Offset(x * size.width, y * size.height))
+            }
         }
     }
 }
+
