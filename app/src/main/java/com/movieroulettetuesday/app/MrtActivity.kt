@@ -13,14 +13,10 @@ import com.movieroulettetuesday.app.actions.DeepLink
 import com.movieroulettetuesday.app.ui.MrtApp
 import com.movieroulettetuesday.app.widget.SpinOfTheDayWidget
 import com.movieroulettetuesday.app.ui.theme.MrtTheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import com.movieroulettetuesday.app.holiday.AppIconSwitcher
 import com.movieroulettetuesday.app.holiday.HolidayIconPromptHost
-import com.movieroulettetuesday.app.holiday.HolidaySeason
-import com.movieroulettetuesday.app.holiday.HolidaySkin
-import com.movieroulettetuesday.app.holiday.LocalHolidaySkin
-import java.time.LocalDate
+import com.movieroulettetuesday.app.holiday.HolidaySkinProvider
 
 /** Single activity; everything else is Compose. */
 class MrtActivity : ComponentActivity() {
@@ -32,14 +28,8 @@ class MrtActivity : ComponentActivity() {
             val app = application as MrtApplication
             val appearance by app.preferences.appearance.collectAsStateWithLifecycle()
             val holidayTheme by app.preferences.holidayTheme.collectAsStateWithLifecycle()
-            val skin = HolidaySkin.resolve(
-                festive = HolidaySeason.isFestive(LocalDate.now()),
-                themeOn = holidayTheme,
-                reduceMotion = HolidaySkin.reduceMotion(this),
-                powerSave = HolidaySkin.powerSave(this),
-            )
             MrtTheme(darkTheme = appearance.forcesDark ?: isSystemInDarkTheme()) {
-                CompositionLocalProvider(LocalHolidaySkin provides skin) {
+                HolidaySkinProvider(themeOn = holidayTheme) {
                     MrtApp()
                     HolidayIconPromptHost(app.preferences, remember { AppIconSwitcher(applicationContext) })
                 }

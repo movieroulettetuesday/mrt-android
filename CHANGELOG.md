@@ -12,6 +12,7 @@ Version bump only. Not released: no signed APK, tag, or release page in this PR.
 - Where to Watch follows the shared offers rules: your services first, then free, stream, and rent or buy, with no prices. Stream rows open the provider's official page when we have it.
 - Movie and Episode pages get an If you like this row. Posters use the catalog image when there is one, or the designed fallback tile.
 - The bundled catalog is the final 1.2 file from iOS (186 movies, 185 posters, 58 films with related lists, official watch links).
+- Holiday snow and wheel lights start again after returning to the app, including when Battery Saver or Remove animations turned off while it was in the background. The theme and the holiday icon offer or switch-back prompt also update if the season started or ended while the app was away.
 
 ## 1.1.1 (versionCode 4)
 
