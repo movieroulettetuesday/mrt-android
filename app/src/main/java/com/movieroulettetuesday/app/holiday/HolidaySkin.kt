@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -61,19 +62,21 @@ data class HolidaySkin(val active: Boolean, val animate: Boolean) {
 val LocalHolidaySkin = staticCompositionLocalOf { HolidaySkin.Off }
 
 /**
- * Battery Saver and Remove-animations as the holiday skin last saw them, plus a token that
+ * Battery Saver, Remove-animations, and whether we are in the holiday season, plus a token that
  * restarts the snow and wheel lights. Android does not deliver power-save broadcasts to a
  * stopped activity, so a flip while we were in the background left the flags stale and the
- * animations frozen. Every return to the foreground re-reads both flags and bumps [resumeCount]
- * (used as the views' `key`).
+ * animations frozen. The festive date can also change while we are away (the skin should turn
+ * itself off on Jan 2). Every return to the foreground re-reads the flags and the date and
+ * bumps [resumeCount] (used as the views' `key`).
  */
 data class HolidayMotion(
     val powerSave: Boolean,
     val reduceMotion: Boolean,
+    val festive: Boolean,
     val resumeCount: Int = 0,
 ) {
-    fun resume(powerSaveNow: Boolean, reduceMotionNow: Boolean) =
-        copy(powerSave = powerSaveNow, reduceMotion = reduceMotionNow, resumeCount = resumeCount + 1)
+    fun resume(powerSaveNow: Boolean, reduceMotionNow: Boolean, festiveNow: Boolean) =
+        copy(powerSave = powerSaveNow, reduceMotion = reduceMotionNow, festive = festiveNow, resumeCount = resumeCount + 1)
 }
 
 val LocalHolidayResumeCount = staticCompositionLocalOf { 0 }
@@ -82,16 +85,18 @@ val LocalHolidayResumeCount = staticCompositionLocalOf { 0 }
 fun rememberHolidayMotion(
     powerSave: () -> Boolean,
     reduceMotion: () -> Boolean,
+    festive: () -> Boolean,
 ): HolidayMotion {
     val currentPowerSave by rememberUpdatedState(powerSave)
     val currentReduceMotion by rememberUpdatedState(reduceMotion)
-    var motion by remember { mutableStateOf(HolidayMotion(powerSave(), reduceMotion())) }
+    val currentFestive by rememberUpdatedState(festive)
+    var motion by remember { mutableStateOf(HolidayMotion(powerSave(), reduceMotion(), festive())) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                motion = motion.resume(currentPowerSave(), currentReduceMotion())
+                motion = motion.resume(currentPowerSave(), currentReduceMotion(), currentFestive())
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -117,15 +122,21 @@ fun rememberHolidayMotion(
     return motion
 }
 
-/** Re-reads motion flags on resume and provides [LocalHolidaySkin] plus [LocalHolidayResumeCount]. */
+/** Re-reads motion flags and the festive date on resume and provides [LocalHolidaySkin] plus [LocalHolidayResumeCount]. */
 @Composable
-fun HolidaySkinProvider(festive: Boolean, themeOn: Boolean, content: @Composable () -> Unit) {
+fun HolidaySkinProvider(
+    themeOn: Boolean,
+    today: () -> LocalDate = { LocalDate.now() },
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
+    val currentToday by rememberUpdatedState(today)
     val motion = rememberHolidayMotion(
         powerSave = { HolidaySkin.powerSave(context) },
         reduceMotion = { HolidaySkin.reduceMotion(context) },
+        festive = { HolidaySeason.isFestive(currentToday()) },
     )
-    val skin = HolidaySkin.resolve(festive, themeOn, motion.reduceMotion, motion.powerSave)
+    val skin = HolidaySkin.resolve(motion.festive, themeOn, motion.reduceMotion, motion.powerSave)
     CompositionLocalProvider(
         LocalHolidaySkin provides skin,
         LocalHolidayResumeCount provides motion.resumeCount,

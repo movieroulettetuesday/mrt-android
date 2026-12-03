@@ -16,9 +16,7 @@ import com.movieroulettetuesday.app.ui.theme.MrtTheme
 import androidx.compose.runtime.remember
 import com.movieroulettetuesday.app.holiday.AppIconSwitcher
 import com.movieroulettetuesday.app.holiday.HolidayIconPromptHost
-import com.movieroulettetuesday.app.holiday.HolidaySeason
 import com.movieroulettetuesday.app.holiday.HolidaySkinProvider
-import java.time.LocalDate
 
 /** Single activity; everything else is Compose. */
 class MrtActivity : ComponentActivity() {
@@ -31,10 +29,7 @@ class MrtActivity : ComponentActivity() {
             val appearance by app.preferences.appearance.collectAsStateWithLifecycle()
             val holidayTheme by app.preferences.holidayTheme.collectAsStateWithLifecycle()
             MrtTheme(darkTheme = appearance.forcesDark ?: isSystemInDarkTheme()) {
-                HolidaySkinProvider(
-                    festive = HolidaySeason.isFestive(LocalDate.now()),
-                    themeOn = holidayTheme,
-                ) {
+                HolidaySkinProvider(themeOn = holidayTheme) {
                     MrtApp()
                     HolidayIconPromptHost(app.preferences, remember { AppIconSwitcher(applicationContext) })
                 }

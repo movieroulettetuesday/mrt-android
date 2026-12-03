@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import java.time.LocalDate
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,7 +31,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * 1.1.1 freeze: Battery Saver (or Remove animations) flipped off while the app was backgrounded,
  * the flags stayed stale, and the snow and wheel lights never moved again. Returning to the
- * foreground must re-read them and restart both animations.
+ * foreground must re-read them and restart both animations. The festive date is also re-read
+ * on resume, so the skin turns on or off if the season started or ended while we were away.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,7 +51,7 @@ class HolidayAnimationResumeTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             MrtTheme {
-                HolidaySkinProvider(festive = true, themeOn = true) {
+                HolidaySkinProvider(themeOn = true, today = { LocalDate.of(2026, 12, 15) }) {
                     val skin = LocalHolidaySkin.current
                     Box(Modifier.fillMaxSize().background(Color(0xFF102226))) {
                         SnowOverlay(skin, Modifier.fillMaxSize())
@@ -83,6 +86,65 @@ class HolidayAnimationResumeTest {
             "snow and lights must move again after resume once Battery Saver is off",
             running.contentEquals(snapshot()),
         )
+    }
+
+    @Test fun resumeTurnsSkinOnWhenSeasonStartsWhileBackgrounded() {
+        var clock = LocalDate.of(2026, 11, 30)
+        setContentWithClock({ clock })
+        assertHolidaySkin(visible = false)
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        clock = LocalDate.of(2026, 12, 1)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitForHolidaySkin(visible = true)
+    }
+
+    @Test fun resumeTurnsSkinOffWhenSeasonEndsWhileBackgrounded() {
+        var clock = LocalDate.of(2027, 1, 1)
+        setContentWithClock({ clock })
+        assertHolidaySkin(visible = true)
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        clock = LocalDate.of(2027, 1, 2)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitForHolidaySkin(visible = false)
+    }
+
+    private fun assertHolidaySkin(visible: Boolean) {
+        if (visible) {
+            compose.onNodeWithTag("holiday-snow").assertExists()
+            compose.onNodeWithTag("holiday-lights").assertExists()
+        } else {
+            compose.onNodeWithTag("holiday-snow").assertDoesNotExist()
+            compose.onNodeWithTag("holiday-lights").assertDoesNotExist()
+        }
+    }
+
+    private fun waitForHolidaySkin(visible: Boolean) {
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.mainClock.advanceTimeByFrame()
+            val snow = compose.onAllNodesWithTag("holiday-snow").fetchSemanticsNodes()
+            val lights = compose.onAllNodesWithTag("holiday-lights").fetchSemanticsNodes()
+            if (visible) snow.size == 1 && lights.size == 1 else snow.isEmpty() && lights.isEmpty()
+        }
+        assertHolidaySkin(visible)
+    }
+
+    private fun setContentWithClock(today: () -> LocalDate) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MrtTheme {
+                HolidaySkinProvider(themeOn = true, today = today) {
+                    val skin = LocalHolidaySkin.current
+                    Box(Modifier.fillMaxSize().background(Color(0xFF102226))) {
+                        SnowOverlay(skin, Modifier.fillMaxSize())
+                        WheelLights(skin, Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
     }
 
     private fun setPowerSave(on: Boolean) {
