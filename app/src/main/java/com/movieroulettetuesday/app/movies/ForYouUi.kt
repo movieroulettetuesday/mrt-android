@@ -352,7 +352,7 @@ fun IfYouLikeThis(picks: List<ShelfPick>, catalog: MovieCatalog, onOpen: ((Strin
     if (picks.isEmpty()) return
     Column(modifier.fillMaxWidth().testTag("if-you-like-this")) {
         Text("If you like this", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Shared cast, crew, genre and era", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Similar genre, era and themes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

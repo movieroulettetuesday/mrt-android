@@ -185,6 +185,8 @@ class WhereToWatchAndRewatchTest {
             } }
         }
         compose.onNodeWithTag("if-you-like-this").assertIsDisplayed()
+        compose.onNodeWithText("If you like this").assertIsDisplayed()
+        compose.onNodeWithText("Similar genre, era and themes").assertIsDisplayed()
         compose.onNodeWithTag("related-${picks[0].movie.id}").performClick()
         assertEquals(picks[0].movie.id, opened)
     }

@@ -64,8 +64,9 @@ android {
         targetSdk = 36
         // versionCode: monotonically increasing integer, +1 for every build uploaded to Play (never reused).
         // 1 is the held 1.0.0 AAB (7d85952). 2 is the signed 1.0.2 AAB (dbba62d). 3 is 1.1. 4 is 1.1.1.
+        // 5 was the first unpublished 1.2 APK. 6 is 1.2 after the If you like this subtitle change.
         // versionName: semantic version shown to users (MAJOR.MINOR.PATCH). See docs/NOTES.md.
-        versionCode = 5
+        versionCode = 6
         versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
