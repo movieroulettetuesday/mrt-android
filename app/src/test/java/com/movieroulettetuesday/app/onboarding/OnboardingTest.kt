@@ -63,6 +63,15 @@ class OnboardingTest {
         assertFalse("not decided yet", showsOnboardingSheet(Personalization(existingUser = null)))
     }
 
+    @Test fun onboardingPendingIncludesUnsetExistingUserAndWaitsUntilFinishedOrSkipped() {
+        assertTrue("before existingUser is set", onboardingPending(Personalization(), onboardingAllowed = true))
+        assertTrue(onboardingPending(Personalization(existingUser = false), onboardingAllowed = true))
+        assertFalse("onboarding off (unit tests)", onboardingPending(Personalization(existingUser = false), onboardingAllowed = false))
+        assertFalse(onboardingPending(Personalization(existingUser = false, onboardingDismissed = true), onboardingAllowed = true))
+        assertFalse(onboardingPending(Personalization(existingUser = false, onboarded = true), onboardingAllowed = true))
+        assertFalse("existing users get a card, not the cover", onboardingPending(Personalization(existingUser = true), onboardingAllowed = true))
+    }
+
     @Test fun installedAppsAreDetectedOnAndroidOnly() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val choices = OnboardingModel.serviceChoices(catalog)
@@ -141,5 +150,24 @@ class OnboardingTest {
         compose.onNodeWithTag("onboarding-pick").assertExists()
         compose.onNodeWithTag("onboarding-close").performClick()
         assertTrue(dismissed)
+    }
+
+    @Test fun backOnWelcomeStaysAndDoesNotRecordSeen() {
+        var dismissed = false
+        var spun = false
+        var finished = false
+        compose.setContent {
+            MrtTheme {
+                OnboardingFlow(catalog, order, emptySet(), emptySet(),
+                    onSpin = { spun = true }, onFinish = { _, _ -> finished = true }, onDismiss = { dismissed = true })
+            }
+        }
+        compose.onNodeWithTag("onboarding-welcome").assertExists()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("onboarding-welcome").assertExists()
+        assertFalse(dismissed)
+        assertFalse(spun)
+        assertFalse(finished)
     }
 }

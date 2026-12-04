@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import com.movieroulettetuesday.app.holiday.AppIconSwitcher
 import com.movieroulettetuesday.app.holiday.HolidayIconPromptHost
 import com.movieroulettetuesday.app.holiday.HolidaySkinProvider
+import com.movieroulettetuesday.app.onboarding.onboardingPending
 
 /** Single activity; everything else is Compose. */
 class MrtActivity : ComponentActivity() {
@@ -28,10 +29,15 @@ class MrtActivity : ComponentActivity() {
             val app = application as MrtApplication
             val appearance by app.preferences.appearance.collectAsStateWithLifecycle()
             val holidayTheme by app.preferences.holidayTheme.collectAsStateWithLifecycle()
+            val personalization by app.personalization.state.collectAsStateWithLifecycle()
             MrtTheme(darkTheme = appearance.forcesDark ?: isSystemInDarkTheme()) {
                 HolidaySkinProvider(themeOn = holidayTheme) {
                     MrtApp()
-                    HolidayIconPromptHost(app.preferences, remember { AppIconSwitcher(applicationContext) })
+                    HolidayIconPromptHost(
+                        app.preferences,
+                        remember { AppIconSwitcher(applicationContext) },
+                        onboardingPending = onboardingPending(personalization, app.onboardingEnabled),
+                    )
                 }
             }
         }

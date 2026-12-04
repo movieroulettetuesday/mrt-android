@@ -13,6 +13,7 @@ Version bump only. Not released: no signed APK, tag, or release page in this PR.
 - Movie and Episode pages get an If you like this row, with the subtitle "Similar genre, era and themes". The row still shows when there are only one or two matches. Posters use the catalog image when there is one, or the designed fallback tile.
 - The bundled catalog is the final 1.2 file from iOS (186 movies, 185 posters, 58 films with related lists, official watch links).
 - Holiday snow and wheel lights start again after returning to the app, including when Battery Saver or Remove animations turned off while it was in the background. The theme and the holiday icon offer or switch-back prompt also update if the season started or ended while the app was away.
+- The holiday icon offer and the after-season switch-back prompt wait until first-launch onboarding is finished or skipped.
 
 ## 1.1.1 (versionCode 4)
 
