@@ -128,7 +128,12 @@ fun OnboardingFlow(
     var step by rememberSaveable { mutableStateOf(start) }
     val picked = rememberSaveable(saver = listSaver()) { mutableStateListOf() }
     val services = rememberSaveable(saver = intSetSaver()) { mutableStateListOf<Int>().apply { addAll(currentServices + detected) } }
-    BackHandler(enabled = step != start) { step = OnboardingStep.entries[step.ordinal - 1] }
+    // Only the flow's own buttons record finished/skipped. Back on a later step goes back;
+    // back on the first step is consumed so onboarding stays up and is not marked seen
+    // (iOS: a system dismissal must not write the flag; the cover comes back).
+    BackHandler {
+        if (step != start) step = OnboardingStep.entries[step.ordinal - 1]
+    }
     Surface(modifier.fillMaxSize().testTag("onboarding"), color = MaterialTheme.colorScheme.background) {
         AnimatedContent(step, label = "onboarding") { s ->
             when (s) {

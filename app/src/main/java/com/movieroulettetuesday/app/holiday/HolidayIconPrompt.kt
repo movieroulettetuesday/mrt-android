@@ -17,7 +17,14 @@ import java.time.LocalDate
 /** Which one-time holiday icon dialog to show, if any. */
 enum class HolidayPrompt { None, OfferIcon, OfferRevert;
     companion object {
-        fun resolve(date: LocalDate, iconOn: Boolean, offered: Int?, revertAsked: Int?): HolidayPrompt = when {
+        fun resolve(
+            date: LocalDate,
+            iconOn: Boolean,
+            offered: Int?,
+            revertAsked: Int?,
+            onboardingPending: Boolean = false,
+        ): HolidayPrompt = when {
+            onboardingPending -> None
             HolidaySeason.shouldOfferRevert(date, iconOn, revertAsked) -> OfferRevert
             HolidaySeason.shouldOfferIcon(date, iconOn, offered) -> OfferIcon
             else -> None
@@ -34,7 +41,7 @@ object HolidayCopy {
 
 /** Shows the Dec 1 offer or the after-Jan 1 revert question once per season. Never switches without a tap. */
 @Composable
-fun HolidayIconPromptHost(prefs: AppPreferences, icons: AppIconSwitcher, today: () -> LocalDate = { LocalDate.now() }) {
+fun HolidayIconPromptHost(prefs: AppPreferences, icons: AppIconSwitcher, today: () -> LocalDate = { LocalDate.now() }, onboardingPending: Boolean = false) {
     val offered by prefs.holidayIconOffered.collectAsStateWithLifecycle()
     val revertAsked by prefs.holidayRevertAsked.collectAsStateWithLifecycle()
     val resumeCount = LocalHolidayResumeCount.current
@@ -42,7 +49,7 @@ fun HolidayIconPromptHost(prefs: AppPreferences, icons: AppIconSwitcher, today: 
     // re-evaluate if the season changed while we were backgrounded (iOS refreshHoliday()).
     val date = LocalHolidayToday.current ?: remember(resumeCount) { today() }
     var iconOn by remember(resumeCount) { mutableStateOf(icons.current == AppIconSwitcher.Icon.Holiday) }
-    when (HolidayPrompt.resolve(date, iconOn, offered, revertAsked)) {
+    when (HolidayPrompt.resolve(date, iconOn, offered, revertAsked, onboardingPending)) {
         HolidayPrompt.None -> Unit
         HolidayPrompt.OfferIcon -> {
             val season = HolidaySeason.seasonOf(date) ?: return

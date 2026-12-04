@@ -15,6 +15,14 @@ import com.movieroulettetuesday.app.taste.TasteAdapter
 fun showsOnboardingSheet(p: Personalization): Boolean = !p.onboarded && !p.onboardingDismissed && p.existingUser == false
 
 /**
+ * First-launch onboarding may still be shown: not finished or skipped, and not (yet) known to be
+ * an existing user. Includes the moment before [Personalization.existingUser] is set.
+ * Holiday prompts wait while this is true (iOS `HolidayIconPrompt.onboardingPending`).
+ */
+fun onboardingPending(p: Personalization, onboardingAllowed: Boolean): Boolean =
+    onboardingAllowed && p.existingUser != true && !p.onboarded && !p.onboardingDismissed
+
+/**
  * Full-screen onboarding over the app: on first launch for a new install, or from the Movies-tab
  * "Personalize for me" card (existing users, opens at step 1).
  */

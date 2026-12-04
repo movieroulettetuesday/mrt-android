@@ -73,4 +73,11 @@ class HolidaySeasonTest {
             assertTrue(HolidayLights.brightness(i, p) in 0.35f..1f)
         } }
     }
+
+    @Test fun promptWaitsWhileOnboardingPending() {
+        assertEquals(HolidayPrompt.None, HolidayPrompt.resolve(d(2026, 12, 1), false, null, null, onboardingPending = true))
+        assertEquals(HolidayPrompt.OfferIcon, HolidayPrompt.resolve(d(2026, 12, 1), false, null, null, onboardingPending = false))
+        assertEquals(HolidayPrompt.None, HolidayPrompt.resolve(d(2027, 1, 5), true, 2026, null, onboardingPending = true))
+        assertEquals(HolidayPrompt.OfferRevert, HolidayPrompt.resolve(d(2027, 1, 5), true, 2026, null, onboardingPending = false))
+    }
 }
