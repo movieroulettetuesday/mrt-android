@@ -24,7 +24,10 @@ data class ForYouShelves(
 
         /**
          * The full For You page: New to Me is the normal ranking; Rewatch Favorites ranks with rewatch on
-         * and keeps only watched movies rated 4+ stars (8+ half-stars), the shared rule.
+         * and keeps only watched movies rated 4+ stars (8+ half-stars), the shared rule. Onboarding picks
+         * are cleared from lovedMovies for that rank only (same as iOS ForYouPage.build) so a pick that
+         * has been watched and rated 4+ appears here like any other favorite, while New to Me still
+         * never suggests them back.
          */
         fun page(
             catalog: MovieCatalog,
@@ -37,7 +40,9 @@ data class ForYouShelves(
         ): ForYouPage {
             val tc = TasteAdapter.catalog(catalog)
             val state = TasteAdapter.state(ratings, personalization, TasteAdapter.serviceNames(catalog, services), spins)
-            val rewatch = TasteModel.rank(tc, state.copy(rewatch = true), nowDay, seed, limit = catalog.movies.size)
+            // Onboarding picks ("we won't suggest them back") are excluded from suggestions, not from
+            // Rewatch Favorites: once watched and rated 4 stars or more they belong here like any other.
+            val rewatch = TasteModel.rank(tc, state.copy(rewatch = true, lovedMovies = emptyList()), nowDay, seed, limit = catalog.movies.size)
                 .filter { ratings.status(it.movieId) == WatchStatus.Watched && (ratings.halfStars(it.movieId) ?: 0) >= TasteModel.REWATCH_MIN_HALF_STARS }
             return ForYouPage(TasteModel.rank(tc, state, nowDay, seed, limit = PAGE_LIMIT), rewatch)
         }
