@@ -2,7 +2,7 @@
 
 All notable changes to Movie Roulette Tuesday for Android.
 
-## 1.2 (versionCode 5)
+## 1.2 (versionCode 6)
 
 Version bump only. Not released: no signed APK, tag, or release page in this PR.
 
@@ -10,7 +10,7 @@ Version bump only. Not released: no signed APK, tag, or release page in this PR.
 - New users get a short welcome (pick 3 movies you love and your services). Existing users see a dismissible Personalize for me card instead.
 - Settings › Personalization: turn Personalize off, review Not for me with Show Again, Reset My Taste (ratings stay), and import a Letterboxd export (ZIP or CSV). Only movies on the show are added, and nothing you already set is changed. Worked out on your phone; nothing is sent.
 - Where to Watch follows the shared offers rules: your services first, then free, stream, and rent or buy, with no prices. Stream rows open the provider's official page when we have it.
-- Movie and Episode pages get an If you like this row. Posters use the catalog image when there is one, or the designed fallback tile.
+- Movie and Episode pages get an If you like this row, with the subtitle "Similar genre, era and themes". The row still shows when there are only one or two matches. Posters use the catalog image when there is one, or the designed fallback tile.
 - The bundled catalog is the final 1.2 file from iOS (186 movies, 185 posters, 58 films with related lists, official watch links).
 - Holiday snow and wheel lights start again after returning to the app, including when Battery Saver or Remove animations turned off while it was in the background. The theme and the holiday icon offer or switch-back prompt also update if the season started or ended while the app was away.
 
