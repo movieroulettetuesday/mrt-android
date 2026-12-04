@@ -2,7 +2,7 @@
 
 All notable changes to Movie Roulette Tuesday for Android.
 
-## 1.2 (versionCode 6)
+## 1.2 (versionCode 7)
 
 Version bump only. Not released: no signed APK, tag, or release page in this PR.
 
