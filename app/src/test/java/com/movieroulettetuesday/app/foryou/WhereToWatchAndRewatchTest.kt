@@ -144,6 +144,41 @@ class WhereToWatchAndRewatchTest {
         assertTrue(page.newToMe.isNotEmpty())
     }
 
+    @Test fun onboardingPicksAppearInRewatchOnceRatedFourPlus() {
+        val used = rated.map(Movie::id).toSet()
+        val laterRated = catalog.movies.first { it.id !in used }
+        val alreadyRated = catalog.movies.first { it.id !in used && it.id != laterRated.id }
+        val threeStars = catalog.movies.first { it.id !in used && it.id != laterRated.id && it.id != alreadyRated.id }
+        val unrated = catalog.movies.first { it.id !in used && it.id !in setOf(laterRated.id, alreadyRated.id, threeStars.id) }
+        val ratings = PersonalRatings().withHalfStars(10, rated[0].id, 1)
+            .withHalfStars(8, rated[1].id, 1)
+            .withHalfStars(6, rated[2].id, 1)
+            .withHalfStars(9, laterRated.id, 1)
+            .withHalfStars(8, alreadyRated.id, 1)
+            .withHalfStars(6, threeStars.id, 1)
+        val personalization = Personalization(
+            onboarded = true,
+            lovedMovies = listOf(laterRated.id, alreadyRated.id, threeStars.id, unrated.id),
+        )
+        val page = ForYouShelves.page(catalog, ratings, personalization, MyServices(), emptyList(), 20_423L)
+        val rewatchIds = page.rewatch.map { it.movieId }.toSet()
+        assertTrue("a loved movie later rated 4+ appears", laterRated.id in rewatchIds)
+        assertTrue("a movie already rated 4+ when it was also an onboarding pick appears", alreadyRated.id in rewatchIds)
+        assertTrue("ordinary 4+ watches still appear", rated[0].id in rewatchIds && rated[1].id in rewatchIds)
+        assertTrue("loved but rated under 4 stays out", threeStars.id !in rewatchIds)
+        assertTrue("loved and never rated stays out", unrated.id !in rewatchIds)
+        assertTrue("a 3-star watch stays out", rated[2].id !in rewatchIds)
+        assertTrue("loved 4+ picks stay out of New to Me", page.newToMe.none { it.movieId in setOf(laterRated.id, alreadyRated.id) })
+    }
+
+    @Test fun notForMeStillKeepsALovedFourStarOutOfRewatch() {
+        val pick = catalog.movies.first { it.id !in rated.map(Movie::id) }
+        val ratings = PersonalRatings().withHalfStars(8, pick.id, 1)
+        val personalization = Personalization(onboarded = true, lovedMovies = listOf(pick.id), notForMe = listOf(pick.id))
+        val page = ForYouShelves.page(catalog, ratings, personalization, MyServices(), emptyList(), 20_423L)
+        assertTrue(pick.id !in page.rewatch.map { it.movieId })
+    }
+
     @Test fun forYouPageSwitchesToRewatch() {
         val page = ForYouShelves.page(catalog, ratings, Personalization(onboarded = true), MyServices(), emptyList(), 20_423L)
         var opened: String? = null

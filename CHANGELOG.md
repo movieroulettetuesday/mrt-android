@@ -7,6 +7,7 @@ All notable changes to Movie Roulette Tuesday for Android.
 Version bump only. Not released: no signed APK, tag, or release page in this PR.
 
 - For You on the Movies tab: posters picked from your ratings, watchlist and spins, plus a Because you liked X row. Long-press for Watchlist, Mark Watched, Why This?, or Not for Me (with Undo). A See All page has New to Me and Rewatch Favorites (movies you've watched and rated 4 stars or more).
+- Movies you pick during onboarding show in Rewatch Favorites once you rate them 4 stars or more.
 - New users get a short welcome (pick 3 movies you love and your services). Existing users see a dismissible Personalize for me card instead.
 - Settings › Personalization: turn Personalize off, review Not for me with Show Again, Reset My Taste (ratings stay), and import a Letterboxd export (ZIP or CSV). Only movies on the show are added, and nothing you already set is changed. Worked out on your phone; nothing is sent.
 - Where to Watch follows the shared offers rules: your services first, then free, stream, and rent or buy, with no prices. Stream rows open the provider's official page when we have it.
