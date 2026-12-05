@@ -4,7 +4,7 @@ All notable changes to Movie Roulette Tuesday for Android.
 
 ## 1.2 (versionCode 7)
 
-Released DATE_AT_PUBLISH as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.2-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)). Fill the date on go-live day. APK SHA-256: `175c4610263d65dffdba4e583a5ab18f0b96dc99d7072f845c12141ae3daebc2` (built from `f7c96284`).
+Released December 5, 2026 as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.2-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)). APK SHA-256: `175c4610263d65dffdba4e583a5ab18f0b96dc99d7072f845c12141ae3daebc2` (built from `f7c96284`).
 
 - For You on the Movies tab: posters picked from your ratings, watchlist and spins, plus a Because you liked X row. Long-press for Watchlist, Mark Watched, Why This?, or Not for Me (with Undo). A See All page has New to Me and Rewatch Favorites (movies you've watched and rated 4 stars or more).
 - Movies you pick during onboarding show in Rewatch Favorites once you rate them 4 stars or more.
