@@ -85,6 +85,8 @@ data class SettingsState(
     val haptics: Boolean,
     val newEpisodeAlerts: Boolean,
     val alertNote: String? = null,
+    val whereToWatchAlerts: Boolean = false,
+    val whereToWatchNote: String? = null,
     /** Shown only when the community relay is configured in this build. */
     val autoShareRatings: Boolean? = null,
     val communityEnabled: Boolean = false,
@@ -100,6 +102,7 @@ class SettingsActions(
     val setHolidayTheme: (Boolean) -> Unit = {},
     val setHolidayIcon: (Boolean) -> Unit = {},
     val setNewEpisodeAlerts: (Boolean) -> Unit,
+    val setWhereToWatchAlerts: (Boolean) -> Unit = {},
     val setAutoShareRatings: (Boolean) -> Unit,
     val openMyServices: () -> Unit,
     val openCredits: () -> Unit,
@@ -129,9 +132,12 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
             ToggleRow("Holiday theme", Icons.Filled.AcUnit, state.holidayTheme, actions.setHolidayTheme, "settings-holiday-theme")
             ToggleRow("Holiday app icon", Icons.Filled.Celebration, state.holidayIcon, actions.setHolidayIcon, "settings-holiday-icon")
         }
-        Section("Notifications", "Checks for new episodes in the background, so alerts can arrive late.") {
+        Section("Notifications", "Checks for new episodes and Where to Watch changes in the background, so alerts can arrive late.") {
             ToggleRow("New-episode alert", Icons.Filled.Mail, state.newEpisodeAlerts, actions.setNewEpisodeAlerts, "settings-new-episode-alert")
             state.alertNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("settings-alert-note")) }
+            ToggleRow("Where to Watch alert", Icons.Filled.Tv, state.whereToWatchAlerts, actions.setWhereToWatchAlerts, "settings-where-to-watch-alert")
+            Text("When a movie on your watchlist starts streaming on one of your services. At most one a week.", style = MaterialTheme.typography.bodySmall)
+            state.whereToWatchNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("settings-where-to-watch-note")) }
         }
         Section("Where to Watch", "Choose your streaming services to filter the Movies tab.") {
             NavRow("My services", Icons.Filled.Tv, "settings-my-services", actions.openMyServices)

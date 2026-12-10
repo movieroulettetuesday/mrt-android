@@ -35,6 +35,9 @@ class CatalogRepository(
 
     val catalog: MovieCatalog? get() = (_state.value as? State.Loaded)?.catalog
 
+    /** Called with each remote list that was applied (not for the first local load). Must not throw; failures are ignored. */
+    @Volatile var onRefreshed: ((MovieCatalog) -> Unit)? = null
+
     private val loadMutex = Mutex()
     private val refreshMutex = Mutex()
     private var lastRefreshAt: Long? = null
@@ -63,6 +66,7 @@ class CatalogRepository(
             val clean = fresh.deduplicated()
             if (clean == catalog) return false
             _state.value = State.Loaded(clean)
+            runCatching { onRefreshed?.invoke(clean) }
             true
         }
     }

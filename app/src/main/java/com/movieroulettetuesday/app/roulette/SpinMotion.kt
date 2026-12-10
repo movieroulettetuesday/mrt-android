@@ -344,10 +344,15 @@ data class SpinStopPlan(
         const val MINIMUM_TRAVEL = 120.0
         val CURVE = TimingCurve.easeOut
 
-        fun make(motion: SpinMotion, start: Double, oldTarget: Double, elapsed: Double, geometry: WheelGeometry, random: Random): SpinStopPlan? {
+        fun make(motion: SpinMotion, start: Double, oldTarget: Double, elapsed: Double, geometry: WheelGeometry, random: Random, landOn: Int? = null): SpinStopPlan? {
             if (!elapsed.isFinite() || elapsed < 0 || elapsed >= motion.duration - DURATION) return null
             val current = start + (oldTarget - start) * motion.progress(elapsed)
-            val target = geometry.randomTargetRotation(current + MINIMUM_TRAVEL, random, fullTurns = 0..0)
+            val target = if (landOn != null) {
+                // Spin for me: the early stop still lands on the picked category.
+                geometry.targetRotationIn(landOn, current + MINIMUM_TRAVEL, random, fullTurns = 0)
+            } else {
+                geometry.randomTargetRotation(current + MINIMUM_TRAVEL, random, fullTurns = 0..0)
+            }
             return SpinStopPlan(elapsed, start, oldTarget, current, target)
         }
     }
