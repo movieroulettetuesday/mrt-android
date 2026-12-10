@@ -133,7 +133,7 @@ class RouletteViewModelTest {
 
     @Test fun shareTextMatchesIos() {
         val m = RouletteFixtures.catalog.movie("a-1")!!
-        assertEquals("Tonight’s Movie Roulette Tuesday spin: Movie a 1 (2001)", SpinShare.message(m))
+        assertEquals("Tonight’s Movie Roulette Tuesday spin: Movie a 1 (2001). We covered it in “Ep a”.", SpinShare.message(m))
         assertEquals("Discussed on Ep a", EpisodeLabel.discussedText(m))
         assertEquals("Not discussed on the show yet", EpisodeLabel.discussedText(m.copy(episodeIds = emptyList())))
     }

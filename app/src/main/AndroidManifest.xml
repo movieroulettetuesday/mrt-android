@@ -51,6 +51,17 @@
              (opt-in holiday icon). The classic alias keeps the old component name ".MainActivity", so
              existing home-screen icons survive the update. Deep links, widget, notification and shortcut
              intents all target MrtActivity directly and keep working whichever icon is on. -->
+        <!-- Share card PNGs (cache/share/), handed to the share sheet as content URIs. Not exported. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <activity
             android:name=".MrtActivity"
             android:exported="true"

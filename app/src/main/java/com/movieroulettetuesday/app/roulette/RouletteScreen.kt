@@ -33,6 +33,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,10 +72,15 @@ fun RouletteScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val window = LocalWindowLayout.current
     val share: (RouletteViewModel.Reveal) -> Unit = { reveal ->
         onShare(reveal)
-        SpinShare.share(context, reveal.movie)
+        // Render the card off the main thread, then open the share sheet.
+        scope.launch {
+            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID) }
+            SpinShare.launch(context, chooser)
+        }
     }
     val openMovie: ((RouletteViewModel.Reveal) -> Unit)? = onOpenMovie?.let { open -> { r -> viewModel.dismissReveal(); open(r.movie.id) } }
     BoxWithConstraints(modifier.fillMaxSize()) {

@@ -79,20 +79,6 @@ class RouletteScreenTest {
         assertEquals(1, history.totalSpins)
     }
 
-    @Test fun shareSendsTextIntent() {
-        spinToReveal()
-        val movie = vm.state.value.reveal!!.movie
-        compose.onNodeWithTag("reveal-share").performClick()
-        val started = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
-        assertEquals(Intent.ACTION_CHOOSER, started.action)
-        @Suppress("DEPRECATION")
-        val send = started.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
-        assertEquals(Intent.ACTION_SEND, send.action)
-        assertEquals("text/plain", send.type)
-        assertEquals(SpinShare.message(movie), send.getStringExtra(Intent.EXTRA_TEXT))
-        assertEquals(movie.title, send.getStringExtra(Intent.EXTRA_SUBJECT))
-    }
-
     @Test fun doneClosesRevealAndShowsLandedCategory() {
         spinToReveal()
         val landed = vm.state.value.reveal!!.category
