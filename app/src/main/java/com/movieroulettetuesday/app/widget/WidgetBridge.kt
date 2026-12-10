@@ -39,6 +39,20 @@ class WidgetBridge(
         if (store.update(clock()) { it.copy(lastSpin = info) }) refresh()
     }
 
+    private var lastForegroundDay: String? = null
+
+    /**
+     * The app came to the front. A widget left alone overnight (Doze, a missed alarm) can still show
+     * yesterday's pick, so re-render once per local day from here. Cheap: one refresh per day, none
+     * on later launches the same day.
+     */
+    fun appForegrounded(now: Long = clock()) {
+        val day = SpinOfTheDay.dayKey(now)
+        if (day == lastForegroundDay) return
+        lastForegroundDay = day
+        refresh()
+    }
+
     /** A refreshed movie list was cached; let the widget re-read it. */
     fun catalogUpdated() = refresh()
 
@@ -59,9 +73,41 @@ private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 fun SpinOfTheDayWidget.Companion.refreshAll(context: Context) {
     widgetScope.launch {
         runCatching {
-            if (GlanceAppWidgetManager(context).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty()) SpinOfTheDayWidget().updateAll(context)
+            refreshIfPlaced(
+                hasWidgets = { GlanceAppWidgetManager(context).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty() },
+                rearmMidnight = {},
+                render = { SpinOfTheDayWidget().updateAll(context) },
+            )
         }
     }
+}
+
+/**
+ * The date, time zone or clock changed: the pending midnight refresh is stale, so re-arm it and
+ * re-render. Does nothing when no widget is placed.
+ */
+fun SpinOfTheDayWidget.Companion.clockChanged(context: Context) {
+    widgetScope.launch {
+        runCatching {
+            refreshIfPlaced(
+                hasWidgets = { GlanceAppWidgetManager(context).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty() },
+                rearmMidnight = { WidgetMidnightRefresh.schedule(context) },
+                render = { SpinOfTheDayWidget().updateAll(context) },
+            )
+        }
+    }
+}
+
+/** The one refresh rule: nothing happens unless a widget is on a home screen. Returns whether it rendered. */
+internal suspend fun refreshIfPlaced(
+    hasWidgets: suspend () -> Boolean,
+    rearmMidnight: () -> Unit,
+    render: suspend () -> Unit,
+): Boolean {
+    if (!hasWidgets()) return false
+    rearmMidnight()
+    render()
+    return true
 }
 
 class SpinOfTheDayWidgetReceiver : GlanceAppWidgetReceiver() {

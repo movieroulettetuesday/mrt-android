@@ -11,6 +11,9 @@
     <string name="widget_name">Spin of the Day</string>
     <string name="widget_description">Today’s pick from the Movie Roulette Tuesday wheel, plus the latest episode.</string>
 
+    <string name="tile_spin_label">Spin</string>
+    <string name="tile_spin_subtitle">Movie Roulette</string>
+
     <string name="shortcut_spin_short">Spin</string>
     <string name="shortcut_spin_long">Spin Movie Roulette</string>
     <string name="shortcut_spin_feature">spin</string>

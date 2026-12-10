@@ -107,5 +107,27 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/spin_of_the_day_widget_info" />
         </receiver>
+        <!-- Quick Settings "Spin" tile (Android stand-in for the iOS Control Center Spin control). -->
+        <service
+            android:name=".widget.SpinTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_spin"
+            android:label="@string/tile_spin_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Date, time-zone and clock changes re-render the Spin of the Day widget and re-arm its midnight refresh. -->
+        <receiver
+            android:name=".widget.WidgetClockReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

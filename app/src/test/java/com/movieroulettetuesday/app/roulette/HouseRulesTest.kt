@@ -94,12 +94,14 @@ class HouseRulesTest {
     @Test
     fun onlyFeaturesThatExistAreDescribed() {
         val manifest = file("AndroidManifest.xml").readText()
-        // No quick settings tile, share target or App Functions service in this build, so House Rules
-        // must not promise one. Adding one should come with a House Rules row (and this check updated).
-        assertFalse(manifest.contains("android.service.quicksettings"))
+        // No share target or App Functions service in this build, so House Rules must not promise one.
+        // Adding one should come with a House Rules row (and this check updated). The Quick Settings
+        // Spin tile does exist (1.3) and is described.
         assertFalse(manifest.contains("android.intent.action.SEND"))
         assertFalse(manifest.contains("appfunctions", ignoreCase = true))
-        listOf("quick settings", "tile", "share sheet").forEach { assertFalse(it, text.contains(it, ignoreCase = true)) }
+        listOf("share sheet").forEach { assertFalse(it, text.contains(it, ignoreCase = true)) }
+        assertTrue(manifest.contains("android.service.quicksettings.action.QS_TILE"))
+        assertMentioned("Quick Settings has a Spin tile")
         // These do exist (deep links in the manifest, AppSearch indexer) and are described.
         assertTrue(manifest.contains("android:scheme=\"mrt\""))
         assertMentioned("mrt://")

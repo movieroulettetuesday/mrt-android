@@ -51,7 +51,7 @@ object HouseRules {
     /** One static launcher shortcut, as declared in res/xml/shortcuts.xml. */
     data class Shortcut(val id: String, val shortLabel: String, val longLabel: String, val assistantNames: List<String>)
 
-    data class Labels(val appName: String, val widgetName: String, val shortcuts: List<Shortcut>)
+    data class Labels(val appName: String, val widgetName: String, val tileLabel: String, val shortcuts: List<Shortcut>)
 
     const val TITLE = "House Rules"
     const val FOOTER = "Dinner, discussion, and the wheel. Spin responsibly."
@@ -147,6 +147,7 @@ object HouseRules {
             add("“Pick a movie for me in $app” or “What should I watch in $app” picks one movie you haven’t watched and says why. Not random.")
             add("Google Assistant can also open these by name: ${join(names.map { "“$it”" })}. It can find a movie by title, too.")
             add("Long-press the app icon for ${join(shorts)}.")
+            add("Quick Settings has a ${labels.tileLabel} tile too: swipe down twice, tap the pencil, and drag ${labels.tileLabel} in. Tap it to open $app and spin the wheel.")
             labels.shortcuts.forEach { s ->
                 add("${s.longLabel}: ${shortcutActions[s.id] ?: "opens $app"}.")
             }
@@ -167,6 +168,7 @@ object HouseRules {
         return Labels(
             appName = s(R.string.app_name),
             widgetName = s(R.string.widget_name),
+            tileLabel = s(R.string.tile_spin_label),
             shortcuts = listOf(
                 Shortcut("spin", s(R.string.shortcut_spin_short), s(R.string.shortcut_spin_long), listOf(s(R.string.shortcut_spin_feature))),
                 Shortcut("latest", s(R.string.shortcut_latest_short), s(R.string.shortcut_latest_long), listOf(s(R.string.shortcut_latest_feature))),
