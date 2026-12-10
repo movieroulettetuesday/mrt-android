@@ -44,6 +44,8 @@ class RouletteViewModel(
      * without Spin Again.
      */
     private val onKept: (Movie, Long) -> Unit = { _, _ -> },
+    /** 1.3 Spin options (Spin for me, Include rewatches, Only my services). Classic = none of them. */
+    private val planner: SpinPlanner = SpinPlanner.Classic,
 ) : ViewModel(scope) {
 
     data class Reveal(
@@ -54,6 +56,12 @@ class RouletteViewModel(
         val spinCount: Int,
         val isJackpot: Boolean = false,
         val revealedAtEpochMs: Long = 0,
+        /** Spin for me picked this movie (the wheel was aimed at its category). */
+        val isForMe: Boolean = false,
+        /** A watched, 4+ star movie that Include rewatches brought back. */
+        val isRewatch: Boolean = false,
+        /** The user's own rating of a Spin for me pick, in half stars (shown on the reveal). */
+        val ratedHalfStars: Int? = null,
     )
 
     /**
@@ -116,6 +124,9 @@ class RouletteViewModel(
     private var pendingCatalog: MovieCatalog? = null
     private var spinAgainRequested = false
     private val wasForced = HashMap<Int, Boolean>()
+    /** Spin for me's pick and the wheel segment it aims at, by spin token. */
+    private data class Aim(val choice: SpinForMeChoice, val category: RouletteCategory, val segment: Int)
+    private val aims = HashMap<Int, Aim>()
 
     init {
         scope.launch { catalogState.collect(::onCatalogState) }
@@ -179,7 +190,14 @@ class RouletteViewModel(
         // Normalise so the animated value stays small (Float precision); the landing math is unchanged.
         val start = ((s.rotation % 360.0) + 360.0) % 360.0
         val turns = if (reduceMotion()) REDUCED_MOTION_TURNS else FULL_TURNS
-        val target = s.geometry.randomTargetRotation(start, random, fullTurns = turns)
+        val catalog = s.catalog
+        val aim = if (catalog != null && planner.forMeActive) aimFor(catalog) else null
+        if (aim != null) aims[myToken] = aim
+        val target = if (aim != null) {
+            s.geometry.targetRotationIn(aim.segment, start, random, fullTurns = random.nextInt(turns.first, turns.last + 1))
+        } else {
+            s.geometry.randomTargetRotation(start, random, fullTurns = turns)
+        }
         // Timing (not outcome) is locked to the recorded clip.
         val motion = SpinMotion.plan(start, target, s.geometry)
         val run = SpinRun(myToken, start, target, motion, startedAt = now())
@@ -196,6 +214,15 @@ class RouletteViewModel(
         wasForced[myToken] = isForcedRespin
     }
 
+    /** Spin for me: ask the planner for a pick and find its wheel segment. Null = a classic spin. */
+    private fun aimFor(catalog: MovieCatalog): Aim? {
+        val choice = planner.forMe(catalog, history.results, random.nextInt()) ?: return null
+        val id = choice.movie.categories.firstOrNull() ?: return null
+        val segment = catalog.categories.indexOfFirst { it.id == id }
+        if (segment < 0) return null
+        return Aim(choice, catalog.categories[segment], segment)
+    }
+
     /**
      * Tap to stop (iOS `stopEarly`): a new random landing at least 120° ahead, reached over 0.8 s
      * easeOut; the sound fades over the same time. The result is still recorded exactly once.
@@ -205,7 +232,7 @@ class RouletteViewModel(
         val run = s.spin ?: return
         if (run.stop != null) return
         val elapsed = maxOf(0.0, now() - run.startedAt - STOP_LEAD)
-        val plan = SpinStopPlan.make(run.motion, run.from, run.to, elapsed, s.geometry, random) ?: return
+        val plan = SpinStopPlan.make(run.motion, run.from, run.to, elapsed, s.geometry, random, landOn = aims[run.token]?.segment) ?: return
         _state.update { it.copy(spin = run.copy(stop = plan)) }
         feedback.stopClip(SpinStopPlan.DURATION)
         val remainingMs = (maxOf(0.0, plan.endTime - (now() - run.startedAt)) * 1000).toLong()
@@ -232,6 +259,7 @@ class RouletteViewModel(
         watchdog?.cancel()
         watchdog = null
         wasForced.remove(token)
+        val aim = aims.remove(token)
         val rotation = run.finalRotation
         _state.update { it.copy(spin = null, rotation = rotation, rareBanner = null) }
         val catalog = s.catalog ?: return
@@ -264,16 +292,28 @@ class RouletteViewModel(
 
         var category = landed
         var isJackpot = false
+        var forMe: SpinForMeChoice? = null
         val movie: Movie
-        val jackpot = if (outcome == RareOutcome.InfamousJackpot) jackpot.pick(catalog, landed, random) else null
+        val allowed = planner.movieFilter(catalog)
+        // Only my services also keeps the jackpot on your services: a jackpot that isn't falls back to a normal pick.
+        val jackpot = if (outcome == RareOutcome.InfamousJackpot) {
+            jackpot.pick(catalog, landed, random)?.takeIf { allowed == null || allowed(it.first) }
+        } else {
+            null
+        }
         if (jackpot != null) {
             movie = jackpot.first
             category = jackpot.second
             isJackpot = true
+        } else if (aim != null && aim.category.id == landed.id) {
+            // Spin for me: the wheel was aimed at this category; the pick is the taste model's movie.
+            forMe = aim.choice
+            movie = aim.choice.movie
         } else {
-            val picked = selector.selectMovie(landed, catalog, history.results, random)
+            val picked = selector.selectMovie(landed, catalog, history.results, random, allowed)
             if (picked == null) {
-                _state.update { it.copy(notice = "No movies in ${landed.name} yet. Spin again!") }
+                val where = if (allowed != null) "on your services in ${landed.name}" else "in ${landed.name}"
+                _state.update { it.copy(notice = "No movies $where yet. Spin again!") }
                 return
             }
             movie = picked
@@ -284,7 +324,10 @@ class RouletteViewModel(
         _state.update {
             it.copy(
                 notice = if (isJackpot) "Infamous Jackpot!" else null,
-                reveal = Reveal(result.id, movie, category, history.spinCount(movie.id), isJackpot, result.timestampEpochMs),
+                reveal = Reveal(
+                    result.id, movie, category, history.spinCount(movie.id), isJackpot, result.timestampEpochMs,
+                    isForMe = forMe != null, isRewatch = forMe?.isRewatch == true, ratedHalfStars = forMe?.ratedHalfStars,
+                ),
             )
         }
     }

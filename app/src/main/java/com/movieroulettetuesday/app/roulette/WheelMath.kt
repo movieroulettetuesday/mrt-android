@@ -70,6 +70,28 @@ class WheelGeometry private constructor(val segments: List<Segment>, val isUnifo
         return target
     }
 
+    /**
+     * Clockwise target at least [fullTurns] whole turns past [current] that stops inside segment
+     * [segment], [edgePadding] degrees off its edges (Spin for me aims the wheel at a category).
+     * Uses one random draw, for the angle inside the segment.
+     */
+    fun targetRotationIn(
+        segment: Int,
+        current: Double,
+        random: Random,
+        fullTurns: Int = 5,
+        edgePadding: Double = 3.0,
+    ): Double {
+        val seg = segments.getOrNull(segment) ?: return current + fullTurns * WheelMath.FULL_TURN
+        val padding = edgePadding.coerceAtLeast(0.0).coerceAtMost(seg.sweep / 4)
+        val angle = random.nextDouble(seg.startAngle + padding, seg.endAngle - padding)
+        // pointerAngle(r) = (-r) mod 360, so r must be congruent to -angle.
+        val base = current + fullTurns * WheelMath.FULL_TURN
+        var delta = (-angle - base) % WheelMath.FULL_TURN
+        if (delta < 0) delta += WheelMath.FULL_TURN
+        return base + delta
+    }
+
     companion object {
         /** null, zero, negative or non-finite weights count as 1. Empty -> one segment. */
         fun fromWeights(weights: List<Double?>): WheelGeometry {

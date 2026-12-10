@@ -28,6 +28,8 @@ data class Personalization(
     val onboardingDismissed: Boolean = false,
     /** Set once on the first 1.2 launch; null until then. Never recomputed. */
     val existingUser: Boolean? = null,
+    /** 1.3 Spin options (gear on Roulette). Remembered until the user turns them off. */
+    val spinOptions: SpinOptions = SpinOptions(),
 ) {
     @Serializable
     data class Kept(val movieId: String, val day: Long)
@@ -63,6 +65,7 @@ class PersonalizationStore(private val file: File?, private val clock: () -> Lon
         update { it.copy(existingUser = hasData()) }
     }
 
+    fun setSpinOptions(options: SpinOptions) = update { it.copy(spinOptions = options) }
     fun setPersonalize(on: Boolean) = update { it.copy(personalize = on) }
     fun hide(movieId: String) = update { if (movieId in it.notForMe) it else it.copy(notForMe = it.notForMe + movieId) }
     fun showAgain(movieId: String) = update { it.copy(notForMe = it.notForMe - movieId) }
