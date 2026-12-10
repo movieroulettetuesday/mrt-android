@@ -321,7 +321,7 @@ abstract class GenerateSharedContract : DefaultTask() {
         val sb = StringBuilder()
         sb.append("// GENERATED from shared/data/*.json (mrt-shared) by :app:generateSharedContract. Do not edit.\n")
         sb.append("@file:Suppress(\"unused\", \"ktlint\")\n\npackage com.movieroulettetuesday.app.shared\n\n")
-        val names = mapOf("palette.json" to "SharedPalette", "show.json" to "SharedShow", "spin-sound-track.json" to "SharedSpinTrack")
+        val names = mapOf("palette.json" to "SharedPalette", "show.json" to "SharedShow", "spin-sound-track.json" to "SharedSpinTrack", "ball-drop-onsets.json" to "SharedBallDropOnsets")
         for (f in dataDir.get().asFile.listFiles()!!.filter { it.extension == "json" }.sortedBy { it.name }) {
             @Suppress("UNCHECKED_CAST")
             val json = JsonSlurper().parse(f) as Map<String, Any?>
@@ -355,7 +355,7 @@ abstract class VerifySpinSound : DefaultTask() {
         val bytes = sound.get().asFile.readBytes()
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { b -> "%02x".format(b) }
         if (hash != sha256.get()) {
-            throw GradleException("wheel-spin.m4a sha256 $hash != pinned ${sha256.get()} (mrt-shared ASSETS.md). Spin timing is locked to that file.")
+            throw GradleException("${sound.get().asFile.name} sha256 $hash != pinned ${sha256.get()} (mrt-shared ASSETS.md). Sound timing is locked to that file.")
         }
         stamp.get().asFile.writeText(hash)
     }
@@ -368,6 +368,20 @@ val verifySpinSound = tasks.register<VerifySpinSound>("verifySpinSound") {
     stamp.set(layout.buildDirectory.file("spin-sound/verified.txt"))
 }
 generateSharedContract.configure { dependsOn(verifySpinSound) }
+
+// 1.3 Wheel A ball-drop sound: approved by Matthew ("A, stretched to the design", iOS PR #84), committed
+// as app/src/main/res/raw/ball_drop.m4a, byte-identical to the iOS original. The onsets
+// (shared/data/ball-drop-onsets.json) are only valid for this exact file, so the build checks its sha256,
+// pinned to the one in that JSON and in mrt-shared ASSETS.md.
+val ballDropSoundSha256 = "30174e0f1e5bd4eabd45f3009ef715ee19c7e61a06faa3de7103a4e1cc3af2ea"
+
+val verifyBallDropSound = tasks.register<VerifySpinSound>("verifyBallDropSound") {
+    description = "Checks app/src/main/res/raw/ball_drop.m4a against the sha256 pinned in ball-drop-onsets.json and mrt-shared ASSETS.md."
+    sound.set(layout.projectDirectory.file("src/main/res/raw/ball_drop.m4a"))
+    sha256.set(ballDropSoundSha256)
+    stamp.set(layout.buildDirectory.file("ball-drop-sound/verified.txt"))
+}
+generateSharedContract.configure { dependsOn(verifyBallDropSound) }
 
 androidComponents {
     onVariants { variant ->
