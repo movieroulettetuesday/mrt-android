@@ -71,6 +71,11 @@ fun RouletteRoute(
                     jackpot = RatingWeightedSelector(app.listenerAverages),
                     onSpinRecorded = { movie, category, at -> app.widgetBridge.publishSpin(movie, category, at) },
                     onKept = { movie, at -> app.personalization.recordKept(movie.id, com.movieroulettetuesday.app.taste.TasteAdapter.day(at)) },
+                    planner = TasteSpinPlanner(
+                        personalization = { app.personalization.value },
+                        ratings = { app.personalRatings.ratings.value },
+                        services = { app.myServices.value },
+                    ),
                     reduceMotion = {
                         Settings.Global.getFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
                     },
@@ -100,6 +105,9 @@ fun RouletteRoute(
         if (availability == SuggestionAvailability.Available) runCatching { model.warmup() }
     }
     var showHouseRules by remember { mutableStateOf(false) }
+    var showSpinOptions by remember { mutableStateOf(false) }
+    val personalization by app.personalization.state.collectAsStateWithLifecycle()
+    val myServices by app.myServices.collectAsStateWithLifecycle()
 
     var suggestUi by remember { mutableStateOf<SuggestUi>(SuggestUi.None) }
     androidx.compose.runtime.DisposableEffect(vm) {
@@ -191,10 +199,12 @@ fun RouletteRoute(
         topBar = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { topBar() }
+                SpinOptionsButton(onClick = { showSpinOptions = true })
                 RouletteOverflowMenu(onHouseRules = { showHouseRules = true })
             }
         },
         haptics = haptics,
+        idleHint = if (personalization.personalize && personalization.spinOptions.spinForMe) FOR_ME_HINT else IDLE_HINT,
         headerExtra = {
             PickForMeButton(
                 visible = showButton,
@@ -244,4 +254,13 @@ fun RouletteRoute(
         },
     )
     if (showHouseRules) HouseRulesSheet(onDismiss = { showHouseRules = false })
+    if (showSpinOptions) {
+        SpinOptionsSheet(
+            options = personalization.spinOptions,
+            personalize = personalization.personalize,
+            hasServices = !myServices.isEmpty,
+            onChange = app.personalization::setSpinOptions,
+            onDismiss = { showSpinOptions = false },
+        )
+    }
 }
