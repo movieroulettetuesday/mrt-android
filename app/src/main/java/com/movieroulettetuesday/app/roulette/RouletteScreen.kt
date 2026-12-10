@@ -33,6 +33,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,13 +69,20 @@ fun RouletteScreen(
     haptics: Boolean = false,
     /** Optional Pick for Me control, under the header. Hidden when empty. */
     headerExtra: @Composable () -> Unit = {},
+    /** Under the idle wheel. Spin for me says the spin leans toward your taste. */
+    idleHint: String = IDLE_HINT,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val window = LocalWindowLayout.current
     val share: (RouletteViewModel.Reveal) -> Unit = { reveal ->
         onShare(reveal)
-        SpinShare.share(context, reveal.movie)
+        // Render the card off the main thread, then open the share sheet.
+        scope.launch {
+            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID) }
+            SpinShare.launch(context, chooser)
+        }
     }
     val openMovie: ((RouletteViewModel.Reveal) -> Unit)? = onOpenMovie?.let { open -> { r -> viewModel.dismissReveal(); open(r.movie.id) } }
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -81,7 +92,7 @@ fun RouletteScreen(
             // iOS sideBySide: wheel + hint on the left, header on the right. The reveal sits in the
             // right column next to the wheel instead of covering it.
             Row(Modifier.fillMaxSize().testTag("roulette-side-by-side")) {
-                WheelSlot(state, viewModel, haptics, arrangement, isRegularWidth = true, Modifier.weight(1f).fillMaxHeight())
+                WheelSlot(state, viewModel, haptics, arrangement, isRegularWidth = true, idleHint, Modifier.weight(1f).fillMaxHeight())
                 Column(
                     Modifier
                         .width(RouletteLayout.sideBySideControlsWidth(w).dp)
@@ -114,7 +125,7 @@ fun RouletteScreen(
                     RouletteHeader()
                     headerExtra()
                 }
-                WheelSlot(state, viewModel, haptics, arrangement, window.isRegularWidth, Modifier.weight(1f).fillMaxWidth())
+                WheelSlot(state, viewModel, haptics, arrangement, window.isRegularWidth, idleHint, Modifier.weight(1f).fillMaxWidth())
             }
             state.reveal?.let { reveal ->
                 RevealSheet(
@@ -158,6 +169,7 @@ private fun WheelSlot(
     haptics: Boolean,
     arrangement: RouletteLayout.Arrangement,
     isRegularWidth: Boolean,
+    idleHint: String,
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
@@ -204,7 +216,7 @@ private fun WheelSlot(
             val status = state.notice ?: when {
                 state.isSpinning -> "Spinning…"
                 state.lastCategory != null -> "Landed on ${state.lastCategory!!.displayName}"
-                else -> IDLE_HINT
+                else -> idleHint
             }
             Box(Modifier.height(RouletteLayout.HINT_HEIGHT.dp), contentAlignment = Alignment.TopCenter) {
                 val hintStyle = MaterialTheme.typography.titleMedium
@@ -317,6 +329,7 @@ fun RevealContent(
                 color = if (catColor.prefersDarkText) BrandColors.Ink else Color.White,
                 fontWeight = FontWeight.SemiBold,
             )
+            if (reveal.isForMe) SpinForMeBadges(reveal)
             val titleStyle = MaterialTheme.typography.headlineMedium
             Text(
                 reveal.movie.title,
@@ -383,5 +396,46 @@ private fun OverflowVerticalColumn(
     )
 }
 
+/** "Picked for you" / "Rewatch pick" badges and the user's own rating (Spin for me reveal, mockup `rewatch.png`). */
+@Composable
+private fun SpinForMeBadges(reveal: RouletteViewModel.Reveal) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        val peach = MaterialTheme.colorScheme.secondary
+        Text(
+            "Picked for you",
+            Modifier
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), RoundedCornerShape(50))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .testTag("reveal-for-me"),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (reveal.isRewatch) {
+            Text(
+                "Rewatch pick",
+                Modifier
+                    .background(peach.copy(alpha = 0.16f), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .testTag("reveal-rewatch"),
+                color = peach,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+    reveal.ratedHalfStars?.let {
+        Text(
+            "You rated ${com.movieroulettetuesday.app.taste.ReasonText.stars(it)}★",
+            Modifier.testTag("reveal-your-rating"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = BrandColors.JackpotGold,
+        )
+    }
+}
+
 /** Idle wheel hint (plan §3a): says outright that Spin is chance, unlike Pick for Me. */
 const val IDLE_HINT = "Tap to spin: the wheel picks at random."
+
+/** Idle hint while Spin for me is on: still a spin, but it leans toward your taste. */
+const val FOR_ME_HINT = "Tap to spin: Spin for me leans toward your taste."

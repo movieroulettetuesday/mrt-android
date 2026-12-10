@@ -46,8 +46,15 @@ class MovieSelector(val policy: SelectionPolicy = SelectionPolicy()) {
         return recencyMultiplier(if (idx >= 0) idx + 1 else null)
     }
 
-    fun selectMovie(category: RouletteCategory, catalog: MovieCatalog, history: List<SpinResult>, random: Random): Movie? {
-        val candidates = candidates(category, catalog)
+    /** [allowed] (Only my services) drops candidates before weighting; null keeps all. */
+    fun selectMovie(
+        category: RouletteCategory,
+        catalog: MovieCatalog,
+        history: List<SpinResult>,
+        random: Random,
+        allowed: ((Movie) -> Boolean)? = null,
+    ): Movie? {
+        val candidates = candidates(category, catalog).let { all -> if (allowed == null) all else all.filter(allowed) }
         if (candidates.isEmpty()) return null
         val weights = candidates.map { weight(it, history) }
         val index = pickIndex(weights, random.nextDouble()) ?: return null

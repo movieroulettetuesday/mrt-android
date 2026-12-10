@@ -6,6 +6,8 @@
     <string name="tab_stats">Stats</string>
     <string name="channel_new_episodes">New episodes</string>
     <string name="channel_new_episodes_description">An alert when a new episode of the show comes out.</string>
+    <string name="channel_where_to_watch">Where to Watch</string>
+    <string name="channel_where_to_watch_description">An alert when a movie on your watchlist starts streaming on one of your services. At most one a week.</string>
     <string name="channel_action_results">Action results</string>
     <string name="channel_action_results_description">A spoken or written result for a shortcut or deep link, used when the screen can’t be read out.</string>
     <string name="widget_name">Spin of the Day</string>

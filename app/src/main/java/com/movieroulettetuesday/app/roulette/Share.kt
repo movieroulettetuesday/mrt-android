@@ -1,25 +1,112 @@
 package com.movieroulettetuesday.app.roulette
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
 
-/** Text share for a reveal (iOS RevealSheet ShareLink message + subject). The image card is not ported yet. */
-object SpinShare {
-    fun message(movie: Movie): String = "Tonight’s Movie Roulette Tuesday spin: ${movie.title} (${movie.year})"
+/** iOS `MRTCore/ShareText.swift`: the text that rides along with the card. */
+object ShareText {
+    /** The episode to share: the newest of the movie's episodes the feed knows, else null. */
+    fun episode(movie: Movie, episodesByGUID: Map<String, PodcastEpisode>): PodcastEpisode? =
+        movie.episodeIds.mapNotNull { episodesByGUID[it] }.maxWithOrNull(compareBy { it.pubDate ?: Long.MIN_VALUE })
 
-    fun intent(movie: Movie): Intent {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, movie.title)
-            putExtra(Intent.EXTRA_TEXT, message(movie))
-        }
-        return Intent.createChooser(send, null)
+    fun spin(movie: Movie, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): String {
+        var text = "Tonight’s Movie Roulette Tuesday spin: ${TextNits.clean(movie.title)} (${movie.year})."
+        val ep = episode(movie, episodesByGUID)
+        val title = (ep?.title ?: movie.episodeTitle)?.let(TextNits::clean)
+        if (!title.isNullOrEmpty()) text += " We covered it in “$title”."
+        ep?.link?.let(::stripTracking)?.let { text += " Listen: $it" }
+        return text
     }
 
-    fun share(context: Context, movie: Movie) {
-        context.startActivity(intent(movie).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    /** Drops utm_* and other tracking query items from a link (query order and escaping kept). */
+    fun stripTracking(link: String): String? {
+        val hash = link.indexOf('#')
+        val fragment = if (hash >= 0) link.substring(hash) else ""
+        val noFragment = if (hash >= 0) link.substring(0, hash) else link
+        val q = noFragment.indexOf('?')
+        if (q < 0) return link
+        val kept = noFragment.substring(q + 1).split('&').filter { item ->
+            val name = item.substringBefore('=').lowercase()
+            item.isNotEmpty() && !name.startsWith("utm_") && name !in setOf("fbclid", "gclid", "ref")
+        }
+        return noFragment.substring(0, q) + (if (kept.isEmpty()) "" else "?" + kept.joinToString("&")) + fragment
+    }
+}
+
+/** iOS `TextNits`: collapse runs of spaces (and no-break spaces) and trim. */
+object TextNits {
+    fun clean(s: String): String = s.split(' ', '\u00A0').filter { it.isNotEmpty() }.joinToString(" ").trim()
+}
+
+/**
+ * Share for a reveal (iOS RevealSheet `ShareLink`): the rendered [ShareCardRenderer] card as a PNG
+ * through a FileProvider content URI, with the spin text and the movie title as the subject.
+ * If the card can't be rendered or written, it falls back to the text-only share.
+ */
+object SpinShare {
+    const val AUTHORITY_SUFFIX = ".share"
+    const val CARD_DIR = "share"
+    const val MIME_PNG = "image/png"
+
+    fun authority(context: Context): String = context.packageName + AUTHORITY_SUFFIX
+
+    /** Old messages (tests and callers without the feed) keep working. */
+    fun message(movie: Movie, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): String = ShareText.spin(movie, episodesByGUID)
+
+    fun textIntent(movie: Movie, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, movie.title)
+            putExtra(Intent.EXTRA_TEXT, message(movie, episodesByGUID))
+        }
+
+    /** The image share: `image/png` + `EXTRA_STREAM` content URI, read grant on the intent and its ClipData. */
+    fun imageIntent(movie: Movie, uri: Uri, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): Intent =
+        Intent(Intent.ACTION_SEND).apply {
+            type = MIME_PNG
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, movie.title)
+            putExtra(Intent.EXTRA_TEXT, message(movie, episodesByGUID))
+            clipData = ClipData.newRawUri(movie.title, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+    fun chooser(send: Intent, title: String? = null): Intent = Intent.createChooser(send, title).apply {
+        // The chooser needs the grant and ClipData too, or it can't show the thumbnail.
+        send.clipData?.let { clipData = it }
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    /** Renders the card and writes it to `cache/share/` (older cards are deleted first). Null if it can't. */
+    fun writeCard(context: Context, spec: ShareCardSpec): Uri? = runCatching {
+        val dir = File(context.cacheDir, CARD_DIR).apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "mrt-spin-${spec.title.filter(Char::isLetterOrDigit).take(40).ifEmpty { "card" }}.png")
+        val bmp = ShareCardRenderer.render(context, spec)
+        try {
+            file.outputStream().use { check(bmp.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally {
+            bmp.recycle()
+        }
+        FileProvider.getUriForFile(context, authority(context), file)
+    }.getOrNull()
+
+    /** Builds the chooser for a reveal. Heavy (renders a bitmap): call off the main thread. */
+    fun buildChooser(context: Context, reveal: RouletteViewModel.Reveal, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): Intent {
+        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID))
+        val send = if (uri != null) imageIntent(reveal.movie, uri, episodesByGUID) else textIntent(reveal.movie, episodesByGUID)
+        return chooser(send)
+    }
+
+    fun launch(context: Context, chooser: Intent) {
+        context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 

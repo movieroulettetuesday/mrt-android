@@ -23,12 +23,17 @@ import com.movieroulettetuesday.app.MrtApplication
 import com.movieroulettetuesday.app.R
 import java.util.concurrent.TimeUnit
 
-/** Local notifications for new episodes (no FCM, no server). */
-class NewEpisodeNotifier(private val context: Context) : EpisodeNotifier {
-    fun canPost(): Boolean =
+/** Whether the app may post right now (Android 13+ permission and the system switch). */
+object NotificationAccess {
+    fun canPost(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+}
+
+/** Local notifications for new episodes (no FCM, no server). */
+class NewEpisodeNotifier(private val context: Context) : EpisodeNotifier {
+    fun canPost(): Boolean = NotificationAccess.canPost(context)
 
     fun ensureChannel() {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return

@@ -9,6 +9,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.movieroulettetuesday.app.notifications.NewEpisodeAlertToggle
+import com.movieroulettetuesday.app.notifications.WhereToWatchAlertToggle
+import com.movieroulettetuesday.app.notifications.WhereToWatchSchedule
 import com.movieroulettetuesday.app.notifications.NewEpisodeSchedule
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -540,8 +542,18 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
         val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             finish(granted && app.episodeNotifier.canPost())
         }
+        val wtwAlerts by prefs.whereToWatchAlerts.collectAsStateWithLifecycle()
+        var wtwNote by remember { mutableStateOf<String?>(null) }
+        fun finishWtw(granted: Boolean) {
+            wtwNote = WhereToWatchAlertToggle.onPermissionResult(granted, app.catalogRepository.catalog, prefs, app.whereToWatchStore) {
+                WhereToWatchSchedule.schedule(context)
+            }
+        }
+        val wtwPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            finishWtw(granted && app.episodeNotifier.canPost())
+        }
         SettingsScreen(
-            state = SettingsState(appearance, haptics, alerts, alertNote = alertNote, tickSound = tickSound,
+            state = SettingsState(appearance, haptics, alerts, alertNote = alertNote, whereToWatchAlerts = wtwAlerts, whereToWatchNote = wtwNote, tickSound = tickSound,
                 holidayTheme = holidayTheme, holidayIcon = holidayIcon,
                 autoShareRatings = if (canShare) autoShare else null, communityEnabled = canShare),
             actions = SettingsActions(
@@ -563,6 +575,15 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                         app.episodeNotifier.canPost() -> finish(true)
                         Build.VERSION.SDK_INT >= 33 -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else -> finish(false) // notifications blocked in system settings
+                    }
+                },
+                setWhereToWatchAlerts = { on ->
+                    wtwNote = null
+                    when {
+                        !on -> WhereToWatchAlertToggle.turnOff(prefs, app.whereToWatchStore) { WhereToWatchSchedule.cancel(context) }
+                        app.episodeNotifier.canPost() -> finishWtw(true)
+                        Build.VERSION.SDK_INT >= 33 -> wtwPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else -> finishWtw(false) // notifications blocked in system settings
                     }
                 },
                 setAutoShareRatings = prefs::setAutoShareRatings,
