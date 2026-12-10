@@ -24,6 +24,10 @@ import com.movieroulettetuesday.app.notifications.NewEpisodeChecker
 import com.movieroulettetuesday.app.notifications.NewEpisodeNotifier
 import com.movieroulettetuesday.app.notifications.NewEpisodeSchedule
 import com.movieroulettetuesday.app.notifications.NewEpisodeWatermarkStore
+import com.movieroulettetuesday.app.notifications.WhereToWatchChecker
+import com.movieroulettetuesday.app.notifications.WhereToWatchNotifierImpl
+import com.movieroulettetuesday.app.notifications.WhereToWatchSchedule
+import com.movieroulettetuesday.app.notifications.WhereToWatchStore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +52,10 @@ class MrtApplication : Application() {
 
     /** Cache written by another versionCode is ignored, like iOS's CFBundleVersion check. */
     val catalogRepository: CatalogRepository by lazy {
-        CatalogRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
+        CatalogRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest).also { repo ->
+            // 1.3: every applied refresh (launch, pull-to-refresh, background) runs the Where to Watch compare.
+            repo.onRefreshed = { catalog -> whereToWatchChecker.onCatalogRefreshed(catalog) }
+        }
     }
 
     override fun onCreate() {
@@ -60,6 +67,7 @@ class MrtApplication : Application() {
         // 1.2: fix existingUser now, before anything this session writes ratings, spins or services.
         personalization.value
         if (!isUnderTest && preferences.newEpisodeAlerts.value) NewEpisodeSchedule.schedule(this) // KEEP: no reset
+        if (!isUnderTest && preferences.whereToWatchAlerts.value) WhereToWatchSchedule.schedule(this) // KEEP: no reset
         val config = if (isUnderTest) CommunityConfig.disabled
         else CommunityConfig.fromBuild(BuildConfig.MRT_CLOUDKIT_API_TOKEN, BuildConfig.MRT_RELAY_URL)
         if (config.canRead) {
@@ -134,6 +142,24 @@ class MrtApplication : Application() {
         ).also { checkerOverride = it }
         set(value) { checkerOverride = value }
     private var checkerOverride: NewEpisodeChecker? = null
+
+    val whereToWatchStore: WhereToWatchStore by lazy { WhereToWatchStore(settings) }
+    val whereToWatchNotifier: WhereToWatchNotifierImpl by lazy { WhereToWatchNotifierImpl(this) }
+
+    /** 1.3 Where to Watch alerts: compare after each catalog refresh; replaceable in tests. */
+    var whereToWatchChecker: WhereToWatchChecker
+        get() = whereToWatchOverride ?: WhereToWatchChecker(
+            preferences, whereToWatchStore,
+            watchlist = { personalRatings.ratings.value.watchlist },
+            services = { myServices.value },
+            notifier = whereToWatchNotifier,
+            refreshCatalog = {
+                // Applied refreshes call back into the checker through CatalogRepository.onRefreshed.
+                if (!isUnderTest) { catalogRepository.load(); catalogRepository.refresh() }
+            },
+        ).also { whereToWatchOverride = it }
+        set(value) { whereToWatchOverride = value }
+    private var whereToWatchOverride: WhereToWatchChecker? = null
 
     /** Home-screen widget data (latest episode, last spin); no widget refresh under tests. */
     val widgetBridge: com.movieroulettetuesday.app.widget.WidgetBridge by lazy {

@@ -32,6 +32,10 @@ class AppPreferences(private val store: KeyValueStore) {
     private val _newEpisodeAlerts = MutableStateFlow(store.getBoolean(NEW_EPISODE_ALERTS, false))
     val newEpisodeAlerts: StateFlow<Boolean> = _newEpisodeAlerts.asStateFlow()
 
+    /** 1.3: local alert when a watchlist movie newly streams on one of your services. Off until you turn it on. */
+    private val _whereToWatchAlerts = MutableStateFlow(store.getBoolean(WHERE_TO_WATCH_ALERTS, false))
+    val whereToWatchAlerts: StateFlow<Boolean> = _whereToWatchAlerts.asStateFlow()
+
     private val _autoShareRatings = MutableStateFlow(store.getBoolean(AUTO_SHARE_RATINGS, false))
     val autoShareRatings: StateFlow<Boolean> = _autoShareRatings.asStateFlow()
 
@@ -55,12 +59,14 @@ class AppPreferences(private val store: KeyValueStore) {
     fun setTickSound(on: Boolean) { store.putBoolean(TICK_SOUND, on); _tickSound.value = on }
     fun setHaptics(on: Boolean) { store.putBoolean(HAPTICS, on); _haptics.value = on }
     fun setNewEpisodeAlerts(on: Boolean) { store.putBoolean(NEW_EPISODE_ALERTS, on); _newEpisodeAlerts.value = on }
+    fun setWhereToWatchAlerts(on: Boolean) { store.putBoolean(WHERE_TO_WATCH_ALERTS, on); _whereToWatchAlerts.value = on }
     fun setAutoShareRatings(on: Boolean) { store.putBoolean(AUTO_SHARE_RATINGS, on); _autoShareRatings.value = on }
 
     companion object {
         const val TICK_SOUND = "settings.tickSound"
         const val HAPTICS = "settings.haptics"
         const val NEW_EPISODE_ALERTS = "settings.newEpisodeAlerts"
+        const val WHERE_TO_WATCH_ALERTS = "settings.whereToWatchAlerts"
         const val AUTO_SHARE_RATINGS = "settings.autoShareRatings"
         const val HOLIDAY_THEME = "settings.holidayTheme"
         const val HOLIDAY_ICON_OFFERED = "holiday.iconOfferedSeason"

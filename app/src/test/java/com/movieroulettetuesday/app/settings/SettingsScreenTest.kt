@@ -64,6 +64,28 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun whereToWatchAlertToggleTurnsOnAndOffAndShowsItsNote() {
+        var requested = mutableListOf<Boolean>()
+        compose.setContent {
+            var state by remember { mutableStateOf(SettingsState(AppearancePreference.System, haptics = true, newEpisodeAlerts = false)) }
+            MrtTheme {
+                SettingsScreen(state, SettingsActions(
+                    setAppearance = {}, setHaptics = {}, setNewEpisodeAlerts = {}, setAutoShareRatings = {},
+                    setWhereToWatchAlerts = { requested += it; state = state.copy(whereToWatchAlerts = it, whereToWatchNote = if (it) null else "off note") },
+                    openMyServices = {}, openCredits = {}, suggest = {}, close = {},
+                ))
+            }
+        }
+        compose.onNodeWithTag("settings-where-to-watch-alert").performScrollTo().assertIsOff()
+        compose.onNodeWithTag("settings-new-episode-alert").assertIsOff() // the two switches are independent
+        compose.onNodeWithTag("settings-where-to-watch-alert").performClick().assertIsOn()
+        compose.onNodeWithTag("settings-new-episode-alert").assertIsOff()
+        compose.onNodeWithTag("settings-where-to-watch-alert").performClick().assertIsOff()
+        compose.onNodeWithTag("settings-where-to-watch-note").performScrollTo().assertTextContains("off note")
+        assertEquals(listOf(true, false), requested)
+    }
+
+    @Test
     fun myServicesPickerToggles() {
         val providers = listOf(StreamingInfo.Provider(8, "Netflix"), StreamingInfo.Provider(15, "Hulu"))
         compose.setContent {

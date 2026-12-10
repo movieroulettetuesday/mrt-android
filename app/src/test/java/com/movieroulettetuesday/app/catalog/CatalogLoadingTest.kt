@@ -109,6 +109,31 @@ class CatalogLoadingTest {
         assertEquals("Remote 2", repo.catalog!!.movies.single().title)
     }
 
+    @Test fun repositoryCallsOnRefreshedOnlyForAppliedRemoteLists() = runTest {
+        val cache = cache()
+        var now = 0L
+        val seen = mutableListOf<String>()
+        var title = "Remote"
+        val repo = CatalogRepository(
+            cache = cache, bundled = { CatalogFixtures.bundledBytes },
+            refresher = CatalogRefresher(RemoteCatalogSource(fetch = { CatalogFixtures.minimal(title = title) }), cache),
+            io = StandardTestDispatcher(testScheduler), clock = { now },
+        )
+        repo.onRefreshed = { seen += it.movies.single().title }
+        repo.load()
+        assertTrue(seen.isEmpty()) // the local load is never news
+        assertTrue(repo.refresh())
+        assertEquals(listOf("Remote"), seen)
+        now = 60_000
+        assertFalse(repo.refresh()) // same list again
+        assertEquals(1, seen.size)
+        repo.onRefreshed = { error("a failing hook must not break the refresh") }
+        title = "Remote 2"
+        now = 120_000
+        assertTrue(repo.refresh())
+        assertEquals("Remote 2", repo.catalog!!.movies.single().title)
+    }
+
     @Test fun repositoryReportsFailureWhenNothingLoads() = runTest {
         val repo = CatalogRepository(
             cache = null,
