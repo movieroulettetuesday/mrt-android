@@ -9,6 +9,8 @@ src="${1:-${MRT_SHARED_DIR:-/workspace/mrt-shared}}"
 rm -rf shared/data shared/test-vectors
 mkdir -p shared
 cp -r "$src/data" "$src/test-vectors" shared/
+# Only the JSON contract files belong in the pinned copy (mrt-shared keeps its own SHA256SUMS and *.bak backups there).
+find shared/data shared/test-vectors -type f ! -name '*.json' -delete
 # 1.1 NL search: the shared question cases (mrt-shared root) live beside the vectors.
 rm -f shared/nl-search-test-cases.json
 [ -f "$src/nl-search-test-cases.json" ] && cp "$src/nl-search-test-cases.json" shared/
