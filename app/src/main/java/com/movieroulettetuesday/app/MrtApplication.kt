@@ -222,6 +222,11 @@ class MrtApplication : Application() {
         if (isUnderTest) com.movieroulettetuesday.app.roulette.SpinFeedback.None else com.movieroulettetuesday.app.roulette.SpinSoundPlayer(this)
     }
 
+    /** 1.3 Wheel A ball-drop clip (res/raw/ball_drop.m4a); silent under tests. */
+    val ballDropClip: com.movieroulettetuesday.app.roulette.BallDropClip by lazy {
+        if (isUnderTest) com.movieroulettetuesday.app.roulette.BallDropClip.None else com.movieroulettetuesday.app.roulette.BallDropClipPlayer(this)
+    }
+
     val spinHistory: SpinHistoryStore by lazy {
         SpinHistoryStore(if (isUnderTest) null else File(filesDir, SpinHistoryStore.FILE_NAME))
     }

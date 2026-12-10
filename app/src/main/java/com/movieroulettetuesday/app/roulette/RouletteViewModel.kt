@@ -75,6 +75,8 @@ class RouletteViewModel(
         val motion: SpinMotion,
         val startedAt: Double = 0.0,
         val stop: SpinStopPlan? = null,
+        /** Wheel A: the scripted ball (and the wheel it rides), or null on the classic wheel. */
+        val ball: BallPlayback? = null,
     ) {
         val durationMs: Int get() = motion.durationMs
         /** Animation-local seconds at which the wheel comes to rest. */
@@ -84,13 +86,19 @@ class RouletteViewModel(
         /** Angle drawn at animation time [t] (seconds). */
         fun angleAt(t: Double): Double {
             val st = stop
+            ball?.let { return it.wheelAngle(t, st) }
             return if (st != null && t >= st.startTime) st.displayedAngle(t) else from + (to - from) * motion.progress(t)
         }
 
-        /** Haptic tick times (s from spin start): crossings thinned to >= 45 ms, re-planned after a stop. */
+        /**
+         * Haptic tick times (s from spin start): crossings thinned to >= 45 ms, re-planned after a stop.
+         * Wheel A: the wheel's ticks stop at 4.20 s, when the ball leaves the track (its fret strikes take
+         * over); a stop's own crossings still tick, as on iOS.
+         */
         fun hapticTimes(geometry: WheelGeometry): List<Double> {
-            val st = stop ?: return SpinTicks.thinned(motion.crossingTimes, HAPTIC_MIN_INTERVAL)
-            val before = motion.crossingTimes.filter { it < st.startTime }
+            val crossings = if (ball != null) motion.crossingTimes.filter { it < BallPath.ORBIT_END } else motion.crossingTimes
+            val st = stop ?: return SpinTicks.thinned(crossings, HAPTIC_MIN_INTERVAL)
+            val before = crossings.filter { it < st.startTime }
             val after = st.crossingTimes(geometry).map { it + st.startTime }
             return SpinTicks.thinned(before + after, HAPTIC_MIN_INTERVAL)
         }
@@ -108,12 +116,21 @@ class RouletteViewModel(
         val notice: String? = null,
         val rareBanner: String? = null,
         val isAwaitingForcedRespin: Boolean = false,
+        /** Wheel A at rest: the pocket the last spin's ball is seated in (null before the first Wheel A spin). */
+        val ballPocket: Int? = null,
     ) {
         val isSpinning: Boolean get() = spin != null
         /** Tap-to-stop is available: spinning and not already stopping. */
         val canStop: Boolean get() = spin != null && spin.stop == null
+        val isStopping: Boolean get() = spin?.stop != null
         val canSpin: Boolean get() = catalog != null && spin == null && reveal == null && !isAwaitingForcedRespin
     }
+
+    /**
+     * Set by the screen from [WheelStyle] (iOS `model.wheelA`): Wheel A spins script the ball ([BallPath])
+     * and its strikes. Read once per spin.
+     */
+    var wheelA: Boolean = false
 
     private val _state = MutableStateFlow(RouletteState())
     val state: StateFlow<RouletteState> = _state.asStateFlow()
@@ -200,7 +217,13 @@ class RouletteViewModel(
         }
         // Timing (not outcome) is locked to the recorded clip.
         val motion = SpinMotion.plan(start, target, s.geometry)
-        val run = SpinRun(myToken, start, target, motion, startedAt = now())
+        val ball = if (wheelA) {
+            BallPath.create(random.nextLong().toULong(), s.geometry.segmentIndex(target), s.geometry, motion, start, target)
+                ?.let { BallPlayback(it, reduceMotion()) }
+        } else {
+            null
+        }
+        val run = SpinRun(myToken, start, target, motion, startedAt = now(), ball = ball)
         feedback.stopClip(0.0) // a previous clip never overlaps a new spin
         if (soundEnabled()) feedback.startClip()
         _state.update {
@@ -261,7 +284,8 @@ class RouletteViewModel(
         wasForced.remove(token)
         val aim = aims.remove(token)
         val rotation = run.finalRotation
-        _state.update { it.copy(spin = null, rotation = rotation, rareBanner = null) }
+        val pocket = run.ball?.landedIndex(run.stop)
+        _state.update { it.copy(spin = null, rotation = rotation, rareBanner = null, ballPocket = pocket) }
         val catalog = s.catalog ?: return
         val index = s.geometry.segmentIndex(rotation)
         val landed = catalog.categories.getOrNull(index) ?: return

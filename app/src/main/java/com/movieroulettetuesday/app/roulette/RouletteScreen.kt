@@ -33,6 +33,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,8 +75,21 @@ fun RouletteScreen(
     headerExtra: @Composable () -> Unit = {},
     /** Under the idle wheel. Spin for me says the spin leans toward your taste. */
     idleHint: String = IDLE_HINT,
+    /** Classic through Jan 1, 2027 (the holiday skin runs on it), Wheel A from Jan 2 ([WheelStyle]). */
+    wheelStyle: WheelStyle = currentWheelStyle(),
+    /** The "Spin sound" setting, for Wheel A's ball-drop clip (the spin clip itself is the view model's). */
+    soundEnabled: Boolean = false,
+    ballDropClip: BallDropClip = BallDropClip.None,
 ) {
+    SideEffect { viewModel.wheelA = wheelStyle == WheelStyle.WheelA }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // iOS `.sensoryFeedback(.impact(weight: .light), trigger: revealCount)`: one light tap as the reveal appears.
+    val hapticView = androidx.compose.ui.platform.LocalView.current
+    val revealId = state.reveal?.id
+    LaunchedEffect(revealId) {
+        if (revealId != null && haptics) hapticView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+    val wheel = WheelSlotConfig(wheelStyle, soundEnabled, ballDropClip)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val window = LocalWindowLayout.current
@@ -92,7 +109,7 @@ fun RouletteScreen(
             // iOS sideBySide: wheel + hint on the left, header on the right. The reveal sits in the
             // right column next to the wheel instead of covering it.
             Row(Modifier.fillMaxSize().testTag("roulette-side-by-side")) {
-                WheelSlot(state, viewModel, haptics, arrangement, isRegularWidth = true, idleHint, Modifier.weight(1f).fillMaxHeight())
+                WheelSlot(state, viewModel, haptics, arrangement, isRegularWidth = true, idleHint, Modifier.weight(1f).fillMaxHeight(), wheel)
                 Column(
                     Modifier
                         .width(RouletteLayout.sideBySideControlsWidth(w).dp)
@@ -125,7 +142,7 @@ fun RouletteScreen(
                     RouletteHeader()
                     headerExtra()
                 }
-                WheelSlot(state, viewModel, haptics, arrangement, window.isRegularWidth, idleHint, Modifier.weight(1f).fillMaxWidth())
+                WheelSlot(state, viewModel, haptics, arrangement, window.isRegularWidth, idleHint, Modifier.weight(1f).fillMaxWidth(), wheel)
             }
             state.reveal?.let { reveal ->
                 RevealSheet(
@@ -171,7 +188,10 @@ private fun WheelSlot(
     isRegularWidth: Boolean,
     idleHint: String,
     modifier: Modifier,
+    wheel: WheelSlotConfig,
 ) {
+    val spinClock = remember { spinClockState() }
+    val slowedDown by remember { derivedStateOf { spinClock.doubleValue >= BallPath.ORBIT_END } }
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val d = RouletteLayout.wheelDiameter(
             maxWidth.value.toDouble(), maxHeight.value.toDouble(), arrangement, isRegularWidth, RouletteLayout.HINT_HEIGHT,
@@ -182,6 +202,24 @@ private fun WheelSlot(
             val catalog = state.catalog
             Box(Modifier.size(d.dp).testTag("wheel-slot"), contentAlignment = Alignment.Center) {
                 when {
+                    catalog != null && wheel.style == WheelStyle.WheelA -> {
+                        RouletteWheelA(
+                            categories = catalog.categories,
+                            geometry = state.geometry,
+                            rotation = state.rotation,
+                            spin = state.spin,
+                            canSpin = state.canSpin,
+                            onSpin = viewModel::spin,
+                            onSpinFinished = viewModel::spinAnimationEnded,
+                            haptics = haptics,
+                            onStop = viewModel::stopEarly,
+                            ballPocket = state.ballPocket,
+                            spinClock = spinClock,
+                            soundEnabled = wheel.soundEnabled,
+                            ballDropClip = wheel.ballDropClip,
+                        )
+                        RareBanner(state.rareBanner)
+                    }
                     catalog != null -> {
                         RouletteWheel(
                             categories = catalog.categories,
@@ -194,18 +232,7 @@ private fun WheelSlot(
                             haptics = haptics,
                             onStop = viewModel::stopEarly,
                         )
-                        state.rareBanner?.let {
-                            Text(
-                                it,
-                                Modifier
-                                    .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .testTag("rare-banner"),
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                            )
-                        }
+                        RareBanner(state.rareBanner)
                     }
                     state.load is CatalogRepository.State.Failed ->
                         Text((state.load as CatalogRepository.State.Failed).message, textAlign = TextAlign.Center)
@@ -213,11 +240,16 @@ private fun WheelSlot(
                 }
             }
             Spacer(Modifier.height(RouletteLayout.HINT_SPACING.dp))
-            val status = state.notice ?: when {
-                state.isSpinning -> "Spinning…"
-                state.lastCategory != null -> "Landed on ${state.lastCategory!!.displayName}"
-                else -> idleHint
-            }
+            val status = RouletteStatus.text(
+                notice = state.notice,
+                style = wheel.style,
+                isSpinning = state.isSpinning,
+                isStopping = state.isStopping,
+                elapsed = if (state.isSpinning && slowedDown) BallPath.ORBIT_END else 0.0,
+                // iOS Wheel A says "Landed on <name>"; the classic line keeps the full name.
+                lastCategory = state.lastCategory?.let { if (wheel.style == WheelStyle.WheelA) it.name else it.displayName },
+                idleHint = idleHint,
+            )
             Box(Modifier.height(RouletteLayout.HINT_HEIGHT.dp), contentAlignment = Alignment.TopCenter) {
                 val hintStyle = MaterialTheme.typography.titleMedium
                 Text(
@@ -232,6 +264,24 @@ private fun WheelSlot(
             }
         }
     }
+}
+
+/** Which wheel the slot draws, and Wheel A's ball-drop sound. */
+private data class WheelSlotConfig(val style: WheelStyle, val soundEnabled: Boolean, val ballDropClip: BallDropClip)
+
+@Composable
+private fun RareBanner(text: String?) {
+    text ?: return
+    Text(
+        text,
+        Modifier
+            .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("rare-banner"),
+        color = Color.White,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Black,
+    )
 }
 
 /** Result sheet (Roulette/RevealSheet.swift): category first, then the movie, with Share and Spin Again. */

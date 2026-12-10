@@ -89,6 +89,7 @@ fun RouletteRoute(
     }
     val episodes by app.episodeRepository.state.collectAsStateWithLifecycle()
     val haptics by app.preferences.haptics.collectAsStateWithLifecycle()
+    val tickSound by app.preferences.tickSound.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
 
     val pendingSpin by app.pendingSpin.collectAsStateWithLifecycle()
@@ -204,6 +205,8 @@ fun RouletteRoute(
             }
         },
         haptics = haptics,
+        soundEnabled = tickSound,
+        ballDropClip = app.ballDropClip,
         idleHint = if (personalization.personalize && personalization.spinOptions.spinForMe) FOR_ME_HINT else IDLE_HINT,
         headerExtra = {
             PickForMeButton(

@@ -63,7 +63,7 @@ class BallDropCueTest {
         assertEquals(jsonHops, BallDropCue.hapticBouncesClipMs)
         // Each hop is a "light impact" event.
         BallDropCue.hapticBouncesClipMs.forEach { ms ->
-            assertEquals("light impact", BallDropCue.events.single { it.clipMs == ms }.haptic)
+            assertEquals("light impact", BallDropCue.events.single { it.clipMs == ms }.haptic) // shared note; iOS ships rigid impacts
         }
     }
 
@@ -86,14 +86,15 @@ class BallDropCueTest {
 /** The ball-drop player: scheduled at 4.20 s, gated by the same Spin sound / Haptics settings as the spin. */
 @RunWith(RobolectricTestRunner::class)
 class BallDropPlayerTest {
-    private class FakeClip : BallDropClip {
+    class FakeClip : BallDropClip {
         var starts = 0
         var stops = 0
+        var lastFade = -1.0
         override fun start() { starts++ }
-        override fun stop() { stops++ }
+        override fun stop(fadeSeconds: Double) { stops++; lastFade = fadeSeconds }
     }
 
-    private class FakeScheduler : BallDropScheduler {
+    class FakeScheduler : BallDropScheduler {
         private class Job(val at: Long, val action: () -> Unit) { var cancelled = false }
         private val jobs = mutableListOf<Job>()
         var now = 0L
@@ -113,20 +114,21 @@ class BallDropPlayerTest {
         }
     }
 
-    @Test fun clipStartsAt4200MsAndHopsHapticAtTheThreeBounces() {
+    @Test fun clipStartsAt4200MsAndHopsStrikeAtTheThreeBouncesGettingWeaker() {
         val clip = FakeClip()
         val sched = FakeScheduler()
-        val bounces = mutableListOf<Long>()
-        val player = BallDropPlayer(clip, { bounces += sched.now }, { true }, { true }, sched)
+        val strikes = mutableListOf<Pair<Long, Double>>()
+        val player = BallDropPlayer(clip, { strikes += sched.now to it }, { true }, { true }, sched)
         player.onSpinStarted()
         sched.advanceTo(4199)
         assertEquals(0, clip.starts)
         sched.advanceTo(4200)
         assertEquals(1, clip.starts)
         sched.advanceTo(4899)
-        assertTrue(bounces.isEmpty())
-        sched.advanceTo(6000)
-        assertEquals(listOf(4900L, 5464L, 5900L), bounces)
+        assertTrue(strikes.isEmpty())
+        sched.advanceTo(6500)
+        // iOS rigid impacts 1.0, 0.75, 0.5 at 4.900, 5.464, 5.900 s; nothing on the deflector (4.46) or settle (5.935).
+        assertEquals(listOf(4900L to 1.0, 5464L to 0.75, 5900L to 0.5), strikes)
     }
 
     @Test fun soundOffPlaysNothing() {
@@ -172,5 +174,39 @@ class BallDropPlayerTest {
         assertEquals(0, clip.starts)
         assertEquals(0, bounces)
         assertFalse(clip.stops == 0)
+    }
+
+    @Test fun reduceMotionHasNoBallDropSoundAndNoStrikes() {
+        val clip = FakeClip()
+        val sched = FakeScheduler()
+        var bounces = 0
+        val player = BallDropPlayer(clip, { bounces++ }, { true }, { true }, sched)
+        player.onSpinStarted(WheelAFixtures.playback(reduceMotion = true))
+        sched.advanceTo(10_000)
+        assertEquals(0, clip.starts)
+        assertEquals(0, bounces)
+    }
+
+    @Test fun stopEarlyFadesTheClipAndStrikesTheCompressedDropAndHop() {
+        val clip = FakeClip()
+        val sched = FakeScheduler()
+        val strikes = mutableListOf<Pair<Long, Double>>()
+        val player = BallDropPlayer(clip, { strikes += sched.now to it }, { true }, { true }, sched)
+        val playback = WheelAFixtures.playback()
+        player.onSpinStarted(playback)
+        sched.advanceTo(2000)
+        val plan = WheelAFixtures.stopAt(playback, 2.0)
+        player.onStopEarly(playback, plan, elapsed = 2.0)
+        assertEquals(SpinStopPlan.DURATION, clip.lastFade, 0.0)
+        sched.advanceTo(10_000)
+        assertEquals(0, clip.starts) // the 4.20 s clip start was dropped
+        assertEquals(listOf(2300L to 0.75, 2500L to 0.5), strikes)
+    }
+
+    @Test fun strikeStrengthMapsToSteppedViewHaptics() {
+        assertEquals(android.view.HapticFeedbackConstants.LONG_PRESS, ViewStrikeHaptic.feedbackFor(1.0))
+        assertEquals(android.view.HapticFeedbackConstants.VIRTUAL_KEY, ViewStrikeHaptic.feedbackFor(0.75))
+        assertEquals(android.view.HapticFeedbackConstants.CLOCK_TICK, ViewStrikeHaptic.feedbackFor(0.5))
+        assertEquals(android.view.HapticFeedbackConstants.CLOCK_TICK, ViewStrikeHaptic.feedbackFor(0.35))
     }
 }

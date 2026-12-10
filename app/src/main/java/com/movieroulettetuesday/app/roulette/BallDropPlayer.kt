@@ -5,24 +5,46 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import android.view.HapticFeedbackConstants
+import android.view.View
 
 /** Starts the ball-drop clip from its beginning. */
 interface BallDropClip {
     fun start()
-    fun stop()
+    /** Stop the clip; [fadeSeconds] > 0 fades it out first (a stop-early decel). */
+    fun stop(fadeSeconds: Double = 0.0)
 
     object None : BallDropClip {
         override fun start() = Unit
-        override fun stop() = Unit
+        override fun stop(fadeSeconds: Double) = Unit
     }
 }
 
-/** One light-impact haptic for a fret hop. */
+/** One fret strike of the ball, [intensity] 0..1 (iOS: a rigid impact at that intensity). */
 fun interface BallDropHaptic {
-    fun bounce()
+    fun strike(intensity: Double)
 
     companion object {
         val None = BallDropHaptic { }
+    }
+}
+
+/**
+ * Android stand-in for iOS's `UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity:)`.
+ * `View.performHapticFeedback` has no intensity, needs no VIBRATE permission, follows the system touch
+ * feedback setting and exists on API 26, so the strength is stepped: heavy click, click, then tick.
+ */
+class ViewStrikeHaptic(private val view: View) : BallDropHaptic {
+    override fun strike(intensity: Double) {
+        view.performHapticFeedback(feedbackFor(intensity))
+    }
+
+    companion object {
+        fun feedbackFor(intensity: Double): Int = when {
+            intensity >= 0.9 -> HapticFeedbackConstants.LONG_PRESS // heavy click (first hop, 1.0)
+            intensity >= 0.65 -> HapticFeedbackConstants.VIRTUAL_KEY // click (second hop, 0.75)
+            else -> HapticFeedbackConstants.CLOCK_TICK // tick (third hop, 0.5; 0.35)
+        }
     }
 }
 
@@ -43,16 +65,17 @@ fun interface BallDropScheduler {
 }
 
 /**
- * Plays `res/raw/ball_drop.m4a` at the right point in a spin and fires the hop haptics.
+ * Plays `res/raw/ball_drop.m4a` at the right point in a Wheel A spin and fires the ball's fret strikes
+ * (iOS `RouletteViewModel.startFeedback` / `stopEarly` for Wheel A).
  *
- * [onSpinStarted] is called when the spin's first frame runs (spin timeline 0). From there:
- * - the clip starts at [BallDropCue.CLIP_START_ON_SPIN_TIMELINE_S] (4.20 s), only if the "Spin sound"
- *   setting is on, the same setting that gates `wheel-spin.m4a` in [RouletteViewModel];
- * - a light-impact haptic fires at each of the three fret hops (700, 1264, 1700 ms into the clip,
- *   4.900, 5.464, 5.900 s on the spin timeline), only if the "Haptics" setting is on, the same setting
- *   that gates the wheel's crossing ticks in [WheelView].
+ * [onSpinStarted] is called on the spin's first frame (spin timeline 0). From there:
+ * - the clip starts at [BallPath.SOUND_START] (4.20 s), only if the "Spin sound" setting is on (the setting
+ *   that gates `wheel-spin.m4a`) and never under Reduce Motion. It mixes over the spin clip, as on iOS;
+ * - a strike haptic fires at each hop (4.900, 5.464, 5.900 s) at intensities 1.0, 0.75, 0.5, only if the
+ *   "Haptics" setting is on. No haptic on the deflector or the settle. None under Reduce Motion.
  *
- * Not attached to the wheel yet: wiring waits on the Wheel A ball path (`ball-path.json`).
+ * [onStopEarly]: pending cues are dropped, the clip fades over the decel, and the stop's compressed drop and
+ * hop strike the frets at +0.30 s and +0.50 s (0.75, 0.5).
  */
 class BallDropPlayer(
     private val clip: BallDropClip,
@@ -63,16 +86,27 @@ class BallDropPlayer(
 ) {
     private val pending = mutableListOf<() -> Unit>()
 
-    /** Schedule this spin's ball-drop sound and haptics. Replaces anything still pending. */
-    fun onSpinStarted() {
+    /** Schedule this spin's ball-drop sound and strikes. Replaces anything still pending. */
+    fun onSpinStarted(playback: BallPlayback? = null) {
         cancel()
-        if (soundEnabled()) {
+        val reduceMotion = playback?.reduceMotion == true
+        if (soundEnabled() && !reduceMotion) {
             pending += scheduler.postDelayed(BallDropCue.clipStartDelayMs) { clip.start() }
         }
         if (hapticsEnabled()) {
-            for (clipMs in BallDropCue.hapticBouncesClipMs) {
-                pending += scheduler.postDelayed(BallDropCue.clipStartDelayMs + clipMs) { haptic.bounce() }
-            }
+            val strikes = playback?.strikes() ?: defaultStrikes
+            for (s in strikes) pending += scheduler.postDelayed(ms(s.time)) { haptic.strike(s.intensity) }
+        }
+    }
+
+    /** The hub's stop: [elapsed] is now on the spin timeline (≈ [SpinStopPlan.startTime]). */
+    fun onStopEarly(playback: BallPlayback, stop: SpinStopPlan, elapsed: Double) {
+        pending.forEach { it() }
+        pending.clear()
+        clip.stop(SpinStopPlan.DURATION)
+        if (!hapticsEnabled()) return
+        for (s in playback.strikes(stop)) {
+            pending += scheduler.postDelayed(ms(maxOf(0.0, s.time - elapsed))) { haptic.strike(s.intensity) }
         }
     }
 
@@ -82,15 +116,27 @@ class BallDropPlayer(
         pending.clear()
         clip.stop()
     }
+
+    private fun ms(seconds: Double): Long = Math.round(seconds * 1000.0)
+
+    companion object {
+        /** The three hops without a scripted path: the clip's impacts at the iOS strike intensities. */
+        val defaultStrikes: List<BallPlayback.Strike>
+            get() = BallDropCue.hapticBouncesSpinTimelineS.mapIndexed { i, t ->
+                BallPlayback.Strike(t, BallPlayback.STRIKE_INTENSITIES[minOf(i, BallPlayback.STRIKE_INTENSITIES.size - 1)])
+            }
+    }
 }
 
 /**
- * MediaPlayer for `res/raw/ball_drop.m4a`, same audio attributes as [SpinSoundPlayer]. A missing or
- * compressed resource = silent.
+ * MediaPlayer for `res/raw/ball_drop.m4a`, same audio attributes as [SpinSoundPlayer] (so it mixes with the
+ * spin clip). A missing or compressed resource = silent.
  */
 class BallDropClipPlayer(private val context: Context) : BallDropClip {
     private var player: MediaPlayer? = null
     private var unavailable = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var fade: Runnable? = null
 
     private fun ensure(): MediaPlayer? {
         player?.let { return it }
@@ -114,15 +160,39 @@ class BallDropClipPlayer(private val context: Context) : BallDropClip {
 
     override fun start() {
         val p = ensure() ?: return
+        cancelFade()
+        p.setVolume(1f, 1f)
         p.seekTo(0)
         p.start()
     }
 
-    override fun stop() {
-        player?.let { if (it.isPlaying) it.pause() }
+    override fun stop(fadeSeconds: Double) {
+        val p = player ?: return
+        cancelFade()
+        if (!p.isPlaying) return
+        if (fadeSeconds <= 0) { p.pause(); return }
+        val steps = 16
+        val stepMs = (fadeSeconds * 1000 / steps).toLong().coerceAtLeast(1)
+        var i = 0
+        val r = object : Runnable {
+            override fun run() {
+                i++
+                val v = (1f - i.toFloat() / steps).coerceAtLeast(0f)
+                p.setVolume(v, v)
+                if (i < steps) handler.postDelayed(this, stepMs) else { p.pause(); p.setVolume(1f, 1f) }
+            }
+        }
+        fade = r
+        handler.postDelayed(r, stepMs)
+    }
+
+    private fun cancelFade() {
+        fade?.let(handler::removeCallbacks)
+        fade = null
     }
 
     fun release() {
+        cancelFade()
         player?.release()
         player = null
     }
