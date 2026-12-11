@@ -63,6 +63,8 @@ data class Movie(
     val posterPath: String? = null,
     /** 1.2 catalog: hand-picked "films like this", catalog movie ids only, at most [MAX_RELATED]. Empty = feature overlap. */
     val related: List<String> = emptyList(),
+    /** 1.3 catalog: `{"tmdbId": N}` refs in `related`, shown only when [MovieCatalog.offCatalog] has the entry. */
+    val relatedTmdbIds: List<Int> = emptyList(),
 ) {
     /** w342 TMDB poster, or null when there's no usable path. */
     val posterImageURL: String? get() = posterPath?.takeIf { it.startsWith("/") && it.length > 1 }?.let { TMDB_POSTER_BASE + it }
@@ -70,6 +72,34 @@ data class Movie(
     companion object {
         const val TMDB_POSTER_BASE = "https://image.tmdb.org/t/p/w342"
         const val MAX_RELATED = 6
+    }
+}
+
+/**
+ * A film the hosts haven't covered yet (1.3 "If You Like This" off-catalog tiles). movies.json top-level
+ * `offCatalog` map, keyed `tmdb:<tmdbId>`. Spec: /workspace/mrt-shared/specs/offcatalog-iylt.md.
+ */
+data class OffCatalogMovie(
+    val tmdbId: Int,
+    val title: String,
+    val year: Int,
+    val genre: String,
+    /** TMDB `poster_path` with a leading "/", or null for the fallback tile. */
+    val posterPath: String? = null,
+) {
+    val id: String get() = key(tmdbId)
+
+    /** The TMDB w342 poster URL when the data has a poster path, else null (fallback tile). */
+    val posterUrl: String? get() = posterPath?.takeIf { it.isNotEmpty() }?.let { Movie.TMDB_POSTER_BASE + it }
+
+    /** What "Suggest it" pre-fills: "Midsommar (2019)". */
+    val suggestionTitle: String get() = "$title ($year)"
+
+    companion object {
+        fun key(tmdbId: Int) = "tmdb:$tmdbId"
+        const val NOT_ON_SHOW_YET = "Not on the show yet"
+        const val SUGGEST_IT = "Suggest it"
+        const val CARD_LINE = "The hosts haven\u2019t covered this one on the show yet. Want to suggest it?"
     }
 }
 
@@ -99,6 +129,8 @@ data class MovieCatalog(
     val movies: List<Movie>,
     /** 1.2 catalog: brand key (taste-model `brandKey`) → official https provider page. Empty = names only. */
     val offerLinks: Map<String, String> = emptyMap(),
+    /** 1.3 catalog: films not on the show yet, keyed `tmdb:<id>`. Empty = no off-catalog tiles. */
+    val offCatalog: Map<String, OffCatalogMovie> = emptyMap(),
 ) {
     val showInfo: ShowInfo get() = show ?: ShowInfo.MRT
 

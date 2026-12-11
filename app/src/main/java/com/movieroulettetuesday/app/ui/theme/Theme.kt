@@ -21,6 +21,12 @@ object BrandColors {
     val WheelRimLight = Color(0xFF262626)
     val WheelRimDark = Color(0xFF3A3A3C)
     val Ink = Color(0xFF1D2B2E) // iOS Brand.ink (mrt-shared ASSETS.md)
+    /** iOS `DesignSpec.primaryContainer` (1.2 design base): tinted teal capsule fill, light / dark. */
+    val PrimaryContainerLight = Color(0xFFD6ECEE)
+    val PrimaryContainerDark = Color(0xFF1F4A50)
+    /** iOS `DesignSpec.onPrimaryContainer`: text and icon on [PrimaryContainerLight] / [PrimaryContainerDark]. */
+    val OnPrimaryContainerLight = Color(0xFF0F3E44)
+    val OnPrimaryContainerDark = Color(0xFFD6ECEE)
     /** iOS Brand.jackpotGold (mrt-shared ASSETS.md). Fixed: never theme-tinted, light or dark. */
     val JackpotGold = Color(0xFFF2C14E)
     /** iOS `CleanProColors.pointerLight` / `pointerDark` (shared/data/palette.json). */

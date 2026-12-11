@@ -54,6 +54,17 @@ data class ForYouShelves(
             return TasteModel.related(tc, state, movieId, nowDay).items.filter { it.movieId != null }
         }
 
+        /**
+         * The If You Like This row (movie and episode pages, 1.3): the same shared related rule with
+         * `includeOffCatalog` on, so catalog and off-catalog films are sorted together by score (spec section 7).
+         * Nothing else turns the decision on.
+         */
+        fun ifYouLikeThis(catalog: MovieCatalog, ratings: PersonalRatings, personalization: Personalization, services: MyServices, movieId: String, nowDay: Long): List<RelatedItem> {
+            val tc = TasteAdapter.catalog(catalog)
+            val state = TasteAdapter.state(ratings, personalization, TasteAdapter.serviceNames(catalog, services), emptyList())
+            return TasteModel.related(tc, state, movieId, nowDay, decisions = TasteDecisions(includeOffCatalog = true)).items
+        }
+
         fun build(
             catalog: MovieCatalog,
             ratings: PersonalRatings,

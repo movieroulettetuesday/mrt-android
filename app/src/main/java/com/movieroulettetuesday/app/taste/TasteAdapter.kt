@@ -22,8 +22,8 @@ object TasteAdapter {
         streaming = m.streaming?.let { s ->
             TasteStreaming(s.updated, s.stream.map { it.name }, s.free.map { it.name }, s.rent.map { it.name }, s.buy.map { it.name })
         },
-        // 1.2 catalog `related` (hand-picked, catalog-only); empty → the model's feature-overlap fallback.
-        related = m.related.map { RelatedRef(movieId = it) },
+        // `related`: catalog ids (1.2) then off-catalog tmdb refs (1.3); empty → the model's feature-overlap fallback.
+        related = m.related.map { RelatedRef(movieId = it) } + m.relatedTmdbIds.map { RelatedRef(tmdbId = it) },
     )
 
     /**
@@ -37,7 +37,10 @@ object TasteAdapter {
 
     fun buzzsproutNumber(id: String): Long? = id.substringAfter("Buzzsprout-", "").takeIf { it.isNotEmpty() }?.toLongOrNull()
 
-    fun catalog(catalog: MovieCatalog) = TasteCatalog(catalog.movies.map(::movie), episodeOrder(catalog))
+    fun catalog(catalog: MovieCatalog) = TasteCatalog(
+        catalog.movies.map(::movie), episodeOrder(catalog),
+        offCatalog = catalog.offCatalog.mapValues { (_, o) -> OffCatalogMovie(o.tmdbId, o.title, o.year, o.genre) },
+    )
 
     /** My Services are provider ids; the model matches display names by brand. */
     fun serviceNames(catalog: MovieCatalog?, services: MyServices): List<String> {
