@@ -60,6 +60,9 @@ fun posterColor(movie: Movie, catalog: MovieCatalog?): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
+/** The fallback tile's soft shade, shared with the off-catalog tiles. */
+internal fun posterBrush(base: Color): Brush = Brush.verticalGradient(listOf(base, base.copy(alpha = 0.82f).compositeOver(Color.Black)))
+
 /**
  * The 1.2 poster: the TMDB poster (`posterPath`, w342, through the shared [ArtworkLoader] memory + disk
  * cache) over the spec's designed fallback tile (category color, big initial, soft shade). The tile shows
@@ -80,7 +83,7 @@ fun PosterArt(
         modifier
             .aspectRatio(2f / 3f)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(base, base.copy(alpha = 0.82f).compositeOver(Color.Black))))
+            .background(posterBrush(base))
             .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
     ) {
         Text(

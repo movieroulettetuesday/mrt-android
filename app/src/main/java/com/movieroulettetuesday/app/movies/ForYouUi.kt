@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
+import com.movieroulettetuesday.app.catalog.OffCatalogMovie
+import com.movieroulettetuesday.app.suggest.SuggestMovieSheet
+import com.movieroulettetuesday.app.taste.RelatedItem
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -346,26 +349,74 @@ fun LazyListScope.personalSection(
     }
 }
 
-/** "If you like this" on Movie and Episode pages: up to six catalog movies from the shared related rule. */
+/** One tile in the If You Like This row: a catalog film (opens its page) or one not on the show yet. */
+sealed interface RelatedTile {
+    val key: String
+    data class Catalog(val pick: ShelfPick) : RelatedTile { override val key get() = pick.movie.id }
+    data class OffCatalog(val film: OffCatalogMovie) : RelatedTile { override val key get() = film.id }
+
+    companion object {
+        /** Model items to tiles: catalog items need the movie in the catalog, off-catalog items their `offCatalog` entry; first 6. */
+        fun resolve(items: List<RelatedItem>, catalog: MovieCatalog): List<RelatedTile> = items.mapNotNull { r ->
+            val m = r.movieId?.let(catalog::movie)
+            val o = r.tmdbId?.let { catalog.offCatalog[OffCatalogMovie.key(it)] }
+            when {
+                m != null -> Catalog(ShelfPick(m, r.reasons))
+                o != null -> OffCatalog(o)
+                else -> null
+            }
+        }.take(Movie.MAX_RELATED)
+    }
+}
+
+/**
+ * "If You Like This" on Movie and Episode pages: up to six films from the shared related rule, catalog and
+ * off-catalog mixed by relatedness. Off-catalog tiles ("Not on the show yet") open a small card; both the tile
+ * and the card offer "Suggest it" through [suggestSheet].
+ */
 @Composable
-fun IfYouLikeThis(picks: List<ShelfPick>, catalog: MovieCatalog, onOpen: ((String) -> Unit)?, modifier: Modifier = Modifier) {
-    if (picks.isEmpty()) return
+fun IfYouLikeThis(
+    tiles: List<RelatedTile>,
+    catalog: MovieCatalog,
+    onOpen: ((String) -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** The page's own movie: off-catalog fallback tiles borrow its first category colour (spec section 5). */
+    anchor: Movie? = null,
+    suggestSheet: @Composable (initialTitle: String, onDismiss: () -> Unit, onSent: () -> Unit) -> Unit =
+        { title, dismiss, sent -> SuggestMovieSheet(catalog.categories, dismiss, initialTitle = title, onSent = sent) },
+) {
+    if (tiles.isEmpty()) return
+    var card by remember { mutableStateOf<OffCatalogMovie?>(null) }
+    var suggesting by remember { mutableStateOf<OffCatalogMovie?>(null) }
+    val anchorColor = offCatalogFallbackColor(anchor, catalog)
     Column(modifier.fillMaxWidth().testTag("if-you-like-this")) {
-        Text("If you like this", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("If You Like This", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Similar genre, era and themes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(picks, key = { it.movie.id }) { p ->
-                val tile = Modifier.width(112.dp).testTag("related-${p.movie.id}")
-                PosterTile(
-                    p.movie, catalog,
-                    subtitle = catalog.subtitle(p.movie).substringBefore(" · "),
-                    modifier = if (onOpen != null) tile.clickable(onClickLabel = "Open ${p.movie.title}") { onOpen(p.movie.id) } else tile,
-                )
+            items(tiles, key = { it.key }) { t ->
+                when (t) {
+                    is RelatedTile.Catalog -> {
+                        val p = t.pick
+                        val tile = Modifier.width(112.dp).testTag("related-${p.movie.id}")
+                        PosterTile(
+                            p.movie, catalog,
+                            subtitle = catalog.subtitle(p.movie).substringBefore(" · "),
+                            modifier = if (onOpen != null) tile.clickable(onClickLabel = "Open ${p.movie.title}") { onOpen(p.movie.id) } else tile,
+                        )
+                    }
+                    is RelatedTile.OffCatalog -> OffCatalogTile(t.film, anchorColor, { card = t.film }, { suggesting = t.film })
+                }
             }
         }
+    }
+    card?.let { film ->
+        OffCatalogCard(film, anchorColor, onClose = { card = null }, onSuggest = { suggesting = film })
+    }
+    suggesting?.let { film ->
+        suggestSheet(film.suggestionTitle, { suggesting = null }, { suggesting = null; card = null })
     }
 }
 

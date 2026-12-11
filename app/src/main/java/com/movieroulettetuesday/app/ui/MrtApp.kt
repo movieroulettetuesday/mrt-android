@@ -65,6 +65,8 @@ import kotlinx.coroutines.launch
 import com.movieroulettetuesday.app.BuildConfig
 import com.movieroulettetuesday.app.R
 import com.movieroulettetuesday.app.movies.HalfStars
+import com.movieroulettetuesday.app.movies.RelatedTile
+import com.movieroulettetuesday.app.catalog.RouletteCategory
 import com.movieroulettetuesday.app.movies.StreamingCatalog
 import com.movieroulettetuesday.app.settings.CreditsScreen
 import com.movieroulettetuesday.app.settings.MyServicesScreen
@@ -496,16 +498,23 @@ private fun MrtAppContent(layout: WindowLayout) {
         ) { padding -> host(Modifier.padding(padding)) }
     }
     if (suggestOpen) {
-        val catalog = rememberMoviesInputs(app).catalog
-        val community = app.community?.takeIf { it.canWrite }
-        SuggestMovieSheet(
-            categories = catalog?.categories.orEmpty(),
-            onDismiss = { suggestOpen = false },
-            sendInApp = community?.let { c -> { s -> c.submitSuggestion(s, app.appVersion) } },
-            rateLimit = { SuggestionRateLimit(app.settings.getLong(SuggestionRateLimit.STORAGE_KEY)) },
-            recordSend = { app.settings.putLong(SuggestionRateLimit.STORAGE_KEY, System.currentTimeMillis()) },
-        )
+        AppSuggestSheet(app, rememberMoviesInputs(app).catalog?.categories.orEmpty(), initialTitle = "", onDismiss = { suggestOpen = false })
     }
+}
+
+/** Suggest a Movie wired to the app: in-app send when the community relay can write, email always. */
+@Composable
+private fun AppSuggestSheet(app: MrtApplication, categories: List<RouletteCategory>, initialTitle: String, onDismiss: () -> Unit, onSent: () -> Unit = {}) {
+    val community = app.community?.takeIf { it.canWrite }
+    SuggestMovieSheet(
+        categories = categories,
+        onDismiss = onDismiss,
+        sendInApp = community?.let { c -> { s -> c.submitSuggestion(s, app.appVersion) } },
+        rateLimit = { SuggestionRateLimit(app.settings.getLong(SuggestionRateLimit.STORAGE_KEY)) },
+        recordSend = { app.settings.putLong(SuggestionRateLimit.STORAGE_KEY, System.currentTimeMillis()) },
+        initialTitle = initialTitle,
+        onSent = onSent,
+    )
 }
 
 @Composable
@@ -698,11 +707,13 @@ private fun RelatedRow(app: MrtApplication, inputs: MoviesInputs, movieId: Strin
     val catalog = inputs.catalog ?: return
     val p by app.personalization.state.collectAsStateWithLifecycle()
     val day = remember { TasteAdapter.day(System.currentTimeMillis()) }
-    val picks = remember(catalog, inputs.ratings, p, inputs.services, movieId) {
-        ForYouShelves.related(catalog, inputs.ratings, p, inputs.services, movieId, day)
-            .mapNotNull { r -> r.movieId?.let(catalog::movie)?.let { com.movieroulettetuesday.app.movies.ShelfPick(it, r.reasons) } }
+    val tiles = remember(catalog, inputs.ratings, p, inputs.services, movieId) {
+        RelatedTile.resolve(ForYouShelves.ifYouLikeThis(catalog, inputs.ratings, p, inputs.services, movieId, day), catalog)
     }
-    com.movieroulettetuesday.app.movies.IfYouLikeThis(picks, catalog, onOpenMovie)
+    com.movieroulettetuesday.app.movies.IfYouLikeThis(
+        tiles, catalog, onOpenMovie, anchor = catalog.movie(movieId),
+        suggestSheet = { title, dismiss, sent -> AppSuggestSheet(app, catalog.categories, title, dismiss, sent) },
+    )
 }
 
 private fun NavGraphBuilder.episodeDetail(prefix: String, nav: NavHostController, app: MrtApplication, linkMovie: Boolean) {

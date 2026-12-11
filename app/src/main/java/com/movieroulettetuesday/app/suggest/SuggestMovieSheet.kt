@@ -77,10 +77,14 @@ fun SuggestMovieSheet(
     rateLimit: () -> SuggestionRateLimit = { SuggestionRateLimit() },
     recordSend: () -> Unit = {},
     now: () -> Long = System::currentTimeMillis,
+    /** Pre-fills the title field ("Midsommar (2019)" from If You Like This), capped like the field. */
+    initialTitle: String = "",
+    /** Called when a suggestion went out (in-app thanks dismissed, or the mail app opened), before [onDismiss]. */
+    onSent: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var draft by remember { mutableStateOf(InAppSuggestion("")) }
+    var draft by remember { mutableStateOf(InAppSuggestion(InAppSuggestion.capped(initialTitle, InAppSuggestion.TITLE_LIMIT))) }
     var error by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }
@@ -119,7 +123,7 @@ fun SuggestMovieSheet(
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("suggest-error")) }
 
             fun sendEmail() {
-                if (SuggestionMail.open(context, draft.asEmail)) onDismiss() else { SuggestionMail.copyAddress(context); copied = true }
+                if (SuggestionMail.open(context, draft.asEmail)) { onSent(); onDismiss() } else { SuggestionMail.copyAddress(context); copied = true }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(onDismiss) { Text("Cancel") }
@@ -150,7 +154,8 @@ fun SuggestMovieSheet(
         }
     }
     if (sent) {
-        AlertDialog({ onDismiss() }, confirmButton = { TextButton(onDismiss) { Text("OK") } },
+        val done = { onSent(); onDismiss() }
+        AlertDialog({ done() }, confirmButton = { TextButton(done) { Text("OK") } },
             title = { Text("Thanks! Suggestion sent.") }, text = { Text("The hosts will see your pick.") })
     }
     if (copied) {

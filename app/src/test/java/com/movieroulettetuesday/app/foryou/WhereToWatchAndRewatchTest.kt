@@ -30,6 +30,7 @@ import com.movieroulettetuesday.app.movies.MyServices
 import com.movieroulettetuesday.app.movies.PersonalMovieEntry
 import com.movieroulettetuesday.app.movies.PersonalRatings
 import com.movieroulettetuesday.app.movies.ShelfPick
+import com.movieroulettetuesday.app.movies.RelatedTile
 import com.movieroulettetuesday.app.movies.WatchStatus
 import com.movieroulettetuesday.app.movies.WhereToWatchOffers
 import com.movieroulettetuesday.app.movies.WhereToWatchSection
@@ -210,9 +211,9 @@ class WhereToWatchAndRewatchTest {
     @Test fun ifYouLikeThisOpensTheMovie() {
         val thing = catalog.movies.first { it.title == "The Thing" }
         val picks = ForYouShelves.related(catalog, PersonalRatings(), Personalization(), MyServices(), thing.id, 20_423L)
-            .map { ShelfPick(catalog.movie(it.movieId!!)!!, it.reasons) }
+            .map { RelatedTile.Catalog(ShelfPick(catalog.movie(it.movieId!!)!!, it.reasons)) }
         assertTrue(picks.isNotEmpty())
-        assertTrue(picks.none { it.movie.id == thing.id })
+        assertTrue(picks.none { it.pick.movie.id == thing.id })
         var opened: String? = null
         compose.setContent {
             MrtTheme { Surface(androidx.compose.ui.Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -220,9 +221,9 @@ class WhereToWatchAndRewatchTest {
             } }
         }
         compose.onNodeWithTag("if-you-like-this").assertIsDisplayed()
-        compose.onNodeWithText("If you like this").assertIsDisplayed()
+        compose.onNodeWithText("If You Like This").assertIsDisplayed()
         compose.onNodeWithText("Similar genre, era and themes").assertIsDisplayed()
-        compose.onNodeWithTag("related-${picks[0].movie.id}").performClick()
-        assertEquals(picks[0].movie.id, opened)
+        compose.onNodeWithTag("related-${picks[0].pick.movie.id}").performClick()
+        assertEquals(picks[0].pick.movie.id, opened)
     }
 }

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 
 /** Thrown when movies.json doesn't decode (malformed JSON, a missing required key, a wrong type). */
 class CatalogDecodingException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -46,6 +47,7 @@ object CatalogJson {
                 else m.copy(related = m.related.filter { it in ids && it != m.id }.distinct().take(Movie.MAX_RELATED))
             },
             offerLinks = offerLinks(o),
+            offCatalog = offCatalog(o),
         )
     }
 
@@ -59,6 +61,35 @@ object CatalogJson {
         }
         return out
     }
+
+    /**
+     * 1.3, tolerant (spec section 4): a malformed map reads as empty; `_note`, any key that is not `tmdb:<id>`,
+     * an entry missing a required field, or an entry whose key doesn't match its `tmdbId` is skipped.
+     */
+    private fun offCatalog(o: JsonObject): Map<String, OffCatalogMovie> {
+        val m = o.opt("offCatalog") as? JsonObject ?: return emptyMap()
+        val out = LinkedHashMap<String, OffCatalogMovie>()
+        for ((key, v) in m) {
+            val e = v as? JsonObject ?: continue
+            val keyId = key.removePrefix("tmdb:").takeIf { key.startsWith("tmdb:") }?.toIntOrNull() ?: continue
+            val tmdbId = e.strictInt("tmdbId") ?: continue
+            val title = e.strictString("title")?.takeIf { it.isNotBlank() } ?: continue
+            val year = e.strictInt("year") ?: continue
+            val genre = e.strictString("genre") ?: continue
+            if (tmdbId != keyId) continue
+            val path = e.strictString("posterPath")?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("/")) it else "/$it" }
+            out[OffCatalogMovie.key(tmdbId)] = OffCatalogMovie(tmdbId, title, year, genre, path)
+        }
+        return out
+    }
+
+    private fun JsonObject.strictString(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
+    private fun JsonObject.strictInt(key: String): Int? = (get(key) as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+
+    /** `{"tmdbId": N}` refs (off-catalog films); resolved against `offCatalog` at display time. */
+    private fun relatedTmdbIds(o: JsonObject): List<Int> = (o.opt("related") as? JsonArray).orEmpty().mapNotNull { r ->
+        ((r as? JsonObject)?.get("tmdbId") as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+    }.distinct()
 
     private fun related(o: JsonObject): List<String> = (o.opt("related") as? JsonArray).orEmpty().mapNotNull { r ->
         ((r as? JsonObject)?.get("movieId") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
@@ -100,6 +131,7 @@ object CatalogJson {
         // 1.2 additive fields, tolerant: wrong types read as missing.
         posterPath = (o.opt("posterPath") as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.takeIf { it.isNotEmpty() },
         related = related(o),
+        relatedTmdbIds = relatedTmdbIds(o),
     )
 
     /** Tolerant: lists may be missing or malformed (read as empty); region defaults to US. */
