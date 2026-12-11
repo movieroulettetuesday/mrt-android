@@ -1,0 +1,19 @@
+{
+  "note": "Onsets for the Wheel A ball-drop sound. Matthew picked 'A, stretched to the design' (Dec 10, 2026). Valid only for the ball-drop.m4a with the sha256 below. clipMs is relative to the start of the clip; spinTimelineS is on the existing spin timeline, with the clip starting at 4.20 s (when the Drop starts).",
+  "asset": "ball-drop.m4a",
+  "iosPath": "MovieRouletteTuesday/Resources/ball-drop.m4a",
+  "sha256": "30174e0f1e5bd4eabd45f3009ef715ee19c7e61a06faa3de7103a4e1cc3af2ea",
+  "sampleRate": 44100,
+  "channels": 1,
+  "clipDurationS": 1.85,
+  "clipStartOnSpinTimelineS": 4.20,
+  "events": [
+    {"label": "deflector (brass)", "clipMs": 260, "spinTimelineS": 4.460, "haptic": "optional light"},
+    {"label": "fret hop 1 (walnut)", "clipMs": 700, "spinTimelineS": 4.900, "haptic": "light impact"},
+    {"label": "fret hop 2 (walnut)", "clipMs": 1264, "spinTimelineS": 5.464, "haptic": "light impact"},
+    {"label": "fret hop 3 (walnut)", "clipMs": 1700, "spinTimelineS": 5.900, "haptic": "light impact"},
+    {"label": "settle rattle (soft)", "clipMs": 1735, "spinTimelineS": 5.935, "haptic": "success on settle"}
+  ],
+  "hapticBouncesClipMs": [700, 1264, 1700],
+  "source": "Synthesized by MRT App (plan-1.3/ball-drop/make_ball_drop.py), variant A-stretched. No samples."
+}
