@@ -217,6 +217,48 @@ abstract class OffCatalogUiBase {
         compose.onNodeWithTag("offcat-card").assertIsDisplayed()
     }
 
+    /** Share of the tile's Suggest it button pixels that are [fill] (the rest is icon / text / antialiasing). */
+    private fun suggestFillFraction(fill: Int): Double {
+        compose.waitForIdle()
+        val root = host!!.rootView
+        val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(android.graphics.Canvas(bmp))
+        val b = compose.onNodeWithTag("offcat-suggest-$midsommarId").fetchSemanticsNode().boundsInWindow
+        val x0 = b.left.toInt(); val y0 = b.top.toInt(); val x1 = b.right.toInt(); val y1 = b.bottom.toInt()
+        var hit = 0
+        for (x in x0 until x1) for (y in y0 until y1) {
+            val c = bmp.getPixel(x, y)
+            if (kotlin.math.abs(AColor.red(c) - AColor.red(fill)) <= 6 && kotlin.math.abs(AColor.green(c) - AColor.green(fill)) <= 6 &&
+                kotlin.math.abs(AColor.blue(c) - AColor.blue(fill)) <= 6) hit++
+        }
+        val total = (x1 - x0) * (y1 - y0)
+        assertTrue("button has area", total > 0)
+        return hit.toDouble() / total
+    }
+
+    private var host: android.view.View? = null
+
+    protected fun rowThemed(dark: Boolean) {
+        compose.setContent {
+            host = androidx.compose.ui.platform.LocalView.current
+            MrtTheme(darkTheme = dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(Modifier.padding(20.dp)) { IfYouLikeThis(tiles, catalog, {}, anchor = anchor) }
+            } }
+        }
+    }
+
+    @Test fun tileSuggestItIsTealContainerInLightTheme() {
+        rowThemed(dark = false)
+        val f = suggestFillFraction(0xFFD6ECEE.toInt())
+        assertTrue("light: tile Suggest it fill is iOS primaryContainer #D6ECEE (fraction $f)", f > 0.4)
+    }
+
+    @Test fun tileSuggestItIsTealContainerInDarkTheme() {
+        rowThemed(dark = true)
+        val f = suggestFillFraction(0xFF1F4A50.toInt())
+        assertTrue("dark: tile Suggest it fill is iOS primaryContainer #1F4A50 (fraction $f)", f > 0.4)
+    }
+
     @Test fun fallbackTileWithoutAPosterPath() {
         row()
         val poster = hasTestTag("offcat-poster-$midsommarId")

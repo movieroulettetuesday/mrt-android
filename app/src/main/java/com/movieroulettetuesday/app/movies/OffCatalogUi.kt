@@ -59,6 +59,8 @@ import com.movieroulettetuesday.app.catalog.displayColor
 import com.movieroulettetuesday.app.ui.ArtworkLoader
 import com.movieroulettetuesday.app.ui.posterBrush
 import com.movieroulettetuesday.app.ui.posterInitial
+import com.movieroulettetuesday.app.ui.theme.BrandColors
+import com.movieroulettetuesday.app.ui.theme.LocalDarkTheme
 
 /** Off-catalog posters have no category: the fallback tile uses the open page's first category colour, else #26343A. */
 fun offCatalogFallbackColor(anchor: Movie?, catalog: MovieCatalog?): Color =
@@ -130,15 +132,21 @@ fun OffCatalogTile(film: OffCatalogMovie, fallback: Color, onOpenCard: () -> Uni
     }
 }
 
-/** The small tinted capsule "Suggest it" (envelope icon, caption, semibold; primaryContainer fill). */
+/**
+ * The small tinted teal capsule "Suggest it" (envelope icon, caption, semibold). Fill and content are the iOS
+ * `DS.primaryContainer` / `DS.onPrimaryContainer` values (`DesignSpec`), as on the iOS tile; the Material 3 scheme
+ * does not set primaryContainer, so its baseline (lavender) is not used here.
+ */
 @Composable
 private fun SuggestItChip(film: OffCatalogMovie, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dark = LocalDarkTheme.current
     FilledTonalButton(
         onClick,
         modifier.height(28.dp).semantics { contentDescription = "Suggest ${film.suggestionTitle}" },
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = if (dark) BrandColors.PrimaryContainerDark else BrandColors.PrimaryContainerLight,
+            contentColor = if (dark) BrandColors.OnPrimaryContainerDark else BrandColors.OnPrimaryContainerLight,
         ),
     ) {
         Icon(Icons.Filled.Email, null, Modifier.size(14.dp))
