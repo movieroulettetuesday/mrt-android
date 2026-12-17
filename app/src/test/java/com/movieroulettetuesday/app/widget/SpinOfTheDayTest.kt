@@ -83,11 +83,11 @@ class SpinOfTheDayTest {
 
     @Test fun tapOpensTodaysMovie() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val i = SpinOfTheDayWidget.openIntent(ctx, WidgetEntry.sample)
-        assertEquals(SpinOfTheDayWidget.ACTION_OPEN_MOVIE, i.action)
-        assertEquals("the-outsiders-1983", i.getStringExtra(SpinOfTheDayWidget.EXTRA_MOVIE_ID))
+        val i = SpinOfTheDayWidget.openIntent(ctx, WidgetEntry.sample)!!
+        assertEquals(Intent.ACTION_VIEW, i.action)
+        assertEquals("mrt://movie/the-outsiders-1983", i.data.toString())
         assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-        assertNull(SpinOfTheDayWidget.openIntent(ctx, WidgetEntry(null)).action)
+        assertNull(SpinOfTheDayWidget.openIntent(ctx, WidgetEntry(null)))
     }
 
     private val entry = WidgetEntry(
@@ -96,23 +96,21 @@ class SpinOfTheDayTest {
         lastSpin = WidgetSnapshot.SpinInfo("x", "Tremors", 1990, "Horror Hall of Fame", "#C25B5E", 0),
     )
 
-    @Test fun smallShowsPickAndNewEpisodeLine() = runGlanceAppWidgetUnitTest {
+    @Test fun smallShowsHeadingOnlyWithWheelArt() = runGlanceAppWidgetUnitTest {
         setContext(ApplicationProvider.getApplicationContext())
         setAppWidgetSize(DpSize(160.dp, 160.dp))
         provideComposable { WidgetContent(entry) }
         onNode(hasText("SPIN OF THE DAY")).assertExists()
-        onNode(hasText(entry.pick!!.movie.title)).assertExists()
-        onNode(hasText("New episode · S4E34")).assertExists()
+        onNode(hasText(entry.pick!!.movie.title)).assertDoesNotExist()
+        onNode(hasText("New episode · S4E34")).assertDoesNotExist()
         onNode(hasText("LATEST EPISODE")).assertDoesNotExist()
     }
 
-    @Test fun smallFestiveKeepsEverythingUnderTheLights() = runGlanceAppWidgetUnitTest {
+    @Test fun smallFestiveKeepsHeadingUnderTheLights() = runGlanceAppWidgetUnitTest {
         setContext(ApplicationProvider.getApplicationContext())
         setAppWidgetSize(DpSize(160.dp, 160.dp))
         provideComposable { WidgetContent(entry, festive = true) }
         onNode(hasText("SPIN OF THE DAY")).assertExists()
-        onNode(hasText(entry.pick!!.movie.title)).assertExists()
-        onNode(hasText("New episode · S4E34")).assertExists()
     }
 
     @Test fun mediumShowsLatestEpisode() = runGlanceAppWidgetUnitTest {
@@ -124,11 +122,12 @@ class SpinOfTheDayTest {
         onNode(hasText("YOUR LAST SPIN")).assertDoesNotExist()
     }
 
-    @Test fun largeAddsGenreAndLastSpin() = runGlanceAppWidgetUnitTest {
+    @Test fun largeShowsPickEpisodeAndLastSpin() = runGlanceAppWidgetUnitTest {
         setContext(ApplicationProvider.getApplicationContext())
         setAppWidgetSize(DpSize(320.dp, 320.dp))
         provideComposable { WidgetContent(entry) }
-        onNode(hasTextEqualTo(entry.pick!!.movie.genre)).assertExists()
+        onNode(hasTextEqualTo(entry.pick!!.movie.title)).assertExists()
+        onNode(hasText("LATEST EPISODE")).assertExists()
         onNode(hasText("YOUR LAST SPIN")).assertExists()
         onNode(hasText("Tremors")).assertExists()
     }
