@@ -131,11 +131,13 @@ data class MovieQuery(
      * replaces the keyword CatalogSearch step and is ANDed with the toolbar filters above.
      */
     val nl: com.movieroulettetuesday.app.search.nl.NLSearchFilter? = null,
+    /** 1.3 enrichment tag filter (provisional until iOS enrichment spec lands). */
+    val tag: String? = null,
 ) {
     /** iOS `isSearching`: the field has something other than whitespace. */
     val isSearching: Boolean get() = text.isNotBlank()
 
-    val isPlain: Boolean get() = !isSearching && categoryId == null && listFilter == MovieListFilter.All && !onMyServices
+    val isPlain: Boolean get() = !isSearching && categoryId == null && listFilter == MovieListFilter.All && !onMyServices && tag == null
 
     fun apply(
         movies: List<Movie>,
@@ -144,10 +146,12 @@ data class MovieQuery(
         services: MyServices,
         catalog: com.movieroulettetuesday.app.catalog.MovieCatalog? = null,
         episodesByGUID: Map<String, com.movieroulettetuesday.app.episodes.PodcastEpisode> = emptyMap(),
+        enrichment: com.movieroulettetuesday.app.catalog.EnrichmentCatalog = com.movieroulettetuesday.app.catalog.EnrichmentCatalog.EMPTY,
     ): List<Movie> {
         var list = listFilter.apply(movies, ratings, stats)
         categoryId?.let { c -> list = list.filter { c in it.categories } }
         if (onMyServices) list = StreamingCatalog.filter(list, services)
+        tag?.let { t -> list = TagFilter.filter(list, enrichment, t) }
         // Shared 1.1 matcher (same as the Episodes list and mrt://find).
         var ranks: Map<String, CatalogSearch.Rank> = emptyMap()
         val nlFilter = nl?.takeIf { !it.isEmpty }

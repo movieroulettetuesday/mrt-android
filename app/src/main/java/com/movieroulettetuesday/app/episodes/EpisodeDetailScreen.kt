@@ -40,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movieroulettetuesday.app.catalog.EnrichmentCatalog
 import com.movieroulettetuesday.app.catalog.MovieCatalog
+import com.movieroulettetuesday.app.movies.EnrichmentSynopsisBlock
 import com.movieroulettetuesday.app.catalog.ShowInfo
 import com.movieroulettetuesday.app.ui.ArtworkImage
 import com.movieroulettetuesday.app.ui.ExternalLinks
@@ -59,6 +61,10 @@ fun EpisodeDetailScreen(
     modifier: Modifier = Modifier,
     /** Community poll section (Option A), when configured. */
     extra: @Composable ColumnScope.(PodcastEpisode) -> Unit = {},
+    /** 1.3 movie synopses + tags shown inside "Movie Discussed" when high/medium confidence. */
+    enrichment: EnrichmentCatalog = EnrichmentCatalog.EMPTY,
+    /** 1.3 enrichment tag chip tap: filter Movies by this tag. */
+    onSelectTag: ((String) -> Unit)? = null,
 ) {
     val state by repository.state.collectAsStateWithLifecycle()
     val episode = state.episode(guid)
@@ -117,6 +123,10 @@ fun EpisodeDetailScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Icon(Icons.Filled.ChevronRight, null)
+                        }
+                        enrichment.visibleFor(movie.id)?.let { entry ->
+                            HorizontalDivider()
+                            EnrichmentSynopsisBlock(enrichment = entry, onTagClick = onSelectTag)
                         }
                     }
                 }

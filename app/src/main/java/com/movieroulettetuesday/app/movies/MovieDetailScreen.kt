@@ -92,6 +92,8 @@ fun MovieDetailScreen(
     extra: @Composable ColumnScope.(Movie) -> Unit = {},
     /** A Where-to-Watch deep link: scroll that section into view. */
     focusWhereToWatch: Boolean = false,
+    /** 1.3 enrichment tag chip tap: filter Movies by this tag. */
+    onSelectTag: ((String) -> Unit)? = null,
 ) {
     val catalog = inputs.catalog
     val movie = catalog?.movie(movieId)
@@ -129,6 +131,12 @@ fun MovieDetailScreen(
                     if (spins > 0) {
                         Text(if (spins == 1) "Spun 1 time" else "Spun $spins times", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("movie-spin-count"))
+                    }
+                }
+
+                inputs.enrichment.visibleFor(movie.id)?.let { enrichment ->
+                    MrtSection("Synopsis", modifier = Modifier.testTag("movie-synopsis-section")) {
+                        EnrichmentSynopsisBlock(enrichment = enrichment, onTagClick = onSelectTag)
                     }
                 }
 

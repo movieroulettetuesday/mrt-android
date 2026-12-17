@@ -231,3 +231,15 @@ Matthew chose these instead of watch-before reminders ("skip reminders, ship onl
 | "Suggest it" opens Suggest a Movie with "Title (Year)"; email to theMrtPodcast@gmail.com, subject "Movie suggestion: <title>" | `SuggestMovieSheet(initialTitle, onSent)`; after a send (mail app opened, or in-app thanks OK) both the sheet and the card close, Cancel returns to the card, as iOS PR #88 | S | ✅ same tests |
 | Section title | "If You Like This" (spec string; was "If you like this") | XS | ✅ |
 | TV: tile focusable, Select does nothing | **Android has no TV target**, so nothing to build. On tablets with a keyboard or D-pad the tile and its Suggest it button are focusable, and Enter/Select on the tile opens the card | — | ✅ focus test (focusable + Enter); focus traversal across the horizontal row is not asserted |
+
+## 17. 1.3 Movie Enrichment: Synopsis & Tappable Tag Chips (branch `feat/1.3-enrichment`, PR open, not merged)
+
+Matthew's approved decisions (Dec 17 2026): high + medium confidence (hide the 7 low-confidence entries); keep "Synopsis" on the movie page and inside "Movie Discussed" on the episode page; tag chips tappable to filter/search movies by tag. Tag-filter behaviour is **provisional** until MRT App publishes `/workspace/mrt-shared/specs/enrichment-synopsis-tags.md`.
+
+| Item | Android | Size | Status |
+|---|---|---|---|
+| `enrichment.json` bundled + remote refresh (from iOS `main` `MovieRouletteTuesday/Resources/enrichment.json`) | `app/src/main/assets/enrichment.json` (187 entries: 167 high, 13 medium, 7 low); `catalog/Enrichment.kt` (`EnrichmentJson`, `EnrichmentCache`, `EnrichmentRefresher`, `EnrichmentRepository`) mirrors `CatalogRepository` with bundled fallback and best-effort GitHub refresh | S | ✅ EnrichmentTest |
+| Confidence filter: high + medium visible, 7 low hidden | `MovieEnrichment.isVisible` / `EnrichmentCatalog.visibleFor(movieId)`; low-confidence and missing entries return `null` and are also excluded from tag-filter matches | XS | ✅ EnrichmentTest |
+| Movie page: "Synopsis" card right under title (before Episodes) with synopsis + teal pill tag chips | `movies/EnrichmentUi.kt` (`EnrichmentSynopsisBlock`) inside `MrtSection("Synopsis")` in `MovieDetailScreen`; light (`#EAF3F4`/`#24646B`) & dark (`#26343A`/`#D6ECEE`) chips matching mockup, TalkBack labels, hidden with no gap when missing/low | S | ✅ EnrichmentUiTest |
+| Episode page: synopsis + tag chips inside "Movie Discussed" below divider (no new heading) | `EnrichmentSynopsisBlock` below `HorizontalDivider()` inside `MrtSection("Movie Discussed")` in `EpisodeDetailScreen`; hidden when missing/low | S | ✅ EnrichmentUiTest |
+| Tappable tag chips filter Movies (provisional until iOS spec lands) | `movies/TagFilter.kt` (isolated): tapping any chip opens Movies filtered to that single tag (case-insensitive match against visible entries), displays a clearable teal `Tag: <label>` `InputChip` (`ActiveTagFilterRow`) at the top of Movies, tapping clears | S | 🟡 provisional — EnrichmentTest, EnrichmentUiTest |

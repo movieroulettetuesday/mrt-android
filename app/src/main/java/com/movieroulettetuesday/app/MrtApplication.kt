@@ -3,6 +3,7 @@ package com.movieroulettetuesday.app
 import android.app.Application
 import android.os.Build
 import com.movieroulettetuesday.app.catalog.CatalogRepository
+import com.movieroulettetuesday.app.catalog.EnrichmentRepository
 import com.movieroulettetuesday.app.community.CommunityConfig
 import com.movieroulettetuesday.app.community.CommunityService
 import com.movieroulettetuesday.app.community.CommunityStore
@@ -56,6 +57,11 @@ class MrtApplication : Application() {
             // 1.3: every applied refresh (launch, pull-to-refresh, background) runs the Where to Watch compare.
             repo.onRefreshed = { catalog -> whereToWatchChecker.onCatalogRefreshed(catalog) }
         }
+    }
+
+    /** 1.3 movie synopses + tags (bundled enrichment.json with best-effort GitHub refresh). */
+    val enrichmentRepository: EnrichmentRepository by lazy {
+        EnrichmentRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
     }
 
     override fun onCreate() {
@@ -121,6 +127,7 @@ class MrtApplication : Application() {
             repo.onNetworkFetched = {
                 appScope.launch {
                     if (catalogRepository.refresh()) widgetBridge.catalogUpdated()
+                    enrichmentRepository.refresh()
                     refreshListenerAverages((catalogRepository.state.value as? CatalogRepository.State.Loaded)?.catalog)
                 }
             }
@@ -245,6 +252,8 @@ class MrtApplication : Application() {
     val pendingWatchlist = MutableStateFlow(false)
     /** `mrt://search` text for the Movies / Episodes field; consumed by the list screen. */
     val pendingMovieSearch = MutableStateFlow<String?>(null)
+    /** 1.3 enrichment tag chip tap: open Movies filtered to this tag; consumed by MoviesScreen. */
+    val pendingMovieTag = MutableStateFlow<String?>(null)
     val pendingEpisodeSearch = MutableStateFlow<String?>(null)
     /** NL chips that travel with [pendingMovieSearch] / [pendingEpisodeSearch] on a list switch (null for deep links). */
     val pendingMovieNLFilter = MutableStateFlow<com.movieroulettetuesday.app.search.nl.NLSearchFilter?>(null)

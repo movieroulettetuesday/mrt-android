@@ -120,6 +120,7 @@ fun rememberMoviesInputs(app: MrtApplication): MoviesInputs {
     val log by app.spinHistory.log.collectAsStateWithLifecycle()
     val episodes by app.episodeRepository.state.collectAsStateWithLifecycle()
     val services by app.myServices.collectAsStateWithLifecycle()
+    val enrichment by app.enrichmentRepository.catalog.collectAsStateWithLifecycle()
     return MoviesInputs(
         catalog = (catalogState as? CatalogRepository.State.Loaded)?.catalog,
         ratings = ratings,
@@ -127,6 +128,7 @@ fun rememberMoviesInputs(app: MrtApplication): MoviesInputs {
         services = services,
         episodesByGUID = episodes.byGuid,
         showArtwork = episodes.showArtworkURL,
+        enrichment = enrichment,
     )
 }
 
@@ -273,8 +275,10 @@ private fun MrtAppContent(layout: WindowLayout) {
     val regular = layout.isRegularWidth
     LaunchedEffect(Unit) {
         app.catalogRepository.load()
+        app.enrichmentRepository.load()
         app.episodeRepository.load()
         if (app.catalogRepository.refresh()) app.widgetBridge.catalogUpdated()
+        app.enrichmentRepository.refresh()
     }
     fun openTab(dest: TopLevelDestination) {
         navController.navigate(dest.route) {
@@ -327,6 +331,10 @@ private fun MrtAppContent(layout: WindowLayout) {
                 openTabForDeepLink(TopLevelDestination.Movies)
             }
         }
+    }
+    fun openMoviesWithTag(tag: String) {
+        app.pendingMovieTag.value = tag
+        openTabForDeepLink(TopLevelDestination.Movies)
     }
     val pendingMoviesTab by app.pendingMoviesTab.collectAsStateWithLifecycle()
     LaunchedEffect(pendingMoviesTab) {
@@ -457,11 +465,11 @@ private fun MrtAppContent(layout: WindowLayout) {
                     )
                 }
                 settingsRoutes(navController, app, onSuggest = { suggestOpen = true })
-                movieDetail("roulette", navController, app, linkEpisodes = true)
-                episodeDetail("roulette", navController, app, linkMovie = false)
+                movieDetail("roulette", navController, app, linkEpisodes = true, onSelectTag = ::openMoviesWithTag)
+                episodeDetail("roulette", navController, app, linkMovie = false, onSelectTag = ::openMoviesWithTag)
             }
-            episodesGraph(navController, app, panes, regular, ::switchNLList)
-            moviesGraph(navController, app, onSuggest = { suggestOpen = true }, panes, regular, ::switchNLList)
+            episodesGraph(navController, app, panes, regular, ::switchNLList, ::openMoviesWithTag)
+            moviesGraph(navController, app, onSuggest = { suggestOpen = true }, panes, regular, ::switchNLList, ::openMoviesWithTag)
             composable(TopLevelDestination.Stats.route) {
                 val inputs = rememberMoviesInputs(app)
                 val log by app.spinHistory.log.collectAsStateWithLifecycle()
@@ -650,7 +658,13 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
     }
 }
 
-private fun NavGraphBuilder.movieDetail(prefix: String, nav: NavHostController, app: MrtApplication, linkEpisodes: Boolean) {
+private fun NavGraphBuilder.movieDetail(
+    prefix: String,
+    nav: NavHostController,
+    app: MrtApplication,
+    linkEpisodes: Boolean,
+    onSelectTag: (String) -> Unit,
+) {
     composable("$prefix/movie/{id}") { entry ->
         MovieDetailContent(
             app,
@@ -658,6 +672,7 @@ private fun NavGraphBuilder.movieDetail(prefix: String, nav: NavHostController, 
             onBack = { nav.popBackStack() },
             onOpenEpisode = if (linkEpisodes) ({ nav.navigate(Routes.episode(prefix, it)) }) else null,
             onOpenMovie = { nav.navigate(Routes.movie(prefix, it)) },
+            onSelectTag = onSelectTag,
         )
     }
 }
@@ -670,6 +685,7 @@ private fun MovieDetailContent(
     onBack: (() -> Unit)?,
     onOpenEpisode: ((String) -> Unit)?,
     onOpenMovie: ((String) -> Unit)? = null,
+    onSelectTag: ((String) -> Unit)? = null,
 ) {
     val inputs = rememberMoviesInputs(app)
     val community = app.community
@@ -688,6 +704,7 @@ private fun MovieDetailContent(
         onBack = onBack,
         onOpenEpisode = onOpenEpisode,
         focusWhereToWatch = focusWtw,
+        onSelectTag = onSelectTag,
         ratingFooter = if (sharing) CommunityCopy.AUTO_SHARE_FOOTER else "Saved on this device.",
         // Clearing passes null. The relay accepts only half-stars 1..10 and has no delete, so unrated is not posted.
         onRated = { half ->
@@ -716,20 +733,33 @@ private fun RelatedRow(app: MrtApplication, inputs: MoviesInputs, movieId: Strin
     )
 }
 
-private fun NavGraphBuilder.episodeDetail(prefix: String, nav: NavHostController, app: MrtApplication, linkMovie: Boolean) {
+private fun NavGraphBuilder.episodeDetail(
+    prefix: String,
+    nav: NavHostController,
+    app: MrtApplication,
+    linkMovie: Boolean,
+    onSelectTag: (String) -> Unit,
+) {
     composable("$prefix/episode/{guid}") { entry ->
         EpisodeDetailContent(
             app,
             guid = entry.arguments?.getString("guid").orEmpty(),
             onBack = { nav.popBackStack() },
             onOpenMovie = if (linkMovie) ({ nav.navigate(Routes.movie(prefix, it)) }) else null,
+            onSelectTag = onSelectTag,
         )
     }
 }
 
 /** Episode page with the listener poll; a pushed route on phones, the detail pane on tablets. */
 @Composable
-private fun EpisodeDetailContent(app: MrtApplication, guid: String, onBack: (() -> Unit)?, onOpenMovie: ((String) -> Unit)?) {
+private fun EpisodeDetailContent(
+    app: MrtApplication,
+    guid: String,
+    onBack: (() -> Unit)?,
+    onOpenMovie: ((String) -> Unit)?,
+    onSelectTag: ((String) -> Unit)? = null,
+) {
     val inputs = rememberMoviesInputs(app)
     EpisodeDetailScreen(
         guid = guid,
@@ -738,6 +768,8 @@ private fun EpisodeDetailContent(app: MrtApplication, guid: String, onBack: (() 
         catalog = inputs.catalog,
         onBack = onBack,
         onOpenMovie = onOpenMovie,
+        enrichment = inputs.enrichment,
+        onSelectTag = onSelectTag,
         extra = { episode ->
             app.community?.let { c -> EpisodePollSection(c.poll(episode.guid, inputs.catalog?.showInfo ?: ShowInfo.MRT), c) }
             inputs.catalog?.movieForEpisodeGuid(episode.guid)?.let { RelatedRow(app, inputs, it.id, onOpenMovie) }
@@ -754,13 +786,16 @@ private fun PanePageContent(
     stack: MutableList<PanePage>,
     linkMovie: Boolean,
     linkEpisodes: Boolean,
+    onSelectTag: (String) -> Unit,
 ) {
     when (page) {
         is PanePage.Movie -> MovieDetailContent(app, page.id, onBack,
             onOpenEpisode = if (linkEpisodes) ({ stack.add(PanePage.Episode(it)) }) else null,
-            onOpenMovie = { stack.add(PanePage.Movie(it)) })
+            onOpenMovie = { stack.add(PanePage.Movie(it)) },
+            onSelectTag = onSelectTag)
         is PanePage.Episode -> EpisodeDetailContent(app, page.guid, onBack,
-            onOpenMovie = if (linkMovie) ({ stack.add(PanePage.Movie(it)) }) else null)
+            onOpenMovie = if (linkMovie) ({ stack.add(PanePage.Movie(it)) }) else null,
+            onSelectTag = onSelectTag)
     }
 }
 
@@ -770,6 +805,7 @@ private fun NavGraphBuilder.episodesGraph(
     panes: PaneSelection,
     regular: Boolean,
     onNLSwitch: (NLSearchFilter.Kind, String, NLSearchFilter) -> Unit,
+    onSelectTag: (String) -> Unit,
 ) {
     navigation(startDestination = "episodes/list", route = TopLevelDestination.Episodes.route) {
         composable("episodes/list") {
@@ -802,10 +838,10 @@ private fun NavGraphBuilder.episodesGraph(
                         {
                             key(g) {
                                 PaneStack(panes.episodeStack, root = {
-                                    EpisodeDetailContent(app, g, onBack = null, onOpenMovie = { panes.episodeStack.add(PanePage.Movie(it)) })
+                                    EpisodeDetailContent(app, g, onBack = null, onOpenMovie = { panes.episodeStack.add(PanePage.Movie(it)) }, onSelectTag = onSelectTag)
                                 }) { page, pop ->
                                     // Same links as the phone stack: Episode -> its movie, which doesn't link back.
-                                    PanePageContent(app, page, pop, panes.episodeStack, linkMovie = true, linkEpisodes = false)
+                                    PanePageContent(app, page, pop, panes.episodeStack, linkMovie = true, linkEpisodes = false, onSelectTag = onSelectTag)
                                 }
                             }
                         }
@@ -817,8 +853,8 @@ private fun NavGraphBuilder.episodesGraph(
             }
         }
         // Episode -> its movie; that movie page doesn't link back to episodes (no endless push loop).
-        episodeDetail("episodes", nav, app, linkMovie = true)
-        movieDetail("episodes", nav, app, linkEpisodes = false)
+        episodeDetail("episodes", nav, app, linkMovie = true, onSelectTag = onSelectTag)
+        movieDetail("episodes", nav, app, linkEpisodes = false, onSelectTag = onSelectTag)
     }
 }
 
@@ -829,6 +865,7 @@ private fun NavGraphBuilder.moviesGraph(
     panes: PaneSelection,
     regular: Boolean,
     onNLSwitch: (NLSearchFilter.Kind, String, NLSearchFilter) -> Unit,
+    onSelectTag: (String) -> Unit,
 ) {
     navigation(startDestination = "movies/list", route = TopLevelDestination.Movies.route) {
         composable("movies/for-you") {
@@ -853,6 +890,7 @@ private fun NavGraphBuilder.moviesGraph(
                 val pendingWatchlist by app.pendingWatchlist.collectAsStateWithLifecycle()
                 val pendingSearch by app.pendingMovieSearch.collectAsStateWithLifecycle()
                 val pendingNL by app.pendingMovieNLFilter.collectAsStateWithLifecycle()
+                val pendingTag by app.pendingMovieTag.collectAsStateWithLifecycle()
                 val inputs = rememberMoviesInputs(app)
                 MoviesScreen(
                     inputs = inputs,
@@ -865,13 +903,18 @@ private fun NavGraphBuilder.moviesGraph(
                     },
                     onOpenMovie = { if (regular) panes.movie = it else nav.navigate(Routes.movie("movies", it)) },
                     onSuggest = onSuggest,
-                    onRefresh = { app.catalogRepository.refresh() },
+                    onRefresh = {
+                        app.catalogRepository.refresh()
+                        app.enrichmentRepository.refresh()
+                    },
                     modifier = Modifier.testTag("screen-movies"),
                     selectedMovieId = if (regular) panes.movie else null,
                     requestedFilter = if (pendingWatchlist) MovieListFilter.Watchlist else null,
                     onRequestedFilterConsumed = { app.pendingWatchlist.value = false },
                     requestedQuery = pendingSearch,
                     onRequestedQueryConsumed = { app.pendingMovieSearch.value = null; app.pendingMovieNLFilter.value = null },
+                    requestedTag = pendingTag,
+                    onRequestedTagConsumed = { app.pendingMovieTag.value = null },
                     nlModel = app.nlSearchModel,
                     requestedNLFilter = pendingNL,
                     onNLSwitch = onNLSwitch,
@@ -887,10 +930,11 @@ private fun NavGraphBuilder.moviesGraph(
                             key(m) {
                                 PaneStack(panes.movieStack, root = {
                                     MovieDetailContent(app, m, onBack = null, onOpenEpisode = { panes.movieStack.add(PanePage.Episode(it)) },
-                                        onOpenMovie = { panes.movieStack.add(PanePage.Movie(it)) })
+                                        onOpenMovie = { panes.movieStack.add(PanePage.Movie(it)) },
+                                        onSelectTag = onSelectTag)
                                 }) { page, pop ->
                                     // Same links as the phone stack: Movie -> an episode, which doesn't link back.
-                                    PanePageContent(app, page, pop, panes.movieStack, linkMovie = false, linkEpisodes = true)
+                                    PanePageContent(app, page, pop, panes.movieStack, linkMovie = false, linkEpisodes = true, onSelectTag = onSelectTag)
                                 }
                             }
                         }
@@ -901,8 +945,8 @@ private fun NavGraphBuilder.moviesGraph(
                 list()
             }
         }
-        movieDetail("movies", nav, app, linkEpisodes = true)
-        episodeDetail("movies", nav, app, linkMovie = false)
+        movieDetail("movies", nav, app, linkEpisodes = true, onSelectTag = onSelectTag)
+        episodeDetail("movies", nav, app, linkMovie = false, onSelectTag = onSelectTag)
     }
 }
 

@@ -92,6 +92,7 @@ data class MoviesInputs(
     val services: MyServices,
     val episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
     val showArtwork: String? = null,
+    val enrichment: com.movieroulettetuesday.app.catalog.EnrichmentCatalog = com.movieroulettetuesday.app.catalog.EnrichmentCatalog.EMPTY,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,6 +111,9 @@ fun MoviesScreen(
     /** A `mrt://search` link asked to fill the search field. Ignored when null. */
     requestedQuery: String? = null,
     onRequestedQueryConsumed: () -> Unit = {},
+    /** 1.3 enrichment tag chip tap asked to filter Movies by this tag. Ignored when null. */
+    requestedTag: String? = null,
+    onRequestedTagConsumed: () -> Unit = {},
     /** On-device NL search model (Gemini Nano). Unavailable hides every AI affordance. */
     nlModel: NLSearchModel = UnavailableNLSearchModel,
     /** Chips handed over with [requestedQuery] by a list switch from Episodes. */
@@ -129,6 +133,12 @@ fun MoviesScreen(
     var listFilter by rememberSaveable { mutableStateOf(MovieListFilter.All) }
     var sort by rememberSaveable { mutableStateOf(MovieSort.Title) }
     var onMyServices by rememberSaveable { mutableStateOf(false) }
+    var activeTag by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(requestedTag) {
+        val t = requestedTag ?: return@LaunchedEffect
+        activeTag = t
+        onRequestedTagConsumed()
+    }
     LaunchedEffect(requestedFilter) {
         val f = requestedFilter ?: return@LaunchedEffect
         listFilter = f
@@ -155,7 +165,7 @@ fun MoviesScreen(
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val nlFilter = nl.filterFor(query)
-    val q = MovieQuery(query, categoryId, listFilter, sort, onMyServices, nlFilter)
+    val q = MovieQuery(query, categoryId, listFilter, sort, onMyServices, nlFilter, activeTag)
 
     fun hide(pick: ShelfPick) {
         val a = personalActions ?: return
@@ -196,7 +206,7 @@ fun MoviesScreen(
             }
             return@Column
         }
-        val rows = q.apply(catalog.movies, inputs.ratings, inputs.stats, inputs.services, catalog, inputs.episodesByGUID)
+        val rows = q.apply(catalog.movies, inputs.ratings, inputs.stats, inputs.services, catalog, inputs.episodesByGUID, inputs.enrichment)
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = { scope.launch { refreshing = true; try { onRefresh() } finally { refreshing = false } } },
@@ -220,6 +230,7 @@ fun MoviesScreen(
                         modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp).testTag("movies-search"),
                     )
                 }
+                activeTag?.let { t -> item(key = "active-tag") { ActiveTagFilterRow(t, onClear = { activeTag = null }) } }
                 if (nlFilter != null) item(key = "nl-chips") { NLChipsRow(nlFilter, nl::remove) }
                 if (catalog.movies.any { it.streaming != null }) {
                     item {
