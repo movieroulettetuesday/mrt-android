@@ -27,6 +27,7 @@ import androidx.core.graphics.withRotation
 import androidx.core.graphics.withTranslation
 import com.movieroulettetuesday.app.R
 import com.movieroulettetuesday.app.catalog.HexColor
+import com.movieroulettetuesday.app.catalog.RouletteCategory
 import com.movieroulettetuesday.app.catalog.displayHex
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.shared.SharedPalette
@@ -46,6 +47,11 @@ data class ShareCardSpec(
     val isJackpot: Boolean = false,
     /** Renders the dark Clean Pro card with dark Wheel A art; ignored when [isJackpot] is true (jackpot is always dark gold). */
     val isDark: Boolean = false,
+    /**
+     * The wheel's categories (the labeled Wheel A art at rest, as iOS `catalog?.categories ?? []`).
+     * Empty leaves the wheel out.
+     */
+    val categories: List<RouletteCategory> = emptyList(),
 ) {
     companion object {
         /** Same fields iOS `ShareCardRenderer.image(for:episodeText:)` reads from a reveal. */
@@ -53,6 +59,7 @@ data class ShareCardSpec(
             reveal: RouletteViewModel.Reveal,
             episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
             isDark: Boolean = false,
+            categories: List<RouletteCategory> = emptyList(),
         ) = ShareCardSpec(
             title = reveal.movie.title,
             year = reveal.movie.year,
@@ -61,6 +68,7 @@ data class ShareCardSpec(
             episodeText = EpisodeLabel.discussedText(reveal.movie, episodesByGUID),
             isJackpot = reveal.isJackpot,
             isDark = isDark,
+            categories = categories,
         )
     }
 }
@@ -85,9 +93,16 @@ object ShareCardRenderer {
     private const val W = 360f
     private const val H = 450f
     private const val PAD = 24f
+    private const val PAD_BOTTOM = 18f
     private const val WHEEL_SIZE = 176f
     private const val WHEEL_TOP_GAP = 8f
     private const val WHEEL_PANEL_OVERLAP = 14f
+    /** Top padding above the result panel when there is no wheel. */
+    private const val NO_WHEEL_PANEL_GAP = 12f
+    private const val SPACER_MIN = 2f
+    private const val TAG_TOP_GAP = 8f
+    /** Below this the wheel art is dropped rather than drawn as a speck. */
+    private const val MIN_WHEEL_SIZE = 24f
 
     private fun hex(h: String): Int = (HexColor.parse(h) ?: HexColor(0.5, 0.5, 0.5)).argb
     private fun alpha(color: Int, a: Float) = (color and 0x00FFFFFF) or ((a * 255).toInt() shl 24)
@@ -101,22 +116,6 @@ object ShareCardRenderer {
     private val PANEL_DARK = hex("#182022")
     private val PANEL_JACKPOT = hex("#1C2427")
 
-    /** Standard 10 MRT categories in wheel order (starting at 12 o'clock clockwise), matching iOS Wheel A static art. */
-    private data class StaticWheelSlice(val name: String, val hex: String)
-    private val WHEEL_SLICES: List<StaticWheelSlice> = listOf(
-        StaticWheelSlice("Horror", SharedPalette.knownCategoryColors["cat-horror"] ?: "#C25B5E"),
-        StaticWheelSlice("Cult", SharedPalette.knownCategoryColors["cat-cult"] ?: "#8670AE"),
-        StaticWheelSlice("Criterion", SharedPalette.knownCategoryColors["cat-criterion"] ?: "#CFAE63"),
-        StaticWheelSlice("Love Hurts", SharedPalette.knownCategoryColors["cat-love"] ?: "#C66E8E"),
-        StaticWheelSlice("Sci-Fi", SharedPalette.knownCategoryColors["cat-scifi"] ?: "#4D97C2"),
-        StaticWheelSlice("Action", SharedPalette.knownCategoryColors["cat-action"] ?: "#D4884F"),
-        StaticWheelSlice("Dark Comedy", SharedPalette.knownCategoryColors["cat-dark-comedy"] ?: "#4A988B"),
-        StaticWheelSlice("Listeners", SharedPalette.knownCategoryColors["cat-listener"] ?: "#5E7DC0"),
-        StaticWheelSlice("Prestige", SharedPalette.knownCategoryColors["cat-prestige"] ?: "#9086A1"),
-        StaticWheelSlice("Escape", SharedPalette.knownCategoryColors["cat-escape"] ?: "#977758"),
-    )
-    private val WHEEL_GEOMETRY = WheelGeometry.uniform(WHEEL_SLICES.size)
-
     private fun face(weight: Int): Typeface =
         if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, weight, false)
         else if (weight >= 600) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -128,7 +127,7 @@ object ShareCardRenderer {
         this.letterSpacing = if (size > 0f) tracking / size else 0f
     }
 
-    private fun layout(text: CharSequence, p: TextPaint, width: Int, maxLines: Int = Int.MAX_VALUE): StaticLayout =
+    private fun layout(text: CharSequence, p: TextPaint, width: Int, maxLines: Int = Int.MAX_VALUE, pad: Boolean = true): StaticLayout =
         StaticLayout.Builder.obtain(text, 0, text.length, p, width.coerceAtLeast(1))
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setIncludePad(false)
@@ -145,7 +144,7 @@ object ShareCardRenderer {
             p.letterSpacing = 0f
             val l = StaticLayout.Builder.obtain(text, 0, text.length, p, width.coerceAtLeast(1))
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setIncludePad(false)
+                .setMaxLines(maxLines)
                 .build()
             if (l.lineCount <= maxLines || s <= floor) return layout(text, p, width, maxLines)
             s -= 1f
@@ -156,7 +155,29 @@ object ShareCardRenderer {
         withTranslation(x, y) { l.draw(this) }
     }
 
+    /** Where the last [render] on this thread put things, in export pixels (tests only). */
+    internal class LayoutInfo {
+        var wheelDrawn = false
+        var wheelTop = 0f
+        var wheelSize = 0f
+        var wheelCenterY = 0f
+        var ballX = 0f
+        var ballY = 0f
+        var ballRadius = 0f
+        var panelTop = 0f
+        var panelBottom = 0f
+        var pillTop = 0f
+        var titleSize = 0f
+        var titleLines = 0
+        var titleEllipsized = false
+    }
+
+    private val layoutInfoLocal = ThreadLocal<LayoutInfo>()
+    internal val lastLayout: LayoutInfo? get() = layoutInfoLocal.get()
+
     fun render(context: Context, spec: ShareCardSpec): Bitmap {
+        val info = LayoutInfo()
+        layoutInfoLocal.set(info)
         val bmp = createBitmap(WIDTH_PX, HEIGHT_PX, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.scale(SCALE, SCALE)
@@ -175,28 +196,22 @@ object ShareCardRenderer {
         drawHeader(context, c, ink, accent)
         val headerBottom = PAD + 44f
 
-        // Full labeled Wheel A static art, centered between header and result panel.
-        val wheelTop = headerBottom + WHEEL_TOP_GAP
-        val wheelRadius = WHEEL_SIZE / 2f
-        val wheelBottom = wheelTop + WHEEL_SIZE
-        drawStaticWheelA(c, W / 2f, wheelTop + wheelRadius, wheelRadius, dark)
-
-        // Bottom: tagline, then the episode pill above it.
+        // Bottom: tagline (bottom padding 18), then the episode pill 8 above it.
         val contentW = (W - 2 * PAD).toInt()
         val tagPaint = paint(11f, 500, secondary)
         val tag = layout("Spun in the Movie Roulette Tuesday app", tagPaint, contentW, 1)
-        val tagBottom = H - 14f
-        val tagTop = tagBottom - tag.height
+        val tagTop = H - PAD_BOTTOM - tag.height
         val pillPadH = 14f
-        val pillPadV = 8f
+        val pillPadV = 9f
         val micW = 12f
         val micGap = 6f
         val epPaint = paint(13f, 600, INK)
         val epLayout = fitted(spec.episodeText, epPaint, 13f, (contentW - 2 * pillPadH - micW - micGap).toInt(), 3, 0.7f)
         val pillH = epLayout.height + 2 * pillPadV
-        val pillTop = tagTop - 10f - pillH
+        val pillBottom = tagTop - TAG_TOP_GAP
+        val pillTop = pillBottom - pillH
 
-        // Result panel (overlaps the wheel's lower rim by 14 design units / 42 px).
+        // Result panel content. Title: 34 down to 0.5x, at most 3 lines (SwiftUI minimumScaleFactor).
         val cardPadTop = 12f
         val cardPadBottom = 14f
         val cardPadH = 16f
@@ -210,27 +225,57 @@ object ShareCardRenderer {
         val catText = spec.categoryName.uppercase()
         val catW = catPaint.measureText(catText).coerceAtMost(inner - 24f)
         val catLayout = layout(catText, catPaint, (catW + 1).toInt(), 1)
-        val capsuleH = catLayout.height + 10f
+        val capsuleH = catLayout.height + 12f
         val fixed = cardPadTop + cardPadBottom + kicker.height + year.height + capsuleH + gap * 3 + capsuleExtraGap
-        val preferredCardTop = wheelBottom - WHEEL_PANEL_OVERLAP
-        val minPillGap = 6f
-        // Title: 34 down to 0.5x, 3 lines; keeps shrinking only if the panel would reach the episode pill.
         val titlePaint = paint(34f, 700, if (jackpot) GOLD else ink)
-        val room = (pillTop - minPillGap - preferredCardTop - fixed).coerceAtLeast(18f)
         var title = fitted(spec.title, titlePaint, 34f, inner, 3, 0.5f)
-        var size = titlePaint.textSize
-        while (title.height > room && size > 12f) {
-            size -= 1f
-            titlePaint.textSize = size
-            title = StaticLayout.Builder.obtain(spec.title, 0, spec.title.length, titlePaint, inner)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setIncludePad(false)
-                .setMaxLines(3)
-                .setEllipsize(TextUtils.TruncateAt.END)
-                .build()
+        fun panelHeight() = fixed + title.height
+
+        // Wheel A at rest between the header and the panel. Like SwiftUI's VStack, the flexible spacer
+        // (min 2) gives up its room first, then the wheel (lower layout priority) shrinks so a long
+        // title never clips; only if the wheel is gone does the title shrink further.
+        val slices = spec.categories
+        val panelLimit = pillTop - SPACER_MIN
+        var wheelSize = 0f
+        var cardTop: Float
+        if (slices.isEmpty()) {
+            cardTop = headerBottom + NO_WHEEL_PANEL_GAP
+        } else {
+            val wheelTop = headerBottom + WHEEL_TOP_GAP
+            val room = panelLimit - wheelTop + WHEEL_PANEL_OVERLAP - panelHeight()
+            wheelSize = room.coerceIn(0f, WHEEL_SIZE)
+            if (wheelSize < MIN_WHEEL_SIZE) wheelSize = 0f
+            cardTop = if (wheelSize > 0f) wheelTop + wheelSize - WHEEL_PANEL_OVERLAP else headerBottom + NO_WHEEL_PANEL_GAP
         }
-        val cardH = fixed + title.height
-        val cardTop = minOf(preferredCardTop, pillTop - minPillGap - cardH).coerceAtLeast(headerBottom + 8f)
+        if (cardTop + panelHeight() > panelLimit) {
+            // Nothing left to shrink but the title.
+            var size = titlePaint.textSize
+            while (cardTop + fixed + title.height > panelLimit && size > 8f) {
+                size -= 1f
+                titlePaint.textSize = size
+                title = layout(spec.title, titlePaint, inner, 3)
+            }
+        }
+        val cardH = panelHeight()
+        info.titleSize = titlePaint.textSize
+        info.titleLines = title.lineCount
+        info.titleEllipsized = (0 until title.lineCount).any { title.getEllipsisCount(it) > 0 }
+
+        if (wheelSize > 0f) {
+            val wheelTop = headerBottom + WHEEL_TOP_GAP
+            drawStaticWheelA(c, W / 2f, wheelTop + wheelSize / 2f, wheelSize / 2f, dark, slices)
+            info.wheelDrawn = true
+            info.wheelTop = wheelTop * SCALE
+            info.wheelSize = wheelSize * SCALE
+            info.wheelCenterY = (wheelTop + wheelSize / 2f) * SCALE
+            info.ballX = W / 2f * SCALE
+            info.ballY = (wheelTop + wheelSize / 2f - wheelSize / 2f * BallPath.REST_RADIUS.toFloat()) * SCALE
+            info.ballRadius = wheelSize / 2f * BallPath.BALL_RADIUS.toFloat() * SCALE
+        }
+
+        info.panelTop = cardTop * SCALE
+        info.panelBottom = (cardTop + cardH) * SCALE
+        info.pillTop = pillTop * SCALE
         val cardRect = RectF(PAD, cardTop, W - PAD, cardTop + cardH)
         drawCardBackground(c, cardRect, dark, jackpot)
 
@@ -241,7 +286,7 @@ object ShareCardRenderer {
         c.drawLayout(year, x0, y); y += year.height + gap + capsuleExtraGap
         val capsule = RectF(W / 2f - (catW + 24f) / 2f, y, W / 2f + (catW + 24f) / 2f, y + capsuleH)
         c.drawRoundRect(capsule, capsuleH / 2f, capsuleH / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.categoryHexColor().argb })
-        c.drawLayout(catLayout, capsule.left + 12f, y + 5f)
+        c.drawLayout(catLayout, capsule.left + 12f, y + 6f)
 
         // Episode pill.
         val pill = RectF(PAD, pillTop, W - PAD, pillTop + pillH)
@@ -310,7 +355,13 @@ object ShareCardRenderer {
      * Full labeled Wheel A static art (walnut and brass, Horror centered at 12 o'clock with the ball
      * seated in pocket 0 under the teal pointer), using the locked [WheelATheme] tokens and geometry.
      */
-    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean) {
+    private data class StaticWheelSlice(val name: String, val hex: String, val weight: Double?)
+
+    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean, categories: List<RouletteCategory>) {
+        val slices = categories.map { StaticWheelSlice(it.name, it.displayHex, it.weight) }
+        val geometry = WheelGeometry.fromWeights(slices.map { it.weight })
+        // iOS `WheelAStaticArt`: the Horror pocket rests under the 12 o'clock pointer.
+        val pocket = categories.indexOfFirst { it.id == "cat-horror" }.coerceAtLeast(0)
         val theme = WheelATheme.forDarkMode(dark)
         val metal = theme.metal.toInt()
         val metalHighlight = theme.metalHighlight.toInt()
@@ -402,11 +453,11 @@ object ShareCardRenderer {
         }
 
         // 2. Head: rotated so pocket 0 (Horror) sits directly under the 12 o'clock pointer.
-        val wheelRotation = -WHEEL_GEOMETRY.segments[0].midAngle
+        val wheelRotation = -geometry.segments[pocket].midAngle
         c.withRotation(wheelRotation.toFloat(), cx, cy) {
             val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-            for (seg in WHEEL_GEOMETRY.segments) {
-                val slice = WHEEL_SLICES[seg.index]
+            for (seg in geometry.segments) {
+                val slice = slices[seg.index]
                 fillPaint.color = WheelATheme.shaded(slice.hex, WheelATheme.POCKET_SHADE).toArgb()
                 drawPath(sectorPath(r * WheelATheme.POCKET_INNER, r * WheelATheme.POCKET_OUTER, seg.startAngle, seg.endAngle), fillPaint)
                 fillPaint.color = hex(slice.hex)
@@ -425,7 +476,7 @@ object ShareCardRenderer {
 
             val frets = Path()
             val hairlines = Path()
-            for (seg in WHEEL_GEOMETRY.segments) {
+            for (seg in geometry.segments) {
                 val sa = seg.startAngle
                 frets.moveTo(px(r * WheelATheme.POCKET_INNER, sa), py(r * WheelATheme.POCKET_INNER, sa))
                 frets.lineTo(px(r * WheelATheme.FRET_OUTER, sa), py(r * WheelATheme.FRET_OUTER, sa))
@@ -489,8 +540,8 @@ object ShareCardRenderer {
             // Upright category labels in turning head's frame.
             val labelRadius = r * WheelATheme.LABEL_RADIUS
             val baseFontPx = r * WheelATheme.LABEL_FONT_SIZE
-            for (seg in WHEEL_GEOMETRY.segments) {
-                val slice = WHEEL_SLICES[seg.index]
+            for (seg in geometry.segments) {
+                val slice = slices[seg.index]
                 val labelText = WheelATheme.labelText(slice.name)
                 val expectedLines = if (labelText.contains('\n')) 2 else 1
                 val halfSweep = min(seg.sweep, 180.0) / 2 * PI / 180

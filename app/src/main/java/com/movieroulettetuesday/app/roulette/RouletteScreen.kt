@@ -98,7 +98,7 @@ fun RouletteScreen(
         onShare(reveal)
         // Render the card off the main thread, then open the share sheet.
         scope.launch {
-            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID, isDark = isDark) }
+            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID, isDark = isDark, categories = state.catalog?.categories.orEmpty()) }
             SpinShare.launch(context, chooser)
         }
     }
