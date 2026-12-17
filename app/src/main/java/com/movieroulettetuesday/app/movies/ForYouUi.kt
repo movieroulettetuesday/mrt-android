@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import com.movieroulettetuesday.app.catalog.OffCatalogMovie
@@ -149,19 +150,22 @@ fun PosterShelf(
     tag: String,
     onOpen: (String) -> Unit,
     onMenu: (ShelfPick, ShelfMenuAction) -> Unit,
+    state: LazyListState = rememberLazyListState(),
 ) {
-    val state = rememberLazyListState()
     val ids = items.map { it.movie.id }
     var seen by remember { mutableStateOf(ids) }
     LaunchedEffect(ids) {
         val previous = seen
         val added = ids.indexOfFirst { it !in previous }
-        val firstRemoved = previous.isNotEmpty() && (ids.isEmpty() || previous.first() != ids.first())
+        val removed = previous.indexOfFirst { it !in ids }
+        // A replacement card entering at the tail after a dismissal is a backfill, not an Undo restore.
+        val restored = added >= 0 && (removed < 0 || added < removed)
+        val firstRemoved = previous.isNotEmpty() && previous.first() !in ids
         val atStart = state.firstVisibleItemIndex == 0
         seen = ids
         when {
             // Undo puts a poster back: bring it into view instead of leaving it off-screen behind the anchor.
-            added >= 0 -> state.animateScrollToItem(added)
+            restored -> state.animateScrollToItem(added)
             // Not for me on a leading card left the new first poster clipped; snap back to the padded start.
             firstRemoved && atStart -> state.scrollToItem(0)
             atStart && state.firstVisibleItemScrollOffset != 0 -> state.scrollToItem(0)
