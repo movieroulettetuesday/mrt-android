@@ -262,7 +262,7 @@ fun RouletteWheelA(
     val latestSound by rememberUpdatedState(soundEnabled)
     val view = LocalView.current
     val ballDrop = remember(ballDropClip, view) {
-        BallDropPlayer(ballDropClip, ViewStrikeHaptic(view), { latestSound }, { latestHaptics })
+        BallDropPlayer(ballDropClip, SmoothStrikeHaptic.create(view), { latestSound }, { latestHaptics })
     }
     DisposableEffect(ballDrop) { onDispose { ballDrop.cancel() } }
     LaunchedEffect(spin?.token) {
