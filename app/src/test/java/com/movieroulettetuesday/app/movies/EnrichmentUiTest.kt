@@ -10,6 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -100,7 +106,7 @@ class EnrichmentUiTest {
         compose.onNodeWithText("Synopsis").assertIsDisplayed()
         compose.onNodeWithTag("enrichment-synopsis-text").assertIsDisplayed()
         compose.onNodeWithText("Coming of age").assertIsDisplayed()
-        compose.onNodeWithText("’80s nostalgia").assertIsDisplayed()
+        compose.onNodeWithText("'80s nostalgia").assertIsDisplayed()
 
         compose.onNodeWithTag("enrichment-tag-coming-of-age").performClick()
         assertEquals("coming-of-age", tappedTag)
@@ -189,39 +195,174 @@ class EnrichmentUiTest {
         compose.onNodeWithTag("enrichment-tags").assertDoesNotExist()
     }
 
-    @Test
-    fun moviesScreenAppliesTagFilterAndClearsOnChipTap() {
-        val catalog = testCatalog()
-        val enrichment = testEnrichment()
-        val inputs = MoviesInputs(catalog, PersonalRatings(), SpinStats(SpinHistoryStore.Log()), MyServices(), enrichment = enrichment)
-        var pendingTag by mutableStateOf<String?>("coming-of-age")
+    private fun moviesInputs() = MoviesInputs(
+        testCatalog(), PersonalRatings(), SpinStats(SpinHistoryStore.Log()), MyServices(), enrichment = testEnrichment(),
+    )
 
+    @Test
+    fun moviesScreenShowsFormattedPillAboveServiceChipsAndClearsOnTap() {
+        var pendingTag by mutableStateOf<String?>("80s-nostalgia")
         compose.setContent {
             MrtTheme {
                 MoviesScreen(
-                    inputs = inputs,
-                    onOpenMovie = {},
-                    onSuggest = {},
-                    onRefresh = {},
-                    requestedTag = pendingTag,
-                    onRequestedTagConsumed = { pendingTag = null },
+                    inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {},
+                    requestedTag = pendingTag, onRequestedTagConsumed = { pendingTag = null },
                 )
             }
         }
-
         compose.waitForIdle()
         compose.onNodeWithTag("active-tag-chip").assertIsDisplayed()
-        compose.onNodeWithText("Tag: Coming of age").assertIsDisplayed()
-        compose.onNodeWithTag("movie-row-fright-night-1985").assertIsDisplayed()
+        // Spec §5.3: the pill shows just the formatted label, not "Tag: ...".
+        compose.onNodeWithText("'80s nostalgia").assertIsDisplayed()
+        compose.onNodeWithText("Tag: '80s nostalgia").assertDoesNotExist()
+        val pill = compose.onNodeWithTag("active-tag-chip").getUnclippedBoundsInRoot()
+        val services = compose.onNodeWithTag("chip-my-services").getUnclippedBoundsInRoot()
+        val search = compose.onNodeWithTag("movies-search").getUnclippedBoundsInRoot()
+        assertTrue("pill below search", pill.top >= search.bottom)
+        assertTrue("pill above On my services", pill.bottom <= services.top)
+
+        // Footer appends "· <Tag Label>"; Suggest a movie hidden while the tag is active.
+        compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movies-footer"))
+        compose.onNodeWithTag("movies-footer").assertTextContains("5 of", substring = true)
+        compose.onNodeWithTag("movies-footer").assertTextContains("· '80s nostalgia", substring = true)
+        compose.onNodeWithTag("suggest-row").assertDoesNotExist()
+    }
+
+    @Test
+    fun moviesScreenTagFilterExcludesLowConfidenceAndClearsOnPillTap() {
+        var pendingTag by mutableStateOf<String?>("coming-of-age")
+        compose.setContent {
+            MrtTheme {
+                MoviesScreen(
+                    inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {},
+                    requestedTag = pendingTag, onRequestedTagConsumed = { pendingTag = null },
+                )
+            }
+        }
+        compose.waitForIdle()
         compose.onNodeWithTag("movie-row-deadly-games-1989").assertDoesNotExist()
         compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movie-row-the-outsiders-1983"))
         compose.onNodeWithTag("movie-row-the-outsiders-1983").assertIsDisplayed()
 
-        // Scroll back to top and tap active tag chip to clear the filter.
         compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("active-tag-row"))
         compose.onNodeWithTag("active-tag-chip").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("active-tag-chip").assertDoesNotExist()
+        compose.onNodeWithTag("suggest-row").assertExists()
+        compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movies-footer"))
+        compose.onNodeWithText("· Coming of age", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun lowConfidenceMovieIsNotListedUnderItsTag() {
+        var pendingTag by mutableStateOf<String?>("80s-nostalgia")
+        compose.setContent {
+            MrtTheme {
+                MoviesScreen(
+                    inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {},
+                    requestedTag = pendingTag, onRequestedTagConsumed = { pendingTag = null },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("movie-row-dream-a-little-dream-1989").assertDoesNotExist()
+        val shown = listOf("time-after-time-1979", "cocaine-bear-2023", "the-peanut-butter-solution-1985", "the-house-of-the-devil-2009", "the-outsiders-1983")
+        for (id in shown) {
+            compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movie-row-$id"))
+            compose.onNodeWithTag("movie-row-$id").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun requestedTagClearsCompetingFiltersAndSearchButKeepsSort() {
+        var pendingTag by mutableStateOf<String?>(null)
+        compose.setContent {
+            MrtTheme {
+                MoviesScreen(
+                    inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {},
+                    requestedTag = pendingTag, onRequestedTagConsumed = { pendingTag = null },
+                )
+            }
+        }
+        // Competing state: text search, category, list filter, On my services, and a non-default sort.
+        compose.onNodeWithTag("movies-search").performTextInput("laura")
+        compose.onNodeWithTag("chip-my-services").performClick()
+        compose.onNodeWithTag("menu-category").performClick()
+        compose.onNodeWithTag("category-cat-horror").performClick()
+        compose.onNodeWithTag("menu-show").performClick()
+        compose.onNodeWithTag("show-Watched").performClick()
+        compose.onNodeWithTag("menu-sort").performClick()
+        compose.onNodeWithTag("sort-YearNewest").performClick()
+        compose.waitForIdle()
+
+        pendingTag = "cult"
+        compose.waitForIdle()
+        compose.onNodeWithTag("active-tag-chip").assertIsDisplayed()
+        compose.onNodeWithTag("movies-search").assertTextContains("")
+        compose.onNodeWithText("laura").assertDoesNotExist()
+        // Category / list filter / services cleared: the 3 visible cult movies are all listed.
+        for (id in listOf("gigli-2003", "drive-in-massacre-1976", "the-house-of-the-devil-2009")) {
+            compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movie-row-$id"))
+            compose.onNodeWithTag("movie-row-$id").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("movie-row-deadly-games-1989").assertDoesNotExist()
+        // Sort kept: newest first (2009 before 2003 before 1976).
+        compose.onNodeWithTag("menu-sort").performClick()
+        compose.onNodeWithTag("sort-YearNewest").performClick()
+        compose.waitForIdle()
+        val y2009 = compose.onNodeWithTag("movie-row-the-house-of-the-devil-2009").getUnclippedBoundsInRoot().top
+        val y2003 = compose.onNodeWithTag("movie-row-gigli-2003").getUnclippedBoundsInRoot().top
+        val y1976 = compose.onNodeWithTag("movie-row-drive-in-massacre-1976").getUnclippedBoundsInRoot().top
+        assertTrue("newest first kept: $y2009 < $y2003 < $y1976", y2009 < y2003 && y2003 < y1976)
+    }
+
+    @Test
+    fun emptyTagResultShowsClearTagFilterButton() {
+        var pendingTag by mutableStateOf<String?>("cult")
+        compose.setContent {
+            MrtTheme {
+                MoviesScreen(
+                    inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {},
+                    requestedTag = pendingTag, onRequestedTagConsumed = { pendingTag = null },
+                )
+            }
+        }
+        compose.waitForIdle()
+        // Combine with a text search that matches none of the cult movies.
+        compose.onNodeWithTag("movies-search").performTextInput("laura")
+        compose.waitForIdle()
+        compose.onNodeWithTag("movies-search-clear").performClick()
+        compose.onNodeWithTag("movies-search").performTextInput("zzzzqqq")
+        compose.waitForIdle()
+        // Search empty state wins while searching (as on iOS); clear the search and use a category instead.
+        compose.onNodeWithTag("movies-search-clear").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("menu-category").performClick()
+        // Pick a category none of the cult movies belong to.
+        val catalog = testCatalog()
+        val cultCats = listOf("gigli-2003", "drive-in-massacre-1976", "the-house-of-the-devil-2009").flatMap { catalog.movie(it)!!.categories }.toSet()
+        val other = catalog.categories.first { it.id !in cultCats }
+        compose.onNodeWithTag("category-${other.id}").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("movies-empty").assertIsDisplayed()
+        compose.onNodeWithText("No movies match “Cult” with the current filters.").assertIsDisplayed()
+        compose.onNodeWithTag("clear-tag-filter").assertTextEquals("Clear Tag Filter")
+        compose.onNodeWithTag("clear-tag-filter").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("active-tag-chip").assertDoesNotExist()
+        compose.onNodeWithTag("clear-tag-filter").assertDoesNotExist()
+    }
+
+    @Test
+    fun moviesTextSearchFindsVisibleTagAndSkipsLowConfidence() {
+        compose.setContent {
+            MrtTheme { MoviesScreen(inputs = moviesInputs(), onOpenMovie = {}, onSuggest = {}, onRefresh = {}) }
+        }
+        compose.onNodeWithTag("movies-search").performTextInput("'80s nostalgia")
+        compose.waitForIdle()
+        compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("movie-row-the-outsiders-1983"))
+        compose.onNodeWithTag("movie-row-the-outsiders-1983").assertIsDisplayed()
+        compose.onNodeWithTag("movie-row-dream-a-little-dream-1989").assertDoesNotExist()
     }
 }
 

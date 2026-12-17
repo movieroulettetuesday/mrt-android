@@ -181,11 +181,13 @@ object CatalogSearch {
         raw: String,
         catalog: MovieCatalog?,
         episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
+        /** 1.3 Movies text search: visible enrichment tags join genre/categories (spec §5.6). Null = no tag matching. */
+        enrichment: com.movieroulettetuesday.app.catalog.EnrichmentCatalog? = null,
     ): List<MovieHit> {
         val query = Query.parse(raw)
         if (query.isEmpty) return emptyList()
         val categoryNames = categoryLookup(catalog)
-        return movies.mapNotNull { movie -> rank(movie, query, categoryNames, episodesByGUID)?.let { MovieHit(movie, it) } }
+        return movies.mapNotNull { movie -> rank(movie, query, categoryNames, episodesByGUID, enrichment)?.let { MovieHit(movie, it) } }
             .sortedWith(compareBy<MovieHit> { it.rank }.thenBy { fold(it.movie.title) }.thenBy { it.movie.year }.thenBy { it.movie.id })
     }
 
@@ -194,6 +196,7 @@ object CatalogSearch {
         query: Query,
         categoryNames: Map<String, List<String>>,
         episodesByGUID: Map<String, PodcastEpisode>,
+        enrichment: com.movieroulettetuesday.app.catalog.EnrichmentCatalog? = null,
     ): Rank? {
         if (query.hasEpisodeFilter) {
             val linked = movie.episodeIds.mapNotNull { episodesByGUID[it] }
@@ -207,7 +210,7 @@ object CatalogSearch {
             best = if (query.text.isEmpty()) {
                 minRank(best, if (query.hasEpisodeFilter) Rank.Episode else Rank.Year)
             } else {
-                minRank(best, textRank(movie, query, categoryNames, episodesByGUID))
+                minRank(best, textRank(movie, query, categoryNames, episodesByGUID, enrichment))
             }
         }
         return best
@@ -218,11 +221,14 @@ object CatalogSearch {
         query: Query,
         categoryNames: Map<String, List<String>>,
         episodesByGUID: Map<String, PodcastEpisode>,
+        enrichment: com.movieroulettetuesday.app.catalog.EnrichmentCatalog? = null,
     ): Rank? {
         titleRank(movie.title, query.text)?.let { return it }
         val episodeTitles = listOfNotNull(movie.episodeTitle) + movie.episodeIds.mapNotNull { episodesByGUID[it]?.title }
         if (episodeTitles.any { contains(fold(it), query) }) return Rank.Episode
-        val fields = listOf(movie.genre) + movie.categories.flatMap { categoryNames[it].orEmpty() }
+        // Visible (high + medium) tags only; low-confidence entries contribute no tags.
+        val visibleTags = enrichment?.visibleTags(movie.id).orEmpty()
+        val fields = listOf(movie.genre) + movie.categories.flatMap { categoryNames[it].orEmpty() } + visibleTags
         if (fields.any { contains(fold(it), query) }) return Rank.GenreOrCategory
         val streaming = movie.streaming
         if (streaming != null && (streaming.stream + streaming.free).any { contains(fold(it.name), query) }) return Rank.Provider

@@ -59,9 +59,9 @@ class MrtApplication : Application() {
         }
     }
 
-    /** 1.3 movie synopses + tags (bundled enrichment.json with best-effort GitHub refresh). */
+    /** 1.3 movie synopses + tags (bundled enrichment.json, like iOS `AppEnrichment`). */
     val enrichmentRepository: EnrichmentRepository by lazy {
-        EnrichmentRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
+        EnrichmentRepository.create(this)
     }
 
     override fun onCreate() {
@@ -127,7 +127,6 @@ class MrtApplication : Application() {
             repo.onNetworkFetched = {
                 appScope.launch {
                     if (catalogRepository.refresh()) widgetBridge.catalogUpdated()
-                    enrichmentRepository.refresh()
                     refreshListenerAverages((catalogRepository.state.value as? CatalogRepository.State.Loaded)?.catalog)
                 }
             }

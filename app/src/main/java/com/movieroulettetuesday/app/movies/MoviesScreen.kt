@@ -41,6 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -134,11 +135,6 @@ fun MoviesScreen(
     var sort by rememberSaveable { mutableStateOf(MovieSort.Title) }
     var onMyServices by rememberSaveable { mutableStateOf(false) }
     var activeTag by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(requestedTag) {
-        val t = requestedTag ?: return@LaunchedEffect
-        activeTag = t
-        onRequestedTagConsumed()
-    }
     LaunchedEffect(requestedFilter) {
         val f = requestedFilter ?: return@LaunchedEffect
         listFilter = f
@@ -147,6 +143,19 @@ fun MoviesScreen(
     val catalog = inputs.catalog
     val providerNames = remember(catalog) { NLSearchVocab.providerNames(catalog) }
     val nl = rememberNLSearch(nlModel, providerNames, NLSearchFilter.Kind.Movie, onNLDownloadable)
+    // Spec §5.1 (iOS `consumePendingTagFilter`): a tapped tag chip activates the single tag filter and
+    // clears competing search/filter state (list filter, category, On my services, text + NL search).
+    // The user's sort preference is kept.
+    LaunchedEffect(requestedTag) {
+        val t = requestedTag ?: return@LaunchedEffect
+        activeTag = t
+        listFilter = MovieListFilter.All
+        categoryId = null
+        onMyServices = false
+        query = ""
+        nl.clear()
+        onRequestedTagConsumed()
+    }
     LaunchedEffect(requestedQuery) {
         val text = requestedQuery ?: return@LaunchedEffect
         nl.seed(text, requestedNLFilter)
@@ -230,8 +239,9 @@ fun MoviesScreen(
                         modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp).testTag("movies-search"),
                     )
                 }
-                activeTag?.let { t -> item(key = "active-tag") { ActiveTagFilterRow(t, onClear = { activeTag = null }) } }
                 if (nlFilter != null) item(key = "nl-chips") { NLChipsRow(nlFilter, nl::remove) }
+                // iOS MoviesView order: NL chips, active tag pill, then "On my services" / "Available first".
+                activeTag?.let { t -> item(key = "active-tag") { ActiveTagFilterRow(t, onClear = { activeTag = null }) } }
                 if (catalog.movies.any { it.streaming != null }) {
                     item {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,11 +278,17 @@ fun MoviesScreen(
                     MovieRow(movie, catalog, inputs, selected = movie.id == selectedMovieId, onClick = { onOpenMovie(movie.id) })
                     HorizontalDivider(Modifier.padding(start = 80.dp))
                 }
-                if (rows.isEmpty()) item { EmptyState(query, listFilter) }
+                if (rows.isEmpty()) item { EmptyState(query, listFilter, activeTag = activeTag, onClearTag = { activeTag = null }) }
                 item {
                     val total = catalog.movies.size
+                    // Spec §5.3 (iOS footer): "<n> of <total> movies[ · <Tag Label>][ · <list filter>]".
+                    val footer = listOfNotNull(
+                        "${rows.size} of $total movies",
+                        activeTag?.let { EnrichmentTags.displayLabel(it) },
+                        listFilter.label.takeIf { listFilter != MovieListFilter.All },
+                    ).joinToString(" · ")
                     Text(
-                        if (listFilter == MovieListFilter.All) "${rows.size} of $total movies" else "${rows.size} of $total movies · ${listFilter.label}",
+                        footer,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(16.dp).testTag("movies-footer"),
                     )
@@ -295,8 +311,12 @@ fun MoviesScreen(
 }
 
 @Composable
-private fun EmptyState(query: String, filter: MovieListFilter) {
+private fun EmptyState(query: String, filter: MovieListFilter, activeTag: String? = null, onClearTag: () -> Unit = {}) {
+    // Spec §5.3: combined filters with an active tag and 0 movies show a "Clear Tag Filter" action
+    // (a search with no results keeps the search empty state, as on iOS).
+    val tagEmpty = query.isBlank() && activeTag != null
     val (title, message) = when {
+        tagEmpty -> "No Matches" to "No movies match “${EnrichmentTags.displayLabel(activeTag!!)}” with the current filters."
         query.isNotBlank() -> "No Results for “$query”" to "Check the spelling or try a new search."
         filter == MovieListFilter.Watchlist -> "Watchlist Is Empty" to "Open a movie and set its status to Want to watch."
         filter == MovieListFilter.Watched -> "Nothing Marked Watched" to "Open a movie to rate it or mark it watched."
@@ -309,6 +329,11 @@ private fun EmptyState(query: String, filter: MovieListFilter) {
         Icon(if (query.isNotBlank()) Icons.Filled.Search else Icons.Filled.Movie, null)
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium)
+        if (tagEmpty) {
+            OutlinedButton(onClick = onClearTag, modifier = Modifier.padding(top = 12.dp).testTag("clear-tag-filter")) {
+                Text("Clear Tag Filter")
+            }
+        }
     }
 }
 

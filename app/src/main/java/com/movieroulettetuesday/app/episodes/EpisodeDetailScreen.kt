@@ -126,7 +126,7 @@ fun EpisodeDetailScreen(
                         }
                         enrichment.visibleFor(movie.id)?.let { entry ->
                             HorizontalDivider()
-                            EnrichmentSynopsisBlock(enrichment = entry, onTagClick = onSelectTag)
+                            EnrichmentSynopsisBlock(enrichment = entry, tags = enrichment.visibleTags(movie.id), onTagClick = onSelectTag)
                         }
                     }
                 }

@@ -278,7 +278,6 @@ private fun MrtAppContent(layout: WindowLayout) {
         app.enrichmentRepository.load()
         app.episodeRepository.load()
         if (app.catalogRepository.refresh()) app.widgetBridge.catalogUpdated()
-        app.enrichmentRepository.refresh()
     }
     fun openTab(dest: TopLevelDestination) {
         navController.navigate(dest.route) {
@@ -903,10 +902,7 @@ private fun NavGraphBuilder.moviesGraph(
                     },
                     onOpenMovie = { if (regular) panes.movie = it else nav.navigate(Routes.movie("movies", it)) },
                     onSuggest = onSuggest,
-                    onRefresh = {
-                        app.catalogRepository.refresh()
-                        app.enrichmentRepository.refresh()
-                    },
+                    onRefresh = { app.catalogRepository.refresh() },
                     modifier = Modifier.testTag("screen-movies"),
                     selectedMovieId = if (regular) panes.movie else null,
                     requestedFilter = if (pendingWatchlist) MovieListFilter.Watchlist else null,

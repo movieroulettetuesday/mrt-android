@@ -160,7 +160,7 @@ data class MovieQuery(
             list = result.movies
             ranks = result.ranks.orEmpty()
         } else if (isSearching) {
-            val hits = CatalogSearch.movies(list, text, catalog, episodesByGUID)
+            val hits = CatalogSearch.movies(list, text, catalog, episodesByGUID, enrichment)
             ranks = hits.reversed().associate { it.movie.id to it.rank }
             list = hits.map { it.movie }
         }

@@ -136,7 +136,7 @@ fun MovieDetailScreen(
 
                 inputs.enrichment.visibleFor(movie.id)?.let { enrichment ->
                     MrtSection("Synopsis", modifier = Modifier.testTag("movie-synopsis-section")) {
-                        EnrichmentSynopsisBlock(enrichment = enrichment, onTagClick = onSelectTag)
+                        EnrichmentSynopsisBlock(enrichment = enrichment, tags = inputs.enrichment.visibleTags(movie.id), onTagClick = onSelectTag)
                     }
                 }
 
