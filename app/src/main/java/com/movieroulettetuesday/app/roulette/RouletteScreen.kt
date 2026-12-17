@@ -93,11 +93,12 @@ fun RouletteScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val window = LocalWindowLayout.current
+    val isDark = com.movieroulettetuesday.app.ui.theme.LocalDarkTheme.current
     val share: (RouletteViewModel.Reveal) -> Unit = { reveal ->
         onShare(reveal)
         // Render the card off the main thread, then open the share sheet.
         scope.launch {
-            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID) }
+            val chooser = withContext(Dispatchers.Default) { SpinShare.buildChooser(context, reveal, episodesByGUID, isDark = isDark) }
             SpinShare.launch(context, chooser)
         }
     }

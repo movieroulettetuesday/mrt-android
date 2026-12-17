@@ -99,8 +99,13 @@ object SpinShare {
     }.getOrNull()
 
     /** Builds the chooser for a reveal. Heavy (renders a bitmap): call off the main thread. */
-    fun buildChooser(context: Context, reveal: RouletteViewModel.Reveal, episodesByGUID: Map<String, PodcastEpisode> = emptyMap()): Intent {
-        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID))
+    fun buildChooser(
+        context: Context,
+        reveal: RouletteViewModel.Reveal,
+        episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
+        isDark: Boolean = context.isSystemDarkMode(),
+    ): Intent {
+        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark))
         val send = if (uri != null) imageIntent(reveal.movie, uri, episodesByGUID) else textIntent(reveal.movie, episodesByGUID)
         return chooser(send)
     }

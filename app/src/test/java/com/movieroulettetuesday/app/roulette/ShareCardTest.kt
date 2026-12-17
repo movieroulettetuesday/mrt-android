@@ -78,6 +78,100 @@ class ShareCardTest {
         assertNotEquals(inside, light)
     }
 
+
+    @Test fun lightCardHasLightBackgroundWhitePanelAndLightWheelA() {
+        val bmp = ShareCardRenderer.render(context, spec)
+        // Light Clean Pro background
+        val bg = bmp.getPixel(60, 700)
+        assertTrue("light bg R > 0xD0", (bg shr 16 and 0xFF) > 0xD0)
+        assertTrue("light bg G > 0xD0", (bg shr 8 and 0xFF) > 0xD0)
+        // White result panel interior (overlapping lower wheel rim)
+        val panel = bmp.getPixel(150, 760)
+        assertEquals(0xFFFFFFFF.toInt(), panel)
+        // Light Wheel A teal pointer (#24646B) at 12 o'clock of wheel (y = 228..252)
+        val lightPointer = 0xFF24646B.toInt()
+        var foundPointer = false
+        for (y in 228..255) if (bmp.getPixel(540, y) == lightPointer) foundPointer = true
+        assertTrue("light Wheel A pointer #24646B present", foundPointer)
+        // Brass center knob (#B8913A) near wheel center (540, 492)
+        assertEquals(0xFFB8913A.toInt(), bmp.getPixel(540, 492))
+    }
+
+    @Test fun darkCardHasDarkCleanProBackgroundDarkPanelAndDarkWheelA() {
+        val bmp = ShareCardRenderer.render(context, spec.copy(isDark = true))
+        assertEquals(1080, bmp.width)
+        assertEquals(1350, bmp.height)
+        val gold = 0xFFF2C14E.toInt()
+        // No gold border on standard dark card
+        assertNotEquals(gold, bmp.getPixel(4, 700))
+        assertNotEquals(gold, bmp.getPixel(540, 4))
+        // Dark Clean Pro background (#0E1214..#101A1C)
+        val bg = bmp.getPixel(60, 700)
+        assertTrue("dark bg R < 0x30", (bg shr 16 and 0xFF) < 0x30)
+        assertTrue("dark bg G < 0x30", (bg shr 8 and 0xFF) < 0x30)
+        // Dark result panel (#182022)
+        assertEquals(0xFF182022.toInt(), bmp.getPixel(150, 760))
+        // Dark Wheel A bright teal pointer (#5BC2CC) at 12 o'clock of wheel
+        val darkPointer = 0xFF5BC2CC.toInt()
+        var foundPointer = false
+        for (y in 228..255) if (bmp.getPixel(540, y) == darkPointer) foundPointer = true
+        assertTrue("dark Wheel A pointer #5BC2CC present", foundPointer)
+        // Dark Wheel A brass center knob (#C9A24A) at wheel center (540, 492)
+        assertEquals(0xFFC9A24A.toInt(), bmp.getPixel(540, 492))
+    }
+
+    @Test fun jackpotKeepsDarkGoldLookAndInfamousCopyRegardlessOfDarkFlag() {
+        assertEquals("💀 INFAMOUS JACKPOT 💀", ShareCardRenderer.JACKPOT_EYEBROW)
+        assertEquals("TONIGHT'S SPIN", ShareCardRenderer.STANDARD_EYEBROW)
+        val fromLight = ShareCardRenderer.render(context, spec.copy(isJackpot = true, isDark = false))
+        val fromDark = ShareCardRenderer.render(context, spec.copy(isJackpot = true, isDark = true))
+        // Jackpot panel is #1C2427 and identical regardless of isDark
+        assertEquals(0xFF1C2427.toInt(), fromLight.getPixel(150, 760))
+        assertEquals(0xFF1C2427.toInt(), fromDark.getPixel(150, 760))
+        for (y in 0 until 1350 step 45) for (x in 0 until 1080 step 45) {
+            assertEquals("jackpot pixel ($x,$y) independent of isDark", fromLight.getPixel(x, y), fromDark.getPixel(x, y))
+        }
+    }
+
+    @Test fun buildChooserFollowsDarkFlag() {
+        val reveal = RouletteViewModel.Reveal(
+            id = "r", movie = movie("g1"), spinCount = 1,
+            category = RouletteCategory(id = "c", name = "Dark", fullName = "Dark", colorHex = "#2A9D8F", movieIds = listOf("m")),
+        )
+        fun cardBg(dark: Boolean): Int {
+            val chooser = SpinShare.buildChooser(context, reveal, isDark = dark)
+            @Suppress("DEPRECATION")
+            val inner = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+            @Suppress("DEPRECATION")
+            val uri = inner.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+            return context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it) }.getPixel(60, 700)
+        }
+        val lightBg = cardBg(false)
+        val darkBg = cardBg(true)
+        assertTrue("light chooser bg", (lightBg shr 16 and 0xFF) > 0xD0)
+        assertTrue("dark chooser bg", (darkBg shr 16 and 0xFF) < 0x30)
+    }
+
+    @Test fun exportPreviewCardsWhenRequested() {
+        val outDir = System.getenv("MRT_SHARECARD_OUT") ?: return
+        val dir = java.io.File(outDir).apply { mkdirs() }
+        val sample = ShareCardSpec(
+            title = "The Outsiders",
+            year = 1983,
+            categoryName = "Prestige",
+            categoryHex = "#6D597A",
+            episodeText = "Discussed on The Outsiders (S4E34)",
+        )
+        fun save(name: String, s: ShareCardSpec) {
+            val bmp = ShareCardRenderer.render(context, s)
+            java.io.File(dir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bmp.recycle()
+        }
+        save("share-card-light.png", sample)
+        save("share-card-dark.png", sample.copy(isDark = true))
+        save("share-card-jackpot.png", sample.copy(isJackpot = true))
+    }
+
     @Test fun longTitleAndEpisodeLineStillRender() {
         val long = spec.copy(
             title = "Everything Everywhere All at Once and Also the Longest Movie Title Ever Put on a Wheel of Fate",
