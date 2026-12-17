@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.movieroulettetuesday.app.catalog.CatalogJson
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.RouletteCategory
 import com.movieroulettetuesday.app.catalog.displayHex
@@ -30,9 +31,13 @@ class ShareCardTest {
 
     @org.junit.Before fun freshProvider() = resetFileProviderCache()
 
+    private fun bundledCategories(): List<RouletteCategory> =
+        CatalogJson.decode(java.io.File("src/main/assets/movies.json").readBytes()).categories
+
     private val spec = ShareCardSpec(
         title = "The Outsiders", year = 1983, categoryName = "Listener Picks", categoryHex = "#5E7DC0",
         episodeText = "Discussed on The Outsiders (S4E34)",
+        categories = bundledCategories(),
     )
 
     private fun movie(vararg episodeIds: String, episodeTitle: String? = null) =
@@ -93,8 +98,10 @@ class ShareCardTest {
         var foundPointer = false
         for (y in 228..255) if (bmp.getPixel(540, y) == lightPointer) foundPointer = true
         assertTrue("light Wheel A pointer #24646B present", foundPointer)
-        // Brass center knob (#B8913A) near wheel center (540, 492)
-        assertEquals(0xFFB8913A.toInt(), bmp.getPixel(540, 492))
+        // Brass center knob (#B8913A) at the wheel's center (it moves when the wheel shrinks).
+        val hub = ShareCardRenderer.lastLayout!!
+        assertTrue(hub.wheelDrawn)
+        assertEquals(0xFFB8913A.toInt(), bmp.getPixel(540, hub.wheelCenterY.toInt()))
     }
 
     @Test fun darkCardHasDarkCleanProBackgroundDarkPanelAndDarkWheelA() {
@@ -116,8 +123,10 @@ class ShareCardTest {
         var foundPointer = false
         for (y in 228..255) if (bmp.getPixel(540, y) == darkPointer) foundPointer = true
         assertTrue("dark Wheel A pointer #5BC2CC present", foundPointer)
-        // Dark Wheel A brass center knob (#C9A24A) at wheel center (540, 492)
-        assertEquals(0xFFC9A24A.toInt(), bmp.getPixel(540, 492))
+        // Dark Wheel A brass center knob (#C9A24A) at the wheel's center.
+        val hub = ShareCardRenderer.lastLayout!!
+        assertTrue(hub.wheelDrawn)
+        assertEquals(0xFFC9A24A.toInt(), bmp.getPixel(540, hub.wheelCenterY.toInt()))
     }
 
     @Test fun jackpotKeepsDarkGoldLookAndInfamousCopyRegardlessOfDarkFlag() {
@@ -155,12 +164,16 @@ class ShareCardTest {
     @Test fun exportPreviewCardsWhenRequested() {
         val outDir = System.getenv("MRT_SHARECARD_OUT") ?: return
         val dir = java.io.File(outDir).apply { mkdirs() }
+        val cats = bundledCategories()
+        val prestige = cats.first { it.id == "cat-prestige" }
         val sample = ShareCardSpec(
             title = "The Outsiders",
             year = 1983,
-            categoryName = "Prestige",
-            categoryHex = "#6D597A",
+            // The iOS reference renders use a Prestige category without a fullName, so "PRESTIGE".
+            categoryName = prestige.name,
+            categoryHex = prestige.displayHex,
             episodeText = "Discussed on The Outsiders (S4E34)",
+            categories = cats,
         )
         fun save(name: String, s: ShareCardSpec) {
             val bmp = ShareCardRenderer.render(context, s)
@@ -170,6 +183,119 @@ class ShareCardTest {
         save("share-card-light.png", sample)
         save("share-card-dark.png", sample.copy(isDark = true))
         save("share-card-jackpot.png", sample.copy(isJackpot = true))
+        save(
+            "share-card-long-title-dark.png",
+            sample.copy(title = "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb", year = 1964, isDark = true),
+        )
+        save("share-card-no-wheel-light.png", sample.copy(categories = emptyList()))
+    }
+
+
+    // ---- final spec (mrt-shared specs/share-card-wheel-a.md) ----
+
+    private val longTitle = "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"
+
+    @Test fun longTitleShrinksTheWheelAndDoesNotClip() {
+        for (dark in listOf(false, true)) {
+            ShareCardRenderer.render(context, spec.copy(isDark = dark))
+            val normal = ShareCardRenderer.lastLayout!!
+            val bmp = ShareCardRenderer.render(context, spec.copy(isDark = dark, title = longTitle, year = 1964))
+            val long = ShareCardRenderer.lastLayout!!
+            assertEquals(1080, bmp.width)
+            assertEquals(1350, bmp.height)
+            assertTrue("wheel drawn for long title (dark=$dark)", long.wheelDrawn)
+            assertTrue(
+                "wheel shrinks for the long title (dark=$dark): ${long.wheelSize} < ${normal.wheelSize}",
+                long.wheelSize < normal.wheelSize - 30f,
+            )
+            assertTrue("long title uses more than one line", long.titleLines in 2..3)
+            assertFalse("long title is not ellipsized (dark=$dark)", long.titleEllipsized)
+            assertTrue("title stays at or above half of 34", long.titleSize >= 17f)
+            assertTrue("panel ends above the episode pill", long.panelBottom <= long.pillTop)
+            // The panel still overlaps the wheel's lower rim.
+            assertEquals(42f, long.wheelTop + long.wheelSize - long.panelTop, 1.5f)
+            // Title ink is inside the panel, not cut off at its edges.
+            val inkRows = (long.panelTop.toInt() until long.panelBottom.toInt()).count { y ->
+                (100 until 980).any { x ->
+                    val px = bmp.getPixel(x, y)
+                    (px shr 16 and 0xFF) > 0xC0 && (px shr 8 and 0xFF) > 0xC0 && (px and 0xFF) > 0xC0
+                }
+            }
+            assertTrue("title glyphs visible inside the panel", inkRows > 40)
+        }
+    }
+
+    @Test fun emptyCategoriesOmitsTheWheel() {
+        val withWheel = ShareCardRenderer.render(context, spec)
+        assertTrue(ShareCardRenderer.lastLayout!!.wheelDrawn)
+        val pointer = 0xFF24646B.toInt()
+        fun hasPointer(bmp: Bitmap): Boolean {
+            for (y in 220..760) for (x in 520..560) if (bmp.getPixel(x, y) == pointer) return true
+            return false
+        }
+        assertTrue("pointer drawn with categories", hasPointer(withWheel))
+        val noWheel = ShareCardRenderer.render(context, spec.copy(categories = emptyList()))
+        val info = ShareCardRenderer.lastLayout!!
+        assertFalse(info.wheelDrawn)
+        // Walnut rim pixels (dark brown) appear only when the wheel is drawn.
+        fun walnutPixels(bmp: Bitmap): Int {
+            var n = 0
+            for (y in 220..700 step 2) for (x in 250..830 step 2) {
+                val px = bmp.getPixel(x, y)
+                val r = px shr 16 and 0xFF; val g = px shr 8 and 0xFF; val b = px and 0xFF
+                if (r in 0x38..0x80 && g in 0x22..0x55 && b in 0x12..0x38 && r > g && g > b) n++
+            }
+            return n
+        }
+        assertTrue("walnut rim present with categories", walnutPixels(withWheel) > 200)
+        assertEquals("no walnut rim without categories", 0, walnutPixels(noWheel))
+        assertEquals(1080, noWheel.width)
+        assertEquals(1350, noWheel.height)
+        // Panel starts 12 pt (36 px) below the header (bottom at 68 pt = 204 px).
+        assertEquals(240f, info.panelTop, 1.5f)
+        // The middle of the card above the panel is plain background.
+        // Between the header (ends at 204 px) and the panel there is plain background, no wheel.
+        val bg = noWheel.getPixel(30, 222)
+        assertEquals(bg, noWheel.getPixel(540, 222))
+        assertNotEquals("with categories the wheel is there", withWheel.getPixel(30, 300), withWheel.getPixel(540, 300))
+    }
+
+    @Test fun ballSitsInTheHorrorPocketUnderThePointer() {
+        val cats = bundledCategories()
+        assertEquals("cat-horror", cats.first().id)
+        for ((s, dark) in listOf(spec to false, spec.copy(isDark = true) to true, spec.copy(isJackpot = true) to true)) {
+            val bmp = ShareCardRenderer.render(context, s)
+            val info = ShareCardRenderer.lastLayout!!
+            // Ball is on the vertical centre line, above the wheel centre, in the pocket under the pointer.
+            assertEquals(540f, info.ballX, 0.5f)
+            assertTrue(info.ballY < info.wheelCenterY)
+            val ball = bmp.getPixel(info.ballX.toInt(), info.ballY.toInt())
+            val r = ball shr 16 and 0xFF; val g = ball shr 8 and 0xFF; val b = ball and 0xFF
+            assertTrue("ball is the light ball colour at (${info.ballX}, ${info.ballY}): #${Integer.toHexString(ball)}", r > 0xE0 && g > 0xE0 && b > 0xD8)
+            // Pointer just under the wheel top, same teal as the theme.
+            val pointer = if (dark) 0xFF5BC2CC.toInt() else 0xFF24646B.toInt()
+            var found = false
+            for (y in info.wheelTop.toInt()..(info.wheelTop + info.wheelSize * 0.08f).toInt()) if (bmp.getPixel(540, y) == pointer) found = true
+            assertTrue("pointer at 12 o'clock above the ball", found)
+            assertTrue(info.wheelTop < info.ballY)
+            // The pocket around the ball (just below it) is Horror's display colour, not another slice.
+            val horror = com.movieroulettetuesday.app.catalog.CategoryPalette.hex("cat-horror")
+            val want = android.graphics.Color.parseColor(horror)
+            val below = bmp.getPixel(540, (info.ballY + info.ballRadius * 2.2f).toInt())
+            fun close(a: Int, b: Int) = kotlin.math.abs(a - b) <= 6
+            assertTrue(
+                "pocket under the ball is Horror ($horror), got #${Integer.toHexString(below)}",
+                close(below shr 16 and 0xFF, want shr 16 and 0xFF) && close(below shr 8 and 0xFF, want shr 8 and 0xFF) && close(below and 0xFF, want and 0xFF),
+            )
+        }
+        // Horror elsewhere in the list still rests under the pointer: rotate so its pocket is at the top.
+        val rotated = cats.drop(3) + cats.take(3)
+        ShareCardRenderer.render(context, spec.copy(categories = rotated))
+        val info = ShareCardRenderer.lastLayout!!
+        val below = ShareCardRenderer.render(context, spec.copy(categories = rotated)).getPixel(540, (info.ballY + info.ballRadius * 2.2f).toInt())
+        val want = android.graphics.Color.parseColor(com.movieroulettetuesday.app.catalog.CategoryPalette.hex("cat-horror"))
+        fun close(a: Int, b: Int) = kotlin.math.abs(a - b) <= 6
+        assertTrue(close(below shr 16 and 0xFF, want shr 16 and 0xFF) && close(below shr 8 and 0xFF, want shr 8 and 0xFF) && close(below and 0xFF, want and 0xFF))
     }
 
     @Test fun longTitleAndEpisodeLineStillRender() {

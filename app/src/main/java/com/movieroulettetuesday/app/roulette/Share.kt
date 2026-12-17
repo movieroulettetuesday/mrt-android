@@ -104,8 +104,9 @@ object SpinShare {
         reveal: RouletteViewModel.Reveal,
         episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
         isDark: Boolean = context.isSystemDarkMode(),
+        categories: List<com.movieroulettetuesday.app.catalog.RouletteCategory> = emptyList(),
     ): Intent {
-        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark))
+        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark, categories = categories))
         val send = if (uri != null) imageIntent(reveal.movie, uri, episodesByGUID) else textIntent(reveal.movie, episodesByGUID)
         return chooser(send)
     }

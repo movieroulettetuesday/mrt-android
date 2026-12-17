@@ -1,14 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quick Settings tile glyph: the system tints it, so it is plain white. -->
+<!-- Quick Settings "Spin" tile glyph: monochrome roulette wheel (rim, spokes, hub, top pointer); the system tints it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- Top pointer -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2A10,10 0 1,0 22,12A10,10 0 0,0 12,2zM12,4A8,8 0 1,1 4,12A8,8 0 0,1 12,4z" />
+        android:pathData="M12,5.2L9.8,1.5h4.4z" />
+    <!-- Outer wheel rim -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,7v5.2l3.6,2.1 -0.9,1.6L11,13V7z" />
+        android:pathData="M12,4A9,9 0 1,0 21,13A9,9 0 0,0 12,4zM12,6A7,7 0 1,1 5,13A7,7 0 0,1 12,6z" />
+    <!-- 8 wheel spokes -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.3"
+        android:pathData="M12,6v14M5,13h14M7.05,8.05l9.9,9.9M16.95,8.05l-9.9,9.9" />
+    <!-- Center hub -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10.5A2.5,2.5 0 1,0 14.5,13A2.5,2.5 0 0,0 12,10.5z" />
 </vector>
