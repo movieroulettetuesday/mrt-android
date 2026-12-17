@@ -66,9 +66,10 @@ object HouseRules {
 
     /** One line per widget size the code renders (SpinOfTheDayWidget.sizeMode). Test-enforced. */
     val widgetSizes: Map<DpSize, String> = mapOf(
-        SpinOfTheDayWidget.SMALL to "Small: today’s pick, plus a line when there’s a new episode.",
-        SpinOfTheDayWidget.MEDIUM to "Medium: today’s pick beside the latest episode (or your last spin).",
-        SpinOfTheDayWidget.LARGE to "Large: today’s pick and its genre, the latest episode, and your last spin.",
+        SpinOfTheDayWidget.COMPACT to "Compact / Lock Screen: the wheel beside today’s pick and the new-episode line.",
+        SpinOfTheDayWidget.SMALL to "Small: the wheel with “SPIN OF THE DAY” below.",
+        SpinOfTheDayWidget.MEDIUM to "Medium: the labeled wheel beside today’s pick and the latest episode (or your last spin).",
+        SpinOfTheDayWidget.LARGE to "Large: the labeled wheel above today’s pick, the latest episode, and your last spin.",
     )
 
     /**
