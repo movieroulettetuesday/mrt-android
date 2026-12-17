@@ -32,14 +32,16 @@ class EnrichmentTest {
     fun parsesBundledEnrichmentAndVerifiesConfidenceCounts() {
         val enrichment = bundledEnrichment()
         assertEquals(1, enrichment.schemaVersion)
-        assertEquals(187, enrichment.count)
-        assertEquals(187, enrichment.entries.size)
-        assertEquals(167, enrichment.highCount)
+        assertEquals(188, enrichment.count)
+        assertEquals(188, enrichment.entries.size)
+        assertEquals(168, enrichment.highCount)
         assertEquals(13, enrichment.mediumCount)
         assertEquals(7, enrichment.lowCount)
-        assertEquals(180, enrichment.entries.count { it.value.isVisible })
-        // Spec §1: the-gate-1987 has no enrichment entry.
-        assertNull(enrichment.visibleFor("the-gate-1987"))
+        assertEquals(181, enrichment.entries.count { it.value.isVisible })
+        // iOS be0af3a added a high-confidence entry for The Gate.
+        assertEquals(EnrichmentConfidence.HIGH, enrichment.visibleFor("the-gate-1987")?.confidence)
+        // Missing entries stay hidden.
+        assertNull(enrichment.visibleFor("nonexistent-movie-1999"))
     }
 
     @Test
@@ -190,8 +192,8 @@ class EnrichmentTest {
     fun repositoryLoadsBundledEnrichmentOnce() = runBlocking {
         var reads = 0
         val repo = EnrichmentRepository(bundled = { reads++; bundledBytes() }, io = Dispatchers.Unconfined)
-        assertEquals(187, repo.load().entries.size)
-        assertEquals(187, repo.load().entries.size)
+        assertEquals(188, repo.load().entries.size)
+        assertEquals(188, repo.load().entries.size)
         assertEquals(1, reads)
     }
 
