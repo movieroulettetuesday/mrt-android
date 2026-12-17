@@ -30,9 +30,9 @@ fun interface BallDropHaptic {
 }
 
 /**
- * Android stand-in for iOS's `UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity:)`.
- * `View.performHapticFeedback` has no intensity, needs no VIBRATE permission, follows the system touch
- * feedback setting and exists on API 26, so the strength is stepped: heavy click, click, then tick.
+ * Fallback for [SmoothStrikeHaptic] on devices without amplitude control (or no vibrator): iOS's rigid
+ * impact at an intensity, stepped. `View.performHapticFeedback` has no intensity, follows the system touch
+ * feedback setting and exists on API 26, so the strength is heavy click, click, then tick.
  */
 class ViewStrikeHaptic(private val view: View) : BallDropHaptic {
     override fun strike(intensity: Double) {
