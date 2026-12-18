@@ -22,7 +22,7 @@ Native Android port of the Movie Roulette Tuesday iOS app
 - Spin and Stop are easier to tap on a smaller wheel, and the result sheet scrolls only when the content doesn't fit.
 - For You and Because you liked X on the Movies tab, with Why This? and Not for me (Undo). Rewatch Favorites on the full For You page. If you like this on Movie and Episode pages.
 - First-launch onboarding, or a Personalize for me card for people who already use the app. Settings › Personalization and Letterboxd import. Picks stay on the phone.
-- The bundled catalog has 186 movies, with posters, related films, and official Where to Watch pages.
+- The bundled catalog has 188 movies, with posters, related films, and official Where to Watch pages.
 
 ## Build
 

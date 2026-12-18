@@ -89,14 +89,14 @@ class NLSearchUiTest {
         compose.onNodeWithTag("nl-chip-Genre").assertIsDisplayed().assertTextContains("Horror")
         compose.onNodeWithTag("nl-chip-Free").assertIsDisplayed()
         assertEquals(listOf("free horror"), model.questions)
-        footer("28 of $total movies")
+        footer("27 of $total movies")
 
         // Removing a chip re-runs apply without asking the model again.
         compose.onNodeWithTag("movies-list").performScrollToNode(hasTestTag("nl-chips"))
         compose.onNodeWithTag("nl-chip-Free").performClick()
         compose.waitForIdle()
         assertTrue(hasNo("nl-chip-Free"))
-        footer("44 of $total movies")
+        footer("45 of $total movies")
         assertEquals(1, model.questions.size)
 
         // A toolbar category ANDs with the chips; the chips stay.

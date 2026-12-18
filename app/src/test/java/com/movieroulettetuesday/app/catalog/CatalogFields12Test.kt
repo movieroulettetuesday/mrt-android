@@ -14,7 +14,7 @@ import org.junit.Test
  * 1.2 catalog fields (`posterPath`, `related`, top-level `offerLinks`).
  * `movies-pre-1.2.json` is the previous bundled file (iOS 541a48ff, sha256 7fc55a43…) with no 1.2 fields.
  * `movies-1.2-fixture.json` is the earlier iOS branch file (c1f4329, sha256 7da943bd…, 56 films with related).
- * The bundled assets file is the catalog from iOS main b8fdea00 (sha256 0b8e1c71…, 185 posters, 58 films with related).
+ * The bundled assets file is the catalog from iOS main 40d9594 (sha256 d94f4e46…, 188 movies, 187 posters, 146 films with catalog related).
  */
 class CatalogFields12Test {
     private val bundled = File("src/main/assets/movies.json").readText()
@@ -29,9 +29,9 @@ class CatalogFields12Test {
     }
 
     @Test fun newFieldsParse() {
-        fun check(src: String, relatedCount: Int, posters: Int, missing: List<String>) {
+        fun check(src: String, movieCount: Int, relatedCount: Int, posters: Int, missing: List<String>) {
             val c = CatalogJson.decode(src)
-            assertEquals(186, c.movies.size)
+            assertEquals(movieCount, c.movies.size)
             val first = c.movies.first { it.posterPath != null }
             assertTrue(first.posterPath!!.startsWith("/"))
             assertEquals("https://image.tmdb.org/t/p/w342${first.posterPath}", first.posterImageURL)
@@ -45,8 +45,9 @@ class CatalogFields12Test {
             assertEquals("https://www.primevideo.com/", c.offerLinks["amazon prime video"])
             assertTrue(c.offerLinks.values.all { it.startsWith("https://") })
         }
-        check(fixture, 56, 183, listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"))
-        check(bundled, 58, 185, listOf("Palmer Rockey's SCARLET WARNING 666"))
+        check(fixture, 186, 56, 183, listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"))
+        // Bundled fallback: iOS main 40d9594 (sha256 d94f4e46…), 188 movies including The Gate and Home Alone.
+        check(bundled, 188, 146, 187, listOf("Palmer Rockey's SCARLET WARNING 666"))
     }
 
     @Test fun newFieldsAreAdditiveOnly() {

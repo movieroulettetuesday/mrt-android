@@ -17,7 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Deterministic apply against the bundled 184-movie catalog (exact results, no model). */
+/** Deterministic apply against the bundled 188-movie catalog (exact results, no model). */
 class NLSearchApplyTest {
     private val catalog = NLFixtures.catalog
     private val movies = catalog.movies
@@ -34,7 +34,7 @@ class NLSearchApplyTest {
         val f = NLSearchFilter(genre = "Horror", yearMin = 1980, yearMax = 1989, freeOnly = true, watched = NLSearchFilter.Watched.Unwatched)
         val expected = listOf(
             "christmas-evil-1980", "deadly-friend-1986", "deadly-games-1989", "fright-night-1985", "harlequin-1980", "leviathan-1989",
-            "piranha-ii-the-spawning-1982", "possession-1981", "the-hitcher-1986",
+            "piranha-ii-the-spawning-1982", "possession-1981", "the-gate-1987",
         )
         assertEquals(expected, ids(f).sorted())
         assertEquals(null, NLSearchApply.movies(f, movies, none, noServices, catalog).ranks)
@@ -61,7 +61,7 @@ class NLSearchApplyTest {
 
     @Test
     fun freeOnlyAndProviderUseStreamAndFreeListsOnly() {
-        assertEquals(96, ids(NLSearchFilter(freeOnly = true)).size)
+        assertEquals(90, ids(NLSearchFilter(freeOnly = true)).size)
         val shudder = ids(NLSearchFilter(provider = "Shudder"))
         assertEquals(8, shudder.size)
         // Channel variants count: The Texas Chain Saw Massacre is only on "Shudder Amazon Channel".
@@ -69,7 +69,7 @@ class NLSearchApplyTest {
         // Rent/buy names never match.
         assertEquals(emptyList<String>(), ids(NLSearchFilter(provider = "Vudu")))
         // freeOnly + provider: the name must be in the free list.
-        assertEquals(43, ids(NLSearchFilter(provider = "Tubi", freeOnly = true)).size)
+        assertEquals(46, ids(NLSearchFilter(provider = "Tubi", freeOnly = true)).size)
         assertEquals(emptyList<String>(), ids(NLSearchFilter(provider = "Netflix", freeOnly = true)).filter { id ->
             catalog.movie(id)!!.streaming!!.free.none { CatalogSearch.fold(it.name).contains("netflix") }
         })
@@ -151,8 +151,8 @@ class NLSearchApplyTest {
         val f = NLSearchFilter(genre = "Horror", freeOnly = true)
         val before = ids(f)
         val after = ids(f.removing(NLChip.Field.Free))
-        assertEquals(28, before.size)
-        assertEquals(44, after.size)
+        assertEquals(27, before.size)
+        assertEquals(45, after.size)
         assertTrue(after.containsAll(before))
     }
 
@@ -177,7 +177,7 @@ class NLSearchApplyTest {
         val chips = NLSearchFilter(genre = "Horror", freeOnly = true)
         val newest = MovieQuery("free horror", sort = MovieSort.YearNewest, nl = chips).apply(movies, none, stats, noServices, catalog)
         assertEquals(newest.sortedWith(compareByDescending<com.movieroulettetuesday.app.catalog.Movie> { it.year }.thenBy { it.title }), newest)
-        assertEquals(28, newest.size)
+        assertEquals(27, newest.size)
     }
 
     @Test

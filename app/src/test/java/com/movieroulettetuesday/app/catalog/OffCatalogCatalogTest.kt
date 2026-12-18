@@ -23,12 +23,26 @@ class OffCatalogCatalogTest {
         assertEquals("catalog refs are unaffected", emptyList<String>(), c.movie("anchor-2001")!!.related)
     }
 
-    @Test fun missingOffCatalogIsEmptyAndNothingElseChanges() {
+    @Test fun bundledCatalogParsesTheRealOffCatalogData() {
+        // Bundled fallback = iOS main 40d9594 (sha256 d94f4e46…): 188 movies, 450 offCatalog entries, 555 tmdbId refs.
         val live = File("src/main/assets/movies.json").readText()
         val c = CatalogJson.decode(live)
-        assertEquals(emptyMap<String, OffCatalogMovie>(), c.offCatalog)
-        assertTrue(c.movies.all { it.relatedTmdbIds.isEmpty() })
+        assertEquals(188, c.movies.size)
+        assertEquals(450, c.offCatalog.size)
+        assertEquals(555, c.movies.sumOf { it.relatedTmdbIds.size })
+        assertTrue("every offCatalog key matches its tmdbId", c.offCatalog.all { (k, v) -> k == "tmdb:${v.tmdbId}" })
+        assertTrue("every entry has a title, year and genre", c.offCatalog.values.all { it.title.isNotBlank() && it.year > 0 && it.genre.isNotBlank() })
+        assertTrue("every offCatalog entry has a poster", c.offCatalog.values.all { it.posterUrl != null })
+        val unresolved = c.movies.flatMap { m -> m.relatedTmdbIds.filter { "tmdb:$it" !in c.offCatalog }.map { m.id to it } }
+        assertEquals("every tmdbId ref resolves to an offCatalog entry", emptyList<Pair<String, Int>>(), unresolved)
+    }
+
+    @Test fun missingOffCatalogIsEmptyAndNothingElseChanges() {
         assertEquals(emptyMap<String, OffCatalogMovie>(), CatalogJson.decode("""{"categories":[],"movies":[]}""").offCatalog)
+        val stripped = CatalogJson.decode("""{"categories":[],"movies":[{"id":"a","title":"A","year":2001,"genre":"Horror","related":[{"movieId":"b"}]},{"id":"b","title":"B","year":2002,"genre":"Horror"}]}""")
+        assertEquals(emptyMap<String, OffCatalogMovie>(), stripped.offCatalog)
+        assertTrue(stripped.movies.all { it.relatedTmdbIds.isEmpty() })
+        assertEquals(listOf("b"), stripped.movie("a")!!.related)
     }
 
     @Test fun unknownFieldsAreIgnored() {

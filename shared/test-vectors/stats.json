@@ -1,7 +1,7 @@
 {
   "_generated" : {
     "by" : "tools/vector-gen (runs iOS RouletteCore unchanged)",
-    "iosCommit" : "ba79d09",
+    "iosCommit" : "40d9594",
     "note" : "Do not edit by hand. Non-finite numbers are encoded as the strings \"NaN\", \"Infinity\", \"-Infinity\". Compare floats with abs tolerance 1e-9 unless a case says otherwise. Dates are ISO-8601 UTC."
   },
   "catalogForGenres" : {
@@ -1576,13 +1576,13 @@
         "catalog" : "bundled",
         "categoryId" : "cat-horror",
         "dayKey" : "2026-10-20",
-        "movieId" : "diabolique-1955"
+        "movieId" : "the-gate-1987"
       },
       {
         "catalog" : "bundled",
         "categoryId" : "cat-cult",
         "dayKey" : "2026-10-21",
-        "movieId" : "run-lola-run-1998"
+        "movieId" : "harlequin-1980"
       },
       {
         "catalog" : "bundled",
@@ -1600,7 +1600,7 @@
         "catalog" : "bundled",
         "categoryId" : "cat-dark-comedy",
         "dayKey" : "2027-01-01",
-        "movieId" : "cocaine-bear-2023"
+        "movieId" : "fright-night-1985"
       }
     ],
     "description" : "SpinOfTheDay.pick for the dayKey (local calendar day; vectors use UTC noon).",
