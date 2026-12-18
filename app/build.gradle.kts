@@ -66,9 +66,10 @@ android {
         // 1 is the held 1.0.0 AAB (7d85952). 2 is the signed 1.0.2 AAB (dbba62d). 3 is 1.1. 4 is 1.1.1.
         // 5 was the first unpublished 1.2 APK. 6 was 1.2 after the If you like this subtitle change.
         // 7 is 1.2 after onboarding picks in Rewatch Favorites.
+        // 8 is 1.3.
         // versionName: semantic version shown to users (MAJOR.MINOR.PATCH). See docs/NOTES.md.
-        versionCode = 7
-        versionName = "1.2"
+        versionCode = 8
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // App Functions (Android 16 / androidx.appfunctions) stay behind this flag. The default

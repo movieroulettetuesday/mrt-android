@@ -2,6 +2,21 @@
 
 All notable changes to Movie Roulette Tuesday for Android.
 
+## 1.3 (versionCode 8)
+
+Planned for January 4, 2027 as a signed APK on GitHub Releases. Version bump only for now: no signed APK, tag, or release page in this PR.
+
+- New walnut-and-brass roulette wheel with a ball that drops and hops into place, a ball-drop sound, and hop-tap haptics. It switches on by itself on January 2, 2027; until then the classic wheel (and the December holiday skin) stays.
+- The Spin of the Day home-screen widget uses the new wheel art in every size, and a Quick Settings "Spin" tile starts a spin.
+- Spin for me picks a movie that leans toward your taste. The gear on the Roulette tab opens Spin options: turn Spin for me on, include rewatches, or stay on your services.
+- Where to Watch alerts (off by default): get a notification when a movie on your watchlist starts streaming on one of your services, at most once a week.
+- Share on the Roulette result sends a picture card of your spin, in light or dark to match your theme.
+- Movie pages show a Synopsis with tappable tag chips. Tap a chip to filter the Movies list by that tag.
+- If You Like This on Movie and Episode pages can include films the hosts haven't covered yet (450 of them), marked "Not on the show yet", each with a Suggest it button.
+- Episode pages show "What We Had for Dinner" between About and Movie Discussed when we know what the hosts ate. Episodes without dinner details show nothing extra.
+- The bundled catalog has 188 movies, adding The Gate and Home Alone.
+- Fixed: after you dismiss a For You poster with Not for Me, the row no longer leaves a thin sliver of the previous poster at the left edge.
+
 ## 1.2 (versionCode 7)
 
 Released December 5, 2026 as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.2-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)). APK SHA-256: `175c4610263d65dffdba4e583a5ab18f0b96dc99d7072f845c12141ae3daebc2` (built from `f7c96284`).

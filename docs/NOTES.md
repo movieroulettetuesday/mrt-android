@@ -80,7 +80,7 @@ No one-off reminders (Matthew, Oct 26). The five open asks live on the shared go
 
 ## 1.1 features (on `main`)
 
-Matthew approved the App Actions plan on 2026-11-11, 5:25 PM ET (`/workspace/mrt-android/plans/1.1-app-actions-parity-plan.md`). The 1.2 work is on `main` (taste model through Letterboxd, PRs #22–#28, final catalog #29). `versionName` 1.2 / `versionCode` 7 is not published (1 is the held 1.0.0 AAB; 2 is 1.0.2; 3 is 1.1; 4 is 1.1.1; 5 was the first unpublished 1.2 APK; 6 was 1.2 after the If you like this subtitle change).
+Matthew approved the App Actions plan on 2026-11-11, 5:25 PM ET (`/workspace/mrt-android/plans/1.1-app-actions-parity-plan.md`). The 1.2 work is on `main` (taste model through Letterboxd, PRs #22–#28, final catalog #29). `versionName` 1.2 / `versionCode` 7 was released December 5, 2026 as `v1.2-android`. The 1.3 work (PRs #40–#54) is on `main`; `versionName` 1.3 / `versionCode` 8 is the 1.3 bump, planned for January 4, 2027 as a signed GitHub release APK and not published (1 is the held 1.0.0 AAB; 2 is 1.0.2; 3 is 1.1; 4 is 1.1.1; 5 was the first unpublished 1.2 APK; 6 was 1.2 after the If you like this subtitle change; 7 is 1.2).
 
 - **Search** (PR #8): Movies and Episodes by title, year, episode number (S4E39, 4x39, "season 4 episode 39"), genre, or streaming service.
 - **Natural-language search** (PR #10, validation aligned in PR #12): on supported devices with Gemini Nano (on-device), a question in Movies or Episodes becomes removable filter chips, and a question about the other list switches lists. Regular search still works when Nano isn't available.
