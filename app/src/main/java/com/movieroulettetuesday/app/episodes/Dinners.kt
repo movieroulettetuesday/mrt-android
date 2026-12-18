@@ -17,8 +17,6 @@ object DinnersAsset {
     const val BUNDLED_ASSET = "dinners.json"
 }
 
-enum class DinnerStatus { FOUND, NOT_FOUND }
-
 /** One course row of the dinner card. Empty rows are omitted (Matthew: "yes, omit empty rows"). */
 data class DinnerRow(val course: DinnerCourse, val items: List<String>) {
     /** Items joined with the mockup's middle dot: "Salad · Garlic bread". */
@@ -32,7 +30,8 @@ data class DinnerRecord(
     val episodeId: String,
     val season: Int,
     val episode: Int,
-    val status: DinnerStatus,
+    /** Raw `status` from the file: "found" or "not_found" (spec §1). */
+    val status: String,
     val mains: List<String>,
     val sides: List<String>,
     val dessert: List<String>,
@@ -45,23 +44,29 @@ data class DinnerRecord(
             DinnerRow(DinnerCourse.DESSERT, dessert),
         ).filter { it.items.isNotEmpty() }
 
+    /** Spec §2 key: `S%02dE%02d` (zero-padded), equal to `episode_id` for every bundled record. */
+    val key: String get() = DinnersCatalog.episodeKey(season, episode)
+
     /**
-     * The card shows only for `status == "found"` records with at least one dish. Hidden for
-     * `not_found` and for `found` records whose mains, sides and dessert are all empty.
+     * Spec §3: shown only when `status != "not_found"` (exact, case-sensitive) AND at least one of
+     * mains, sides, dessert has an item after trimming and dropping blanks. Hidden otherwise.
      */
-    val isVisible: Boolean get() = status == DinnerStatus.FOUND && rows.isNotEmpty()
+    val isVisible: Boolean get() = status != NOT_FOUND_STATUS && rows.isNotEmpty()
 }
 
 class DinnersCatalog(val records: List<DinnerRecord>) {
-    private val bySeasonEpisode: Map<Pair<Int, Int>, DinnerRecord> = records.associateBy { it.season to it.episode }
+    // iOS DinnerCatalog keeps the first record for a repeated key.
+    private val byKey: Map<String, DinnerRecord> = LinkedHashMap<String, DinnerRecord>().also { m ->
+        records.forEach { m.putIfAbsent(it.key, it) }
+    }
 
     val size: Int get() = records.size
     val withDishesCount: Int get() = records.count { it.isVisible }
-    val notFoundCount: Int get() = records.count { it.status == DinnerStatus.NOT_FOUND }
-    val foundEmptyCount: Int get() = records.count { it.status == DinnerStatus.FOUND && it.rows.isEmpty() }
+    val notFoundCount: Int get() = records.count { it.status == NOT_FOUND_STATUS }
+    val foundEmptyCount: Int get() = records.count { it.status != NOT_FOUND_STATUS && it.rows.isEmpty() }
 
     fun record(season: Int?, episode: Int?): DinnerRecord? =
-        if (season == null || episode == null) null else bySeasonEpisode[season to episode]
+        if (season == null || episode == null) null else byKey[episodeKey(season, episode)]
 
     /** The visible dinner for an episode, matched by season + episode; null hides the card (no gap). */
     fun visibleFor(season: Int?, episode: Int?): DinnerRecord? = record(season, episode)?.takeIf { it.isVisible }
@@ -70,6 +75,9 @@ class DinnersCatalog(val records: List<DinnerRecord>) {
 
     companion object {
         val EMPTY = DinnersCatalog(emptyList())
+
+        /** Spec §2: `S%02dE%02d`, e.g. season 4, episode 34 -> "S04E34" (iOS `DinnerCatalog.episodeKey`). */
+        fun episodeKey(season: Int, episode: Int): String = "S%02dE%02d".format(java.util.Locale.ROOT, season, episode)
     }
 }
 
@@ -83,6 +91,9 @@ private data class RawDinnerRecord(
     val sides: List<String>? = null,
     val dessert: List<String>? = null,
 )
+
+/** Spec §3: the only status value that hides a record. */
+const val NOT_FOUND_STATUS = "not_found"
 
 object DinnersJson {
     private val json = Json { ignoreUnknownKeys = true }
@@ -99,8 +110,8 @@ object DinnersJson {
                     episodeId = r.episode_id,
                     season = r.season,
                     episode = r.episode,
-                    // Anything other than "found" is treated as not found, so the card stays hidden.
-                    status = if (r.status.trim().lowercase() == "found") DinnerStatus.FOUND else DinnerStatus.NOT_FOUND,
+                    // Kept verbatim: spec §3 hides only the exact, case-sensitive "not_found".
+                    status = r.status,
                     mains = clean(r.mains),
                     sides = clean(r.sides),
                     dessert = clean(r.dessert),

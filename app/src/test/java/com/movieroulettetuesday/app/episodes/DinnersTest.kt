@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 1.3 dinners: bundled `dinners.json` from iOS main `7bf9b52cbc1f` (sha256 bc8c561ff480…). */
+/** 1.3 dinners: bundled `dinners.json` from iOS main `7bf9b52cbc1f` (sha256 bc8c561ff480…), parity with /workspace/mrt-shared/specs/dinners-episode-ui.md (sha256 f1a3194cc526…). */
 class DinnersTest {
     private fun bundledBytes(): ByteArray = File("src/main/assets/dinners.json").readBytes()
     private fun bundled(): DinnersCatalog = DinnersJson.decode(bundledBytes())
@@ -30,11 +30,11 @@ class DinnersTest {
         assertEquals(7, d.foundEmptyCount)
         assertEquals(
             listOf("S01E01", "S01E51", "S02E49", "S03E45"),
-            d.records.filter { it.status == DinnerStatus.NOT_FOUND }.map { it.episodeId },
+            d.records.filter { it.status == NOT_FOUND_STATUS }.map { it.episodeId },
         )
         assertEquals(
             listOf("S01E02", "S01E22", "S01E37", "S01E38", "S02E12", "S02E48", "S03E03"),
-            d.records.filter { it.status == DinnerStatus.FOUND && it.rows.isEmpty() }.map { it.episodeId },
+            d.records.filter { it.status != NOT_FOUND_STATUS && it.rows.isEmpty() }.map { it.episodeId },
         )
         // episode_id agrees with season + episode for every record.
         assertTrue(d.records.all { it.episodeId == "S%02dE%02d".format(it.season, it.episode) })
@@ -74,7 +74,7 @@ class DinnersTest {
         assertNull(d.record(9, 99)) // no record
         assertNull(d.visibleFor(9, 99))
         for (r in d.records) {
-            if (r.status == DinnerStatus.NOT_FOUND) assertNull(d.visibleFor(r.season, r.episode))
+            if (r.status == NOT_FOUND_STATUS) assertNull(d.visibleFor(r.season, r.episode))
         }
     }
 
@@ -103,7 +103,52 @@ class DinnersTest {
         val two = d.visibleFor(1, 2)!!
         assertEquals(listOf(DinnerCourse.DESSERT), two.rows.map { it.course })
         assertEquals(listOf("Pie"), two.dessert)
-        assertNull(d.visibleFor(1, 3))
+        // Spec §3: only the exact, case-sensitive "not_found" hides; any other status with a dish shows.
+        assertNotNull(d.visibleFor(1, 3))
+        val cs = DinnersJson.decode("""[{"episode_id":"S01E04","season":1,"episode":4,"status":"NOT_FOUND","mains":["Soup"]}]""")
+        assertNotNull(cs.visibleFor(1, 4))
+    }
+
+    @Test
+    fun matchesOnZeroPaddedSxxEyyKey() {
+        val d = bundled()
+        assertEquals("S04E34", DinnersCatalog.episodeKey(4, 34))
+        assertEquals("S01E01", DinnersCatalog.episodeKey(1, 1))
+        assertTrue(d.records.all { it.key == it.episodeId })
+        // The display label is unpadded (S4E34); matching uses numbers, never the label.
+        assertEquals("S04E34", d.visibleFor(4, 34)!!.key)
+    }
+
+    @Test
+    fun specEdgeCaseExamples() {
+        val d = bundled()
+        fun rows(s: Int, e: Int) = d.visibleFor(s, e)!!.rows.map { it.course.label to it.text }
+        assertEquals(listOf("Main" to "Roast", "Sides" to "Garlic bread", "Dessert" to "Ice cream"), rows(1, 13))
+        assertEquals(listOf("Main" to "Pasta and meat sauce", "Sides" to "Salad and garlic bread · Pumpkin muffins with a caramel drizzle"), rows(4, 34))
+        assertEquals(listOf("Main" to "Pasta"), rows(1, 8))
+        assertEquals(listOf("Dessert" to "Scones"), rows(1, 45))
+        val s0205 = d.visibleFor(2, 5)!!
+        assertEquals(4, s0205.mains.size)
+        assertEquals(listOf(DinnerCourse.MAIN, DinnerCourse.DESSERT), s0205.rows.map { it.course })
+        assertEquals(s0205.mains.joinToString(" \u00b7 "), s0205.rows[0].text)
+        assertEquals("Pastry with my sister's pumpkin cookie ice cream · Weird little Aldi Ginger snaps", d.visibleFor(4, 43)!!.rows.last().text)
+        assertNull(d.visibleFor(1, 1))
+        assertNull(d.visibleFor(3, 45))
+        assertNull(d.visibleFor(1, 2))
+        // Spec §1 row combinations.
+        val combos = d.records.filter { it.isVisible }.groupingBy { r -> r.rows.map { it.course } }.eachCount()
+        assertEquals(71, combos[listOf(DinnerCourse.MAIN)])
+        assertEquals(62, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES)])
+        assertEquals(33, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES, DinnerCourse.DESSERT)])
+        assertEquals(12, combos[listOf(DinnerCourse.MAIN, DinnerCourse.DESSERT)])
+        assertEquals(1, combos[listOf(DinnerCourse.DESSERT)])
+    }
+
+    @Test
+    fun rowAccessibilityLabelsUseCommas() {
+        val r = bundled().visibleFor(4, 34)!!
+        val labels = r.rows.map { it.course.label + ": " + it.items.joinToString(", ") }
+        assertEquals(listOf("Main: Pasta and meat sauce", "Sides: Salad and garlic bread, Pumpkin muffins with a caramel drizzle"), labels)
     }
 
     @Test
