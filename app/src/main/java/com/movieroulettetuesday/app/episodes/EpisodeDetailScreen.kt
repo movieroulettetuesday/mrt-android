@@ -65,6 +65,8 @@ fun EpisodeDetailScreen(
     enrichment: EnrichmentCatalog = EnrichmentCatalog.EMPTY,
     /** 1.3 enrichment tag chip tap: filter Movies by this tag. */
     onSelectTag: ((String) -> Unit)? = null,
+    /** 1.3 "What We Had for Dinner" (bundled dinners.json), shown between About and Movie Discussed. */
+    dinners: DinnersCatalog = DinnersCatalog.EMPTY,
 ) {
     val state by repository.state.collectAsStateWithLifecycle()
     val episode = state.episode(guid)
@@ -112,6 +114,8 @@ fun EpisodeDetailScreen(
                         }
                     }
                 }
+                // 1.3 Dinners (Option A): between About and Movie Discussed; hidden with no gap when there is no visible dinner.
+                dinners.visibleFor(episode)?.let { dinner -> DinnerSection(dinner) }
                 val movie = catalog?.movieForEpisodeGuid(episode.guid)
                 if (movie != null && onOpenMovie != null) {
                     MrtSection("Movie Discussed") {

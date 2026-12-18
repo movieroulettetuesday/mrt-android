@@ -64,6 +64,11 @@ class MrtApplication : Application() {
         EnrichmentRepository.create(this)
     }
 
+    /** 1.3 "What We Had for Dinner" on Episode Detail (bundled dinners.json, no remote refresh). */
+    val dinnersRepository: com.movieroulettetuesday.app.episodes.DinnersRepository by lazy {
+        com.movieroulettetuesday.app.episodes.DinnersRepository.create(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         ArtworkLoader.enabled = !isUnderTest

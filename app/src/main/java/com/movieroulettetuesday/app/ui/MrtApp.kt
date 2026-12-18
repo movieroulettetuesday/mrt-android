@@ -276,6 +276,7 @@ private fun MrtAppContent(layout: WindowLayout) {
     LaunchedEffect(Unit) {
         app.catalogRepository.load()
         app.enrichmentRepository.load()
+        app.dinnersRepository.load()
         app.episodeRepository.load()
         if (app.catalogRepository.refresh()) app.widgetBridge.catalogUpdated()
     }
@@ -760,6 +761,7 @@ private fun EpisodeDetailContent(
     onSelectTag: ((String) -> Unit)? = null,
 ) {
     val inputs = rememberMoviesInputs(app)
+    val dinners by app.dinnersRepository.catalog.collectAsStateWithLifecycle()
     EpisodeDetailScreen(
         guid = guid,
         repository = app.episodeRepository,
@@ -768,6 +770,7 @@ private fun EpisodeDetailContent(
         onBack = onBack,
         onOpenMovie = onOpenMovie,
         enrichment = inputs.enrichment,
+        dinners = dinners,
         onSelectTag = onSelectTag,
         extra = { episode ->
             app.community?.let { c -> EpisodePollSection(c.poll(episode.guid, inputs.catalog?.showInfo ?: ShowInfo.MRT), c) }
