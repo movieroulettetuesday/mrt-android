@@ -14,7 +14,7 @@ import org.junit.Test
  * 1.2 catalog fields (`posterPath`, `related`, top-level `offerLinks`).
  * `movies-pre-1.2.json` is the previous bundled file (iOS 541a48ff, sha256 7fc55a43…) with no 1.2 fields.
  * `movies-1.2-fixture.json` is the earlier iOS branch file (c1f4329, sha256 7da943bd…, 56 films with related).
- * The bundled assets file is the catalog from iOS main 40d9594 (sha256 d94f4e46…, 188 movies, 187 posters, 146 films with catalog related).
+ * The bundled assets file is the catalog from iOS main 4c07ff7 (sha256 2996a9d8…, 188 movies, 187 posters, 146 films with catalog related).
  */
 class CatalogFields12Test {
     private val bundled = File("src/main/assets/movies.json").readText()
@@ -46,7 +46,7 @@ class CatalogFields12Test {
             assertTrue(c.offerLinks.values.all { it.startsWith("https://") })
         }
         check(fixture, 186, 56, 183, listOf("Talk To Me", "Palmer Rockey's SCARLET WARNING 666", "Flight of the Navigator"))
-        // Bundled fallback: iOS main 40d9594 (sha256 d94f4e46…), 188 movies including The Gate and Home Alone.
+        // Bundled fallback: iOS main 4c07ff7 (sha256 2996a9d8…), 188 movies including The Gate and Home Alone.
         check(bundled, 188, 146, 187, listOf("Palmer Rockey's SCARLET WARNING 666"))
     }
 

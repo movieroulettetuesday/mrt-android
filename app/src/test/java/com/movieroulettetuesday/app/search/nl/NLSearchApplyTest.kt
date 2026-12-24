@@ -69,7 +69,7 @@ class NLSearchApplyTest {
         // Rent/buy names never match.
         assertEquals(emptyList<String>(), ids(NLSearchFilter(provider = "Vudu")))
         // freeOnly + provider: the name must be in the free list.
-        assertEquals(46, ids(NLSearchFilter(provider = "Tubi", freeOnly = true)).size)
+        assertEquals(48, ids(NLSearchFilter(provider = "Tubi", freeOnly = true)).size)
         assertEquals(emptyList<String>(), ids(NLSearchFilter(provider = "Netflix", freeOnly = true)).filter { id ->
             catalog.movie(id)!!.streaming!!.free.none { CatalogSearch.fold(it.name).contains("netflix") }
         })

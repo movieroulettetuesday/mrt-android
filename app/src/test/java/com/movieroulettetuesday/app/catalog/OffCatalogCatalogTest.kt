@@ -24,7 +24,7 @@ class OffCatalogCatalogTest {
     }
 
     @Test fun bundledCatalogParsesTheRealOffCatalogData() {
-        // Bundled fallback = iOS main 40d9594 (sha256 d94f4e46…): 188 movies, 450 offCatalog entries, 555 tmdbId refs.
+        // Bundled fallback = iOS main 4c07ff7 (sha256 2996a9d8…): 188 movies, 450 offCatalog entries, 555 tmdbId refs.
         val live = File("src/main/assets/movies.json").readText()
         val c = CatalogJson.decode(live)
         assertEquals(188, c.movies.size)

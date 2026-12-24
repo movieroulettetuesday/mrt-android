@@ -1,6 +1,6 @@
 {
   "_generated" : {
-    "from" : "iOS RouletteCore at 40d9594 via tools/vector-gen",
+    "from" : "iOS RouletteCore at 4c07ff7 via tools/vector-gen",
     "note" : "Single source for both ports. Do not edit by hand; change iOS first, then regenerate."
   },
   "angles" : "degrees clockwise from 12 o'clock; angle = wheel-local (unwrapped, take mod 360 to draw); world = angle + wheelAngle; radii are fractions of the outer radius R",

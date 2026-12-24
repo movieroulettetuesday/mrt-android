@@ -1,7 +1,7 @@
 {
   "_generated" : {
     "by" : "tools/vector-gen (runs iOS RouletteCore unchanged)",
-    "iosCommit" : "40d9594",
+    "iosCommit" : "4c07ff7",
     "note" : "Do not edit by hand. Non-finite numbers are encoded as the strings \"NaN\", \"Infinity\", \"-Infinity\". Compare floats with abs tolerance 1e-9 unless a case says otherwise. Dates are ISO-8601 UTC."
   },
   "bundled" : {
@@ -37,7 +37,7 @@
     "infamousCount" : 0,
     "movieCount" : 188,
     "path" : "MovieRouletteTuesday/Resources/movies.json",
-    "sha256" : "d94f4e4679a302d13f70952ff9414f6792da4d82d10f80ddf465dfdf986fc025",
+    "sha256" : "2996a9d808e40d5d4c3d56031debb57f22a0b1ce53cee63a93c4aa9d6155482f",
     "validationIssues" : [
 
     ]
