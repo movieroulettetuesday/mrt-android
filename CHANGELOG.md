@@ -2,9 +2,9 @@
 
 All notable changes to Movie Roulette Tuesday for Android.
 
-## 1.3 (versionCode 8)
+## 1.3 (versionCode 9)
 
-Planned for January 4, 2027 as a signed APK on GitHub Releases. Version bump only for now: no signed APK, tag, or release page in this PR.
+Planned for January 4, 2027 as a signed APK on GitHub Releases. Not published yet: no signed APK, tag, or release page in this PR.
 
 - New walnut-and-brass roulette wheel with a ball that drops and hops into place, a ball-drop sound, and hop-tap haptics. It switches on by itself on January 2, 2027; until then the classic wheel (and the December holiday skin) stays.
 - The Spin of the Day home-screen widget uses the new wheel art in every size, and a Quick Settings "Spin" tile starts a spin.
@@ -16,6 +16,9 @@ Planned for January 4, 2027 as a signed APK on GitHub Releases. Version bump onl
 - Episode pages show "What We Had for Dinner" between About and Movie Discussed when we know what the hosts ate. Episodes without dinner details show nothing extra.
 - The bundled catalog has 188 movies, adding The Gate and Home Alone.
 - Fixed: after you dismiss a For You poster with Not for Me, the row no longer leaves a thin sliver of the previous poster at the left edge.
+- Dinner details, movie info and the movie list now load the latest version from the web when you are online. The copy bundled in the app is only used as a fallback.
+- Fixed: the Spin of the Day widget could show nothing or out-of-date info.
+- New roulette ball-drop sound: a real casino recording, “Ruletti / Roulette, a few rolls, close sound” by YleArkisto / Yle, used under CC BY 4.0. The credit is in Settings › Credits & About.
 
 ## 1.2 (versionCode 7)
 

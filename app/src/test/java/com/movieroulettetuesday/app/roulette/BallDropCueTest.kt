@@ -67,16 +67,18 @@ class BallDropCueTest {
         }
     }
 
-    @Test fun clipIsInRawResourcesByteIdenticalToIos() {
+    @Test fun clipIsCandidate3InRawResources() {
         assertEquals(R.raw.ball_drop, BallDropCue.clipRes)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val packaged = context.resources.openRawResource(BallDropCue.clipRes).use { it.readBytes() }
-        assertEquals(35696, packaged.size)
-        assertEquals("30174e0f1e5bd4eabd45f3009ef715ee19c7e61a06faa3de7103a4e1cc3af2ea", sha256(packaged))
-        assertEquals(sharedJson.getValue("sha256").jsonPrimitive.content, BallDropCue.CLIP_SHA256)
+        assertEquals(48192, packaged.size)
+        assertEquals("146e1501763602b5b2769902119a2263891a3886209fdd61ba551a8b5250ccf6", sha256(packaged))
+        assertEquals(sha256(packaged), BallDropCue.CLIP_SHA256)
+        // Timing only: the shared onsets describe the same 1.850 s clip window and 4.20 s start.
+        assertEquals(sharedJson.getValue("clipDurationS").jsonPrimitive.double, BallDropCue.CLIP_DURATION_S, 0.0)
         // Uncompressed in the APK, so MediaPlayer can open it with openRawResourceFd.
         context.resources.openRawResourceFd(BallDropCue.clipRes).use { fd ->
-            assertEquals(35696L, fd.length)
+            assertEquals(48192L, fd.length)
         }
         val source = listOf("src/main/res/raw/ball_drop.m4a", "app/src/main/res/raw/ball_drop.m4a").map(::File).first { it.isFile }
         assertArrayEquals(source.readBytes(), packaged)

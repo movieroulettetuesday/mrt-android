@@ -68,7 +68,7 @@ android {
         // 7 is 1.2 after onboarding picks in Rewatch Favorites.
         // 8 is 1.3.
         // versionName: semantic version shown to users (MAJOR.MINOR.PATCH). See docs/NOTES.md.
-        versionCode = 8
+        versionCode = 9
         versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -370,14 +370,16 @@ val verifySpinSound = tasks.register<VerifySpinSound>("verifySpinSound") {
 }
 generateSharedContract.configure { dependsOn(verifySpinSound) }
 
-// 1.3 Wheel A ball-drop sound: approved by Matthew ("A, stretched to the design", iOS PR #84), committed
-// as app/src/main/res/raw/ball_drop.m4a, byte-identical to the iOS original. The onsets
-// (shared/data/ball-drop-onsets.json) are only valid for this exact file, so the build checks its sha256,
-// pinned to the one in that JSON and in mrt-shared ASSETS.md.
-val ballDropSoundSha256 = "30174e0f1e5bd4eabd45f3009ef715ee19c7e61a06faa3de7103a4e1cc3af2ea"
+// 1.3 Wheel A ball-drop sound, 1.3 re-cut: Matthew picked Candidate 3 ("drop and longer rattle, synced",
+// Dec 24, 2026), a real casino recording by YleArkisto / Yle under CC BY 4.0 (credited in Credits & About).
+// Committed as app/src/main/res/raw/ball_drop.m4a. Same format and length as the synthesized clip it
+// replaces (AAC-LC mono 44.1 kHz, 1.850 s), with the drop synced to the 700 ms first strike, so the
+// timing in shared/data/ball-drop-onsets.json (clip start 4.20 s, hops 700/1264/1700 ms) still applies.
+// The build checks the clip's sha256 so a different file can't slip in unnoticed.
+val ballDropSoundSha256 = "146e1501763602b5b2769902119a2263891a3886209fdd61ba551a8b5250ccf6"
 
 val verifyBallDropSound = tasks.register<VerifySpinSound>("verifyBallDropSound") {
-    description = "Checks app/src/main/res/raw/ball_drop.m4a against the sha256 pinned in ball-drop-onsets.json and mrt-shared ASSETS.md."
+    description = "Checks app/src/main/res/raw/ball_drop.m4a against the pinned Candidate 3 sha256."
     sound.set(layout.projectDirectory.file("src/main/res/raw/ball_drop.m4a"))
     sha256.set(ballDropSoundSha256)
     stamp.set(layout.buildDirectory.file("ball-drop-sound/verified.txt"))

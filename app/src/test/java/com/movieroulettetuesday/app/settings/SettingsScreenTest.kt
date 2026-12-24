@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import com.movieroulettetuesday.app.catalog.StreamingInfo
 import com.movieroulettetuesday.app.movies.MyServices
@@ -101,5 +103,18 @@ class SettingsScreenTest {
         compose.setContent { MrtTheme { CreditsScreen("1.0 (1)") {} } }
         compose.onNodeWithTag("tmdb-notice").assertTextContains("TMDB", substring = true)
         compose.onNodeWithTag("about-version").assertTextContains("Version 1.0 (1)")
+    }
+
+    @Test
+    fun creditsShowBallDropCcByAttribution() {
+        compose.setContent { MrtTheme { CreditsScreen("1.3 (9)") {} } }
+        compose.onNodeWithTag("ball-drop-credit").performScrollTo()
+            .assertTextContains("YleArkisto / Yle", substring = true)
+            .assertTextContains("Ruletti / Roulette, a few rolls, close sound", substring = true)
+            .assertTextContains("CC BY 4.0", substring = true)
+        compose.onNodeWithTag("ball-drop-credit-source").performScrollTo().assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithTag("ball-drop-credit-license").performScrollTo().assertIsDisplayed().assertHasClickAction()
+        assertEquals("https://freesound.org/people/YleArkisto/sounds/280200/", BallDropCredit.SOURCE_URL)
+        assertEquals("https://creativecommons.org/licenses/by/4.0/", BallDropCredit.LICENSE_URL)
     }
 }

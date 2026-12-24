@@ -18,7 +18,8 @@ data class BallDropEvent(
 /**
  * Timing of the 1.3 Wheel A ball-drop sound, read from the pinned shared onsets
  * (`shared/data/ball-drop-onsets.json`, hash-checked by `verifySharedContract`). The clip itself is
- * `res/raw/ball_drop.m4a`, byte-identical to iOS `Resources/ball-drop.m4a` (checked by `verifyBallDropSound`).
+ * `res/raw/ball_drop.m4a`: since the 1.3 re-cut, Candidate 3 (YleArkisto / Yle, CC BY 4.0), which keeps the
+ * same length and synced timing (checked by `verifyBallDropSound`).
  *
  * Not wired to the wheel yet: the Wheel A ball motion (`ball-path.json`) lands later.
  */
@@ -27,8 +28,11 @@ object BallDropCue {
     @RawRes
     val clipRes: Int = R.raw.ball_drop
 
-    /** sha256 of the exact clip these onsets describe. */
-    const val CLIP_SHA256: String = SharedBallDropOnsets.sha256
+    /**
+     * sha256 of the bundled clip, Candidate 3 (Matthew, Dec 24, 2026). The shared onsets JSON still names
+     * the synthesized clip it replaced (`SharedBallDropOnsets.sha256`); the timing is unchanged.
+     */
+    const val CLIP_SHA256: String = "146e1501763602b5b2769902119a2263891a3886209fdd61ba551a8b5250ccf6"
 
     const val CLIP_DURATION_S: Double = SharedBallDropOnsets.clipDurationS
 

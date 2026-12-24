@@ -222,6 +222,15 @@ fun CreditsScreen(versionString: String, onBack: () -> Unit) {
             Text("themoviedb.org", color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable { ExternalLinks.open(context, "https://www.themoviedb.org") })
         }
+        Section("Sounds", null) {
+            Text(BallDropCredit.TEXT, Modifier.testTag("ball-drop-credit"))
+            Text("freesound.org/people/YleArkisto/sounds/280200", color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { ExternalLinks.open(context, BallDropCredit.SOURCE_URL) }
+                    .testTag("ball-drop-credit-source"))
+            Text("CC BY 4.0", color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { ExternalLinks.open(context, BallDropCredit.LICENSE_URL) }
+                    .testTag("ball-drop-credit-license"))
+        }
         Section("About", null) {
             Text("The official companion app from the hosts of Movie Roulette Tuesday: The Podcast.")
             Text("Version $versionString", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("about-version"))
@@ -352,4 +361,13 @@ fun PersonalizationScreen(state: PersonalizationSettings, actions: Personalizati
             modifier = Modifier.testTag("reset-dialog"),
         )
     }
+}
+
+/** CC BY 4.0 attribution for the 1.3 re-cut roulette ball-drop sound (Candidate 3, Matthew Dec 24, 2026). */
+object BallDropCredit {
+    const val TEXT: String =
+        "Roulette ball-drop sound: “Ruletti / Roulette, a few rolls, close sound” by YleArkisto / Yle, " +
+            "edited to fit the wheel. Licensed under CC BY 4.0."
+    const val SOURCE_URL: String = "https://freesound.org/people/YleArkisto/sounds/280200/"
+    const val LICENSE_URL: String = "https://creativecommons.org/licenses/by/4.0/"
 }
