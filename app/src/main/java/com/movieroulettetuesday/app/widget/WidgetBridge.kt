@@ -9,10 +9,16 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.movieroulettetuesday.app.BuildConfig
+import com.movieroulettetuesday.app.catalog.CatalogCache
+import com.movieroulettetuesday.app.catalog.CatalogRefresher
 import com.movieroulettetuesday.app.catalog.Movie
+import com.movieroulettetuesday.app.catalog.RemoteCatalogSource
 import com.movieroulettetuesday.app.catalog.RouletteCategory
 import com.movieroulettetuesday.app.catalog.displayHex
+import com.movieroulettetuesday.app.episodes.EpisodeFeed
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
+import com.movieroulettetuesday.app.episodes.RssFeedParser
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -83,17 +89,22 @@ fun SpinOfTheDayWidget.Companion.refreshAll(context: Context) {
 }
 
 /**
- * The date, time zone or clock changed: the pending midnight refresh is stale, so re-arm it and
- * re-render. Does nothing when no widget is placed.
+ * The date, time zone, clock, package update, or reboot event fired: the pending midnight refresh
+ * may be stale and the rendered widget may be outdated, so re-arm and re-render. Does nothing when
+ * no widget is placed. Calls [onFinished] in `finally` so BroadcastReceiver `goAsync()` finishes cleanly.
  */
-fun SpinOfTheDayWidget.Companion.clockChanged(context: Context) {
+fun SpinOfTheDayWidget.Companion.clockChanged(context: Context, onFinished: () -> Unit = {}) {
     widgetScope.launch {
-        runCatching {
-            refreshIfPlaced(
-                hasWidgets = { GlanceAppWidgetManager(context).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty() },
-                rearmMidnight = { WidgetMidnightRefresh.schedule(context) },
-                render = { SpinOfTheDayWidget().updateAll(context) },
-            )
+        try {
+            runCatching {
+                refreshIfPlaced(
+                    hasWidgets = { GlanceAppWidgetManager(context).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty() },
+                    rearmMidnight = { WidgetMidnightRefresh.schedule(context) },
+                    render = { SpinOfTheDayWidget().updateAll(context) },
+                )
+            }
+        } finally {
+            onFinished()
         }
     }
 }
@@ -113,6 +124,11 @@ internal suspend fun refreshIfPlaced(
 class SpinOfTheDayWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = SpinOfTheDayWidget()
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        WidgetMidnightRefresh.schedule(context)
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: android.appwidget.AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         WidgetMidnightRefresh.schedule(context)
@@ -129,7 +145,7 @@ object WidgetMidnightRefresh {
     const val UNIQUE_NAME = "widget-midnight-refresh"
 
     fun schedule(context: Context, now: Long = System.currentTimeMillis()) {
-        val delay = SpinOfTheDay.nextRefresh(now) - now + 5_000 // a little past midnight
+        val delay = maxOf(5_000L, SpinOfTheDay.nextRefresh(now) - now + 5_000L) // a little past midnight
         val request = OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
         WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.REPLACE, request)
     }
@@ -141,8 +157,39 @@ object WidgetMidnightRefresh {
 
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        runCatching { SpinOfTheDayWidget().updateAll(applicationContext) }
-        WidgetMidnightRefresh.schedule(applicationContext)
+        val app = applicationContext
+        val placed = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(SpinOfTheDayWidget::class.java).isNotEmpty()
+        }.getOrDefault(false)
+        if (!placed) return Result.success()
+        refreshWidgetDataBestEffort(app)
+        runCatching { SpinOfTheDayWidget().updateAll(app) }
+        WidgetMidnightRefresh.schedule(app)
         return Result.success()
+    }
+
+    companion object {
+        /**
+         * Best-effort background refresh of catalog + RSS latest episode before re-rendering
+         * placed widgets, so widgets stay fresh even when the user hasn't opened the app.
+         */
+        internal fun refreshWidgetDataBestEffort(
+            context: Context,
+            refreshCatalog: () -> Unit = {
+                val cache = CatalogCache(File(context.filesDir, CatalogCache.FILE_NAME), BuildConfig.VERSION_CODE.toString())
+                CatalogRefresher(RemoteCatalogSource(), cache).refresh()
+            },
+            fetchEpisodes: () -> List<PodcastEpisode> = {
+                RssFeedParser.parse(EpisodeFeed.httpGet(EpisodeFeed.URL)).episodes
+            },
+            snapshotStore: WidgetSnapshotStore = WidgetSnapshotStore(File(context.filesDir, WidgetSnapshotStore.FILE_NAME)),
+            clock: () -> Long = System::currentTimeMillis,
+        ) {
+            runCatching { refreshCatalog() }
+            runCatching {
+                val latest = WidgetSnapshot.latest(fetchEpisodes()) ?: return@runCatching
+                snapshotStore.update(clock()) { it.copy(latestEpisode = WidgetSnapshot.EpisodeInfo.of(latest)) }
+            }
+        }
     }
 }

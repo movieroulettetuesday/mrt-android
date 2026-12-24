@@ -49,6 +49,7 @@ import com.movieroulettetuesday.app.catalog.HexColor
 import com.movieroulettetuesday.app.catalog.LocalCatalog
 import com.movieroulettetuesday.app.catalog.RemoteCatalog
 import com.movieroulettetuesday.app.catalog.displayHex
+import com.movieroulettetuesday.app.episodes.EpisodeFeed
 import com.movieroulettetuesday.app.shared.SharedPalette
 import java.io.File
 import java.time.Instant
@@ -75,7 +76,12 @@ data class WidgetEntry(
                 }
             }.getOrNull()
             val snapshot = WidgetSnapshotStore(File(app.filesDir, WidgetSnapshotStore.FILE_NAME)).load()
-            return WidgetEntry(catalog?.let { SpinOfTheDay.pick(now, it) }, snapshot?.latestEpisode, snapshot?.lastSpin)
+            val latestEpisode = snapshot?.latestEpisode
+                ?: EpisodeFeed.loadCache(File(app.filesDir, EpisodeFeed.CACHE_FILE))
+                    ?.episodes
+                    ?.let { WidgetSnapshot.latest(it) }
+                    ?.let { WidgetSnapshot.EpisodeInfo.of(it) }
+            return WidgetEntry(catalog?.let { SpinOfTheDay.pick(now, it) }, latestEpisode, snapshot?.lastSpin)
         }
 
         private val sampleCatalog = CatalogJson.decode(
@@ -117,9 +123,11 @@ class SpinOfTheDayWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(COMPACT, SMALL, MEDIUM, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val entry = withContext(Dispatchers.IO) { WidgetEntry.load(context) }
-        val festive = com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(LocalDate.now()) &&
-            (context.applicationContext as? com.movieroulettetuesday.app.MrtApplication)?.preferences?.holidayTheme?.value == true
+        val entry = withContext(Dispatchers.IO) { runCatching { WidgetEntry.load(context) }.getOrElse { WidgetEntry(pick = null) } }
+        val festive = runCatching {
+            com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(LocalDate.now()) &&
+                (context.applicationContext as? com.movieroulettetuesday.app.MrtApplication)?.preferences?.holidayTheme?.value == true
+        }.getOrDefault(false)
         provideContent { WidgetContent(entry, festive) }
     }
 

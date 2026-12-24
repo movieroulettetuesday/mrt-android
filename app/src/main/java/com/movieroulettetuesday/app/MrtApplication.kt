@@ -31,6 +31,8 @@ import com.movieroulettetuesday.app.notifications.WhereToWatchSchedule
 import com.movieroulettetuesday.app.notifications.WhereToWatchStore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -54,19 +56,33 @@ class MrtApplication : Application() {
     /** Cache written by another versionCode is ignored, like iOS's CFBundleVersion check. */
     val catalogRepository: CatalogRepository by lazy {
         CatalogRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest).also { repo ->
-            // 1.3: every applied refresh (launch, pull-to-refresh, background) runs the Where to Watch compare.
-            repo.onRefreshed = { catalog -> whereToWatchChecker.onCatalogRefreshed(catalog) }
+            // 1.3: every applied refresh (launch, pull-to-refresh, background) updates widgets + runs Where to Watch compare.
+            repo.onRefreshed = { catalog ->
+                widgetBridge.catalogUpdated()
+                whereToWatchChecker.onCatalogRefreshed(catalog)
+            }
         }
     }
 
-    /** 1.3 movie synopses + tags (bundled enrichment.json, like iOS `AppEnrichment`). */
+    /** 1.3 movie synopses + tags (live GitHub enrichment.json with disk cache + bundled fallback). */
     val enrichmentRepository: EnrichmentRepository by lazy {
-        EnrichmentRepository.create(this)
+        EnrichmentRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
     }
 
-    /** 1.3 "What We Had for Dinner" on Episode Detail (bundled dinners.json, no remote refresh). */
+    /** 1.3 "What We Had for Dinner" on Episode Detail (live GitHub dinners.json with disk cache + bundled fallback). */
     val dinnersRepository: com.movieroulettetuesday.app.episodes.DinnersRepository by lazy {
-        com.movieroulettetuesday.app.episodes.DinnersRepository.create(this)
+        com.movieroulettetuesday.app.episodes.DinnersRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
+    }
+
+    /** Best-effort parallel refresh of all live GitHub JSON datasets (movies, enrichment, dinners). */
+    suspend fun refreshLiveData(): Boolean = coroutineScope {
+        val movies = async { catalogRepository.refresh() }
+        val enrichment = async { enrichmentRepository.refresh() }
+        val dinners = async { dinnersRepository.refresh() }
+        val moviesUpdated = movies.await()
+        val enrichmentUpdated = enrichment.await()
+        val dinnersUpdated = dinners.await()
+        moviesUpdated || enrichmentUpdated || dinnersUpdated
     }
 
     override fun onCreate() {
@@ -128,10 +144,10 @@ class MrtApplication : Application() {
                 if (preferences.newEpisodeAlerts.value) episodeWatermarks.markSeen(it)
                 widgetBridge.publishLatestEpisode(it)
             }
-            // iOS ContentView: the catalog refreshes at launch and after each feed fetch (no foreground trigger).
+            // iOS ContentView: live JSON datasets refresh at launch and after each feed fetch.
             repo.onNetworkFetched = {
                 appScope.launch {
-                    if (catalogRepository.refresh()) widgetBridge.catalogUpdated()
+                    refreshLiveData()
                     refreshListenerAverages((catalogRepository.state.value as? CatalogRepository.State.Loaded)?.catalog)
                 }
             }

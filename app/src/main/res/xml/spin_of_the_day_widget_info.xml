@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- targetCell* only matter on API 31+; older launchers use minWidth/minHeight. -->
+<!-- targetCell* only matter on API 31+; older launchers use minWidth/minHeight.
+     updatePeriodMillis=6h acts as a system-guaranteed fallback alongside WidgetMidnightRefresh. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
@@ -12,5 +13,5 @@
     android:targetCellWidth="2"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="21600000"
     android:widgetCategory="home_screen|keyguard" />

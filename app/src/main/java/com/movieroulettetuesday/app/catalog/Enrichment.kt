@@ -1,6 +1,9 @@
 package com.movieroulettetuesday.app.catalog
 
 import android.content.Context
+import com.movieroulettetuesday.app.net.Http
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,9 +15,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Bundled enrichment file in app/src/main/assets (iOS `AppEnrichment`: bundled resource only, no remote refresh). */
-object EnrichmentAsset {
+/** Where the live enrichment catalog lives: enrichment.json on the iOS repo's `main` branch. */
+object RemoteEnrichment {
+    const val URL =
+        "https://raw.githubusercontent.com/movieroulettetuesday/movie-roulette-tuesday/main/MovieRouletteTuesday/Resources/enrichment.json"
+    /** Short on purpose: the refresh is background and best-effort (matches RemoteCatalog). */
+    const val TIMEOUT_MS = 8_000
+    /** Bundled fallback in app/src/main/assets. */
     const val BUNDLED_ASSET = "enrichment.json"
+}
+
+/** Bundled fallback enrichment file in app/src/main/assets (fallback-only; live copy comes from [RemoteEnrichment.URL]). */
+object EnrichmentAsset {
+    const val BUNDLED_ASSET = RemoteEnrichment.BUNDLED_ASSET
 }
 
 enum class EnrichmentConfidence {
@@ -132,27 +145,135 @@ object EnrichmentValidator {
     }
 }
 
-/** Bundled movie enrichment catalog (`enrichment.json`), loaded once like iOS `AppEnrichment.shared`. */
+/** Plain GET with a short timeout, no cookies, no HTTP cache. [fetch] is injectable for tests. */
+class RemoteEnrichmentSource(
+    val url: String = RemoteEnrichment.URL,
+    private val fetch: (String) -> ByteArray = ::httpGet,
+) {
+    fun fetchData(): ByteArray = fetch(url)
+
+    companion object {
+        fun httpGet(url: String): ByteArray =
+            Http.get(url, RemoteEnrichment.TIMEOUT_MS, accept = "application/json")
+    }
+}
+
+/**
+ * Last good remote enrichment.json (raw bytes that passed validation) plus a sidecar recording
+ * which app build wrote it. Matches [CatalogCache].
+ */
+class EnrichmentCache(val file: File, val build: String) {
+    @Serializable
+    private data class Meta(val build: String, val fetchedAtEpochMs: Long)
+
+    private val metaFile: File get() = File(file.path + ".meta")
+
+    private fun meta(): Meta? = runCatching { json.decodeFromString<Meta>(metaFile.readText()) }.getOrNull()
+
+    fun loadData(): ByteArray? {
+        val m = meta() ?: return null
+        if (m.build != build) return null
+        return runCatching { file.readBytes() }.getOrNull()
+    }
+
+    val fetchedAtEpochMs: Long?
+        get() = meta()?.takeIf { it.build == build && file.isFile }?.fetchedAtEpochMs
+
+    fun loadCatalog(): EnrichmentCatalog? = loadData()?.let { runCatching { EnrichmentValidator.decodeValidated(it) }.getOrNull() }
+
+    fun save(data: ByteArray, fetchedAtEpochMs: Long = System.currentTimeMillis()) {
+        file.parentFile?.mkdirs()
+        atomicWrite(file, data)
+        atomicWrite(metaFile, json.encodeToString(Meta.serializer(), Meta(build, fetchedAtEpochMs)).toByteArray())
+    }
+
+    fun clear() {
+        file.delete()
+        metaFile.delete()
+    }
+
+    private fun atomicWrite(target: File, bytes: ByteArray) {
+        val tmp = File(target.path + ".tmp")
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(target)) {
+            target.delete()
+            if (!tmp.renameTo(target)) throw IOException("Couldn't write ${target.name}")
+        }
+    }
+
+    companion object {
+        const val FILE_NAME = "enrichment-remote-cache.json"
+        private val json = Json { ignoreUnknownKeys = true }
+    }
+}
+
+/** Fetches, validates, and only then replaces the cache. Any failure throws and leaves the cache untouched. */
+class EnrichmentRefresher(private val remote: RemoteEnrichmentSource, private val cache: EnrichmentCache?) {
+    fun refresh(nowEpochMs: Long = System.currentTimeMillis()): EnrichmentCatalog {
+        val data = remote.fetchData()
+        val catalog = EnrichmentValidator.decodeValidated(data)
+        runCatching { cache?.save(data, nowEpochMs) }
+        return catalog
+    }
+}
+
+/** Last good remote copy if there is one, else the bundled enrichment.json fallback. */
+object LocalEnrichment {
+    fun load(cache: EnrichmentCache?, bundled: () -> ByteArray): EnrichmentCatalog =
+        cache?.loadCatalog() ?: EnrichmentValidator.decodeValidated(bundled())
+}
+
+/**
+ * Live movie enrichment catalog (`enrichment.json`): show the cached remote copy (or bundled
+ * fallback) at once, then refresh from GitHub in the background, matching [CatalogRepository].
+ */
 class EnrichmentRepository(
+    private val cache: EnrichmentCache? = null,
     private val bundled: () -> ByteArray,
+    private val refresher: EnrichmentRefresher? = null,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val minRefreshIntervalMs: Long = 15_000,
 ) {
     private val _catalog = MutableStateFlow(EnrichmentCatalog.EMPTY)
     val catalog: StateFlow<EnrichmentCatalog> = _catalog.asStateFlow()
     private val loadMutex = Mutex()
+    private val refreshMutex = Mutex()
+    private var lastRefreshAt: Long? = null
 
+    /** Loads once (cache, else bundled fallback). Never touches the network. */
     suspend fun load(): EnrichmentCatalog = loadMutex.withLock {
         if (_catalog.value !== EnrichmentCatalog.EMPTY) return _catalog.value
-        // iOS AppEnrichment.load: an unreadable or undecodable file leaves the catalog empty.
-        val next = withContext(io) { runCatching { EnrichmentValidator.decodeValidated(bundled()) }.getOrNull() }
-        if (next != null) _catalog.value = next
+        // An unreadable or undecodable file leaves the catalog empty.
+        val next = withContext(io) { runCatching { LocalEnrichment.load(cache, bundled) }.getOrNull() }
+        // A remote refresh may have landed first; it is newer, keep it.
+        if (next != null && _catalog.value === EnrichmentCatalog.EMPTY) _catalog.value = next
         _catalog.value
     }
 
+    /** Best-effort GitHub refresh. Returns true when a new, different catalog was applied. */
+    suspend fun refresh(): Boolean {
+        val refresher = refresher ?: return false
+        return refreshMutex.withLock {
+            val now = clock()
+            lastRefreshAt?.let { if (now - it < minRefreshIntervalMs) return false }
+            lastRefreshAt = now
+            val fresh = withContext(io) { runCatching { refresher.refresh(now) }.getOrNull() } ?: return false
+            if (fresh == _catalog.value) return false
+            _catalog.value = fresh
+            true
+        }
+    }
+
     companion object {
-        fun create(context: Context): EnrichmentRepository {
+        fun create(context: Context, build: String = "", networkEnabled: Boolean = true): EnrichmentRepository {
             val app = context.applicationContext
-            return EnrichmentRepository(bundled = { app.assets.open(EnrichmentAsset.BUNDLED_ASSET).use { it.readBytes() } })
+            val cache = if (networkEnabled) EnrichmentCache(File(app.filesDir, EnrichmentCache.FILE_NAME), build) else null
+            return EnrichmentRepository(
+                cache = cache,
+                bundled = { app.assets.open(RemoteEnrichment.BUNDLED_ASSET).use { it.readBytes() } },
+                refresher = if (networkEnabled) EnrichmentRefresher(RemoteEnrichmentSource(), cache) else null,
+            )
         }
     }
 }

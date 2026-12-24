@@ -18,14 +18,14 @@ class DinnersTest {
     @Test
     fun bundledDinnersIsThePinnedIosFile() {
         val sha = MessageDigest.getInstance("SHA-256").digest(bundledBytes()).joinToString("") { "%02x".format(it) }
-        assertEquals("bc8c561ff480eb39859733d9e098d322f8dd6d32cb868d7e84470c06fe53a5f0", sha)
+        assertEquals("54a5a003c6eaf43be5e733ed6791b2a7c2f551e89e785637fe6eab35bf57a65d", sha)
     }
 
     @Test
     fun parsesBundledDinnersWithExpectedCounts() {
         val d = bundled()
-        assertEquals(190, d.size)
-        assertEquals(179, d.withDishesCount)
+        assertEquals(193, d.size)
+        assertEquals(182, d.withDishesCount)
         assertEquals(4, d.notFoundCount)
         assertEquals(7, d.foundEmptyCount)
         assertEquals(
@@ -38,7 +38,7 @@ class DinnersTest {
         )
         // episode_id agrees with season + episode for every record.
         assertTrue(d.records.all { it.episodeId == "S%02dE%02d".format(it.season, it.episode) })
-        assertEquals(190, d.records.map { it.season to it.episode }.toSet().size)
+        assertEquals(193, d.records.map { it.season to it.episode }.toSet().size)
     }
 
     @Test
@@ -138,8 +138,8 @@ class DinnersTest {
         // Spec §1 row combinations.
         val combos = d.records.filter { it.isVisible }.groupingBy { r -> r.rows.map { it.course } }.eachCount()
         assertEquals(71, combos[listOf(DinnerCourse.MAIN)])
-        assertEquals(62, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES)])
-        assertEquals(33, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES, DinnerCourse.DESSERT)])
+        assertEquals(64, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES)])
+        assertEquals(34, combos[listOf(DinnerCourse.MAIN, DinnerCourse.SIDES, DinnerCourse.DESSERT)])
         assertEquals(12, combos[listOf(DinnerCourse.MAIN, DinnerCourse.DESSERT)])
         assertEquals(1, combos[listOf(DinnerCourse.DESSERT)])
     }
@@ -156,7 +156,7 @@ class DinnersTest {
         var reads = 0
         val repo = DinnersRepository(bundled = { reads++; bundledBytes() })
         assertEquals(0, repo.catalog.value.size)
-        assertEquals(190, repo.load().size)
+        assertEquals(193, repo.load().size)
         repo.load()
         assertEquals(1, reads)
         val bad = DinnersRepository(bundled = { "not json".toByteArray() })

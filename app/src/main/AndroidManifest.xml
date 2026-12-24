@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Re-arm and re-render placed Spin of the Day widgets after device reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional new-episode alert (local notification only; asked when the user turns it on). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Wheel A hop taps: amplitude-scaled one-shot pulses (VibrationEffect.createOneShot); stepped view haptics without it. -->
@@ -132,7 +134,7 @@
             </intent-filter>
         </service>
 
-        <!-- Date, time-zone and clock changes re-render the Spin of the Day widget and re-arm its midnight refresh. -->
+        <!-- Date, time-zone, clock, app-update, and reboot events re-render the Spin of the Day widget and re-arm its midnight refresh. -->
         <receiver
             android:name=".widget.WidgetClockReceiver"
             android:exported="false">
@@ -140,6 +142,8 @@
                 <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
     </application>
