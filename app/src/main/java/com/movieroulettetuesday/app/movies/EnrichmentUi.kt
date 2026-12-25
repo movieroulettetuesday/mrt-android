@@ -63,8 +63,10 @@ fun EnrichmentSynopsisBlock(
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalDarkTheme.current
-    val chipBg = EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
-    val chipFg = if (dark) BrandColors.TealDark else BrandColors.TealLight
+    // 2027 holiday themes: movie page tag chips take the holiday chip fill and text (approved palettes).
+    val hp = com.movieroulettetuesday.app.holiday.holidayTheme2027Palette()
+    val chipBg = if (hp != null) hp.chipFill else EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
+    val chipFg = if (hp != null) hp.chipText else if (dark) BrandColors.TealDark else BrandColors.TealLight
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (enrichment.synopsis.isNotBlank()) {

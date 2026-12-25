@@ -109,8 +109,8 @@ class WheelAPlaybackTest {
         assertEquals(WheelStyle.Classic, WheelStyle.resolve(LocalDate.of(2027, 1, 1)))
         assertEquals(WheelStyle.WheelA, WheelStyle.resolve(LocalDate.of(2027, 1, 2)))
         assertEquals(WheelStyle.WheelA, WheelStyle.resolve(LocalDate.of(2027, 6, 1)))
-        // Same boundary as the December holiday skin: festive through Jan 1, off from Jan 2.
-        assertTrue(com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(LocalDate.of(2027, 1, 1)))
+        // The wheel cutover stays on Jan 2; the December holiday skin now ends on Dec 30 (1.4).
+        assertFalse(com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(LocalDate.of(2027, 1, 1)))
         assertFalse(com.movieroulettetuesday.app.holiday.HolidaySeason.isFestive(LocalDate.of(2027, 1, 2)))
     }
 

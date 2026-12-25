@@ -443,8 +443,7 @@ fun ForYouPageScreen(
     Column(modifier.fillMaxSize().testTag("for-you-page")) {
         androidx.compose.material3.TopAppBar(
             title = { Text("For You") },
-            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
+            navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = com.movieroulettetuesday.app.holiday.holidayTheme2027TopAppBarColors())
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             ForYouTab.entries.forEachIndexed { i, t ->
                 SegmentedButton(

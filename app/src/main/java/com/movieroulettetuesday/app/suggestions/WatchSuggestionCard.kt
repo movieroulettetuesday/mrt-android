@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -162,6 +163,7 @@ fun PickForMeButton(
     if (!visible) return
     val label = if (notReady) PickForMeCopy.NOT_READY_BUTTON else PickForMeCopy.BUTTON
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val hAccent = com.movieroulettetuesday.app.holiday.holidayTheme2027AccentOrNull()
         TextButton(
             onClick,
             Modifier
@@ -170,6 +172,7 @@ fun PickForMeButton(
                 // TalkBack reads the label, then the hint (iOS accessibilityHint).
                 .semantics { contentDescription = "$label. ${PickForMeCopy.BUTTON_HINT}" },
             enabled = !notReady,
+            colors = if (hAccent != null) ButtonDefaults.textButtonColors(contentColor = hAccent) else ButtonDefaults.textButtonColors(),
         ) {
             Text(label)
         }

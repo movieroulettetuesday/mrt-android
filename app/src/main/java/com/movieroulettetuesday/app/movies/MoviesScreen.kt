@@ -204,8 +204,7 @@ fun MoviesScreen(
                 CategoryMenu(catalog, categoryId) { categoryId = it }
                 ListFilterMenu(listFilter) { listFilter = it }
                 SortMenu(sort) { sort = it }
-            },
-        )
+            }, colors = com.movieroulettetuesday.app.holiday.holidayTheme2027TopAppBarColors())
         if (catalog == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

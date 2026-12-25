@@ -128,7 +128,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
             ToggleRow("Spin sound", Icons.Filled.MusicNote, state.tickSound, actions.setTickSound, "settings-tick-sound")
             ToggleRow("Haptics", Icons.Filled.Vibration, state.haptics, actions.setHaptics, "settings-haptics")
         }
-        Section("Holidays", "Snow and wheel lights run Dec 1 through Jan 1. On some phones the home-screen icon moves back to the app drawer when the icon changes.") {
+        Section("Holidays", "Snow and wheel lights run Dec 1 through Dec 30. Seasonal themes: New Year Dec 31 through Jan 2, St. Patrick's Day Mar 14 through Mar 18, 2027, Easter Mar 21 through Mar 29, 2027, Independence Day Jun 28 through Jul 5, 2027, Halloween Oct 17 through Nov 1, 2027, and Thanksgiving Nov 19 through Nov 28, 2027. On some phones the home-screen icon moves back to the app drawer when the icon changes.") {
             ToggleRow("Holiday theme", Icons.Filled.AcUnit, state.holidayTheme, actions.setHolidayTheme, "settings-holiday-theme")
             ToggleRow("Holiday app icon", Icons.Filled.Celebration, state.holidayIcon, actions.setHolidayIcon, "settings-holiday-icon")
         }
@@ -242,7 +242,7 @@ fun CreditsScreen(versionString: String, onBack: () -> Unit) {
 @Composable
 private fun SettingsScaffold(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
+        TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = com.movieroulettetuesday.app.holiday.holidayTheme2027TopAppBarColors())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
