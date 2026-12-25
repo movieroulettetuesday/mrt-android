@@ -74,7 +74,8 @@ class BallDropCueTest {
         assertEquals(48192, packaged.size)
         assertEquals("146e1501763602b5b2769902119a2263891a3886209fdd61ba551a8b5250ccf6", sha256(packaged))
         assertEquals(sha256(packaged), BallDropCue.CLIP_SHA256)
-        // Timing only: the shared onsets describe the same 1.850 s clip window and 4.20 s start.
+        // The shared onsets name this same Candidate 3 clip, and describe the same 1.850 s clip window and 4.20 s start.
+        assertEquals(BallDropCue.CLIP_SHA256, sharedJson.getValue("sha256").jsonPrimitive.content)
         assertEquals(sharedJson.getValue("clipDurationS").jsonPrimitive.double, BallDropCue.CLIP_DURATION_S, 0.0)
         // Uncompressed in the APK, so MediaPlayer can open it with openRawResourceFd.
         context.resources.openRawResourceFd(BallDropCue.clipRes).use { fd ->
