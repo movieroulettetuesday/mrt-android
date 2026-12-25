@@ -140,6 +140,8 @@ data class WheelATheme(
     val pointer: Long,
     /** Opacity of the one drop shadow under the wheel. */
     val shadowOpacity: Float,
+    /** Valentine's Day 2027: velvet rim drawn with the approved four-stop gradient (outer to inner edge). */
+    val velvetRim: Boolean = false,
 ) {
     companion object {
         val Light = WheelATheme(
@@ -154,6 +156,23 @@ data class WheelATheme(
         )
 
         fun forDarkMode(dark: Boolean) = if (dark) Dark else Light
+
+        /**
+         * Valentine's Day 2027: the walnut rim and hub shift to velvet rose #6E2A3A (hub keeps its shading:
+         * same lightness, velvet hue), brass becomes champagne gold, the pointer champagne. Ball track,
+         * pockets and slices are unchanged.
+         */
+        fun valentines(dark: Boolean): WheelATheme = if (dark) {
+            Dark.copy(
+                rimOuter = 0xFF441A24, rimInner = 0xFF732B3C, metal = 0xFFCDA155, metalHighlight = 0xFFF6E6C4,
+                hubOuter = 0xFF491C27, hubInner = 0xFF7C3042, pointer = 0xFFE7CB96, velvetRim = true,
+            )
+        } else {
+            Light.copy(
+                rimOuter = 0xFF441A24, rimInner = 0xFF732B3C, metal = 0xFFBB8F45, metalHighlight = 0xFFF6E6C4,
+                hubOuter = 0xFF491C27, hubInner = 0xFF7C3042, pointer = 0xFFE1C18B, velvetRim = true,
+            )
+        }
 
         const val BALL = 0xFFF5F2EA
         const val BALL_HIGHLIGHT = 0xFFFFFFFF
@@ -317,7 +336,11 @@ fun RouletteWheelA(
 
     val measurer = rememberTextMeasurer()
     val dark = LocalDarkTheme.current
-    val theme = WheelATheme.forDarkMode(dark)
+    val theme = if (com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active) {
+        WheelATheme.valentines(dark)
+    } else {
+        WheelATheme.forDarkMode(dark)
+    }
     val hexes = categories.map { it.displayHex }
     val pointerLabel = categories.getOrNull(geometry.segmentIndex(rotation))?.name
     val canStop = spin != null && spin.stop == null && onStop != null
@@ -414,6 +437,23 @@ private fun sectorPath(c: Offset, r0: Float, r1: Float, a0: Double, a1: Double) 
     close()
 }
 
+/** Valentine's velvet rim: #732B3C at the inner edge (0.90R) to #441A24 at the outer edge, four even stops. */
+private fun velvetRimBrush(c: Offset, r: Float): Brush {
+    val inner = WheelATheme.RIM_INNER_RADIUS
+    val stops = com.movieroulettetuesday.app.holiday.ValentinesPalette.RimGradient // outer -> inner
+    val n = stops.size - 1
+    // Stops must ascend by fraction: inner edge first, outer edge last.
+    return Brush.radialGradient(
+        0f to stops[n],
+        *(n downTo 0).map { i ->
+            val f = inner + (1f - inner) * (n - i) / n
+            f to stops[i]
+        }.toTypedArray(),
+        center = c,
+        radius = r,
+    )
+}
+
 /** Radial gradient from [inner] at radius r0 to [outer] at r1 (iOS `.radialGradient(startRadius:endRadius:)`). */
 private fun ringBrush(c: Offset, r0: Float, r1: Float, inner: Color, outer: Color) =
     Brush.radialGradient(0f to inner, (r0 / r1) to inner, 1f to outer, center = c, radius = r1)
@@ -430,7 +470,8 @@ private fun DrawScope.drawWheelABowl(theme: WheelATheme) {
         }
         canvas.nativeCanvas.drawCircle(c.x, c.y + r * WheelATheme.SHADOW_OFFSET_Y, r, paint)
     }
-    drawPath(ringPath(c, r * WheelATheme.RIM_INNER_RADIUS, r), ringBrush(c, r * WheelATheme.RIM_INNER_RADIUS, r, Color(theme.rimInner), Color(theme.rimOuter)))
+    val rimBrush = if (theme.velvetRim) velvetRimBrush(c, r) else ringBrush(c, r * WheelATheme.RIM_INNER_RADIUS, r, Color(theme.rimInner), Color(theme.rimOuter))
+    drawPath(ringPath(c, r * WheelATheme.RIM_INNER_RADIUS, r), rimBrush)
     val grain = Path()
     var a = 0.0
     while (a < 360.0) {

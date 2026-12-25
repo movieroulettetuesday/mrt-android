@@ -63,8 +63,11 @@ fun EnrichmentSynopsisBlock(
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalDarkTheme.current
-    val chipBg = EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
-    val chipFg = if (dark) BrandColors.TealDark else BrandColors.TealLight
+    // Valentine's Day 2027: movie page tag chips turn blush with deep rose text (approved palette).
+    val valentines = com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active
+    val vp = com.movieroulettetuesday.app.holiday.valentinesPalette()
+    val chipBg = if (valentines) vp.chipFill else EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
+    val chipFg = if (valentines) vp.chipText else if (dark) BrandColors.TealDark else BrandColors.TealLight
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (enrichment.synopsis.isNotBlank()) {

@@ -62,7 +62,7 @@ fun TopTabBar(
                     Row(
                         Modifier
                             .clip(CircleShape)
-                            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .background(if (selected) (com.movieroulettetuesday.app.holiday.valentinesAccentOrNull() ?: MaterialTheme.colorScheme.primary) else Color.Transparent)
                             .selectable(selected, role = Role.Tab, onClick = { onSelect(dest) })
                             .heightIn(min = 36.dp)
                             .padding(horizontal = 18.dp, vertical = 6.dp)

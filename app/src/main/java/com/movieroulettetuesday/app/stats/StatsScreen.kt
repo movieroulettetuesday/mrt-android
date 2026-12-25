@@ -61,7 +61,7 @@ fun StatsScreen(
     val snap = StatsSnapshot.of(log, catalog)
     val mine = PersonalRatingsSummary.of(ratings, catalog)
     Column(modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Stats") })
+        TopAppBar(title = { Text("Stats") }, colors = com.movieroulettetuesday.app.holiday.valentinesTopAppBarColors())
         if (snap.totalSpins == 0 && mine.ratedCount == 0 && mine.watchlistCount == 0 && mine.watchedCount == 0) {
             Box(Modifier.fillMaxSize().padding(24.dp).testTag("stats-empty"), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
