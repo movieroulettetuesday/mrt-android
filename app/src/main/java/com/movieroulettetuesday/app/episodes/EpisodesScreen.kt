@@ -277,7 +277,8 @@ private fun GroupHeader(group: EpisodeGroup, expanded: Boolean, onToggle: () -> 
 @Composable
 private fun EpisodeRow(episode: PodcastEpisode, catalog: MovieCatalog?, showArtwork: String?, selected: Boolean = false, onClick: () -> Unit) {
     val movie = catalog?.movieForEpisodeGuid(episode.guid)
-    Row(Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 10.dp).testTag("episode-row-${episode.guid}")) {
+    Row(Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 10.dp).testTag("episode-row-${episode.guid}"),
+        verticalAlignment = Alignment.CenterVertically) {
         ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = 10.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -293,6 +294,10 @@ private fun EpisodeRow(episode: PodcastEpisode, catalog: MovieCatalog?, showArtw
             if (movie != null) {
                 Text(catalog.subtitle(movie), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
+        }
+        // 1.4: in-app playback (hidden only when the feed item has no audio enclosure).
+        if (episode.audioURL != null) {
+            com.movieroulettetuesday.app.episodes.playback.EpisodeRowPlayButton(episode, Modifier.align(Alignment.CenterVertically))
         }
     }
 }

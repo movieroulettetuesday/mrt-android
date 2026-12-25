@@ -14,6 +14,7 @@ import com.movieroulettetuesday.app.notifications.WhereToWatchSchedule
 import com.movieroulettetuesday.app.notifications.NewEpisodeSchedule
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
@@ -477,9 +478,15 @@ private fun MrtAppContent(layout: WindowLayout) {
             }
         }
     }
+    // 1.4: tapping the mini-player opens the playing episode.
+    val openPlayingEpisode: (String) -> Unit = { app.pendingEpisode.value = it }
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.movieroulettetuesday.app.episodes.playback.LocalEpisodePlayer provides app.episodePlayer,
+    ) {
     if (regular) {
         // Medium / expanded: iPad-style top tab bar (iPadOS 18 `TabView` at regular width).
         Scaffold(
+            bottomBar = { com.movieroulettetuesday.app.episodes.playback.EpisodeMiniPlayer(openPlayingEpisode) },
             topBar = {
                 TopTabBar(
                     isSelected = { dest -> current?.hierarchy?.any { it.route == dest.route } == true },
@@ -491,6 +498,8 @@ private fun MrtAppContent(layout: WindowLayout) {
     } else {
         Scaffold(
             bottomBar = {
+              Column {
+                com.movieroulettetuesday.app.episodes.playback.EpisodeMiniPlayer(openPlayingEpisode)
                 NavigationBar(Modifier.testTag("nav-bar")) {
                     TopLevelDestination.entries.forEach { dest ->
                         NavigationBarItem(
@@ -502,8 +511,10 @@ private fun MrtAppContent(layout: WindowLayout) {
                         )
                     }
                 }
+              }
             },
         ) { padding -> host(Modifier.padding(padding)) }
+    }
     }
     if (suggestOpen) {
         AppSuggestSheet(app, rememberMoviesInputs(app).catalog?.categories.orEmpty(), initialTitle = "", onDismiss = { suggestOpen = false })
