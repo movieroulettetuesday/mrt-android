@@ -151,7 +151,9 @@ fun HolidaySkinProvider(
         today = { currentToday() },
     )
     val skin = HolidaySkin.resolve(motion.festive, themeOn, motion.reduceMotion, motion.powerSave)
+    val holiday2027 = HolidayTheme2027Skin.resolve(motion.today, themeOn, motion.reduceMotion, motion.powerSave)
     CompositionLocalProvider(
+        LocalHolidayTheme2027 provides holiday2027,
         LocalHolidaySkin provides skin,
         LocalHolidayToday provides motion.today,
         LocalHolidayResumeCount provides motion.resumeCount,

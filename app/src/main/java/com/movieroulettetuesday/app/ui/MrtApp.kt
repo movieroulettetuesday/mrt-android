@@ -30,6 +30,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import com.movieroulettetuesday.app.holiday.holidayTheme2027Background
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -254,7 +258,7 @@ class PaneSelection(
 
 @Composable
 fun MrtApp() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().holidayTheme2027Background()) {
         val layout = remember(maxWidth, maxHeight) { WindowLayout(maxWidth.value, maxHeight.value) }
         CompositionLocalProvider(LocalWindowLayout provides layout) {
             MrtAppContent(layout)
@@ -480,6 +484,7 @@ private fun MrtAppContent(layout: WindowLayout) {
     if (regular) {
         // Medium / expanded: iPad-style top tab bar (iPadOS 18 `TabView` at regular width).
         Scaffold(
+            containerColor = mrtScaffoldColor(),
             topBar = {
                 TopTabBar(
                     isSelected = { dest -> current?.hierarchy?.any { it.route == dest.route } == true },
@@ -490,15 +495,26 @@ private fun MrtAppContent(layout: WindowLayout) {
         ) { padding -> host(Modifier.padding(padding)) }
     } else {
         Scaffold(
+            containerColor = mrtScaffoldColor(),
             bottomBar = {
                 NavigationBar(Modifier.testTag("nav-bar")) {
                     TopLevelDestination.entries.forEach { dest ->
+                        val hAccent = com.movieroulettetuesday.app.holiday.holidayTheme2027AccentOrNull()
                         NavigationBarItem(
                             selected = current?.hierarchy?.any { it.route == dest.route } == true,
                             onClick = { openTab(dest) },
                             icon = { TabIcon(dest, badge) },
                             label = { Text(stringResource(dest.label)) },
                             modifier = Modifier.testTag("tab-${dest.route}"),
+                            colors = if (hAccent != null) {
+                                NavigationBarItemDefaults.colors(
+                                    selectedIconColor = hAccent,
+                                    selectedTextColor = hAccent,
+                                    indicatorColor = hAccent.copy(alpha = 0.16f),
+                                )
+                            } else {
+                                NavigationBarItemDefaults.colors()
+                            },
                         )
                     }
                 }
@@ -955,3 +971,9 @@ fun PlaceholderScreen(dest: TopLevelDestination) {
         Text(stringResource(dest.label))
     }
 }
+
+/** Scaffold background: transparent over the 2027 holiday gradient while a theme is on, else the default. */
+@Composable
+private fun mrtScaffoldColor(): Color =
+    if (com.movieroulettetuesday.app.holiday.LocalHolidayTheme2027.current.active) Color.Transparent
+    else MaterialTheme.colorScheme.background

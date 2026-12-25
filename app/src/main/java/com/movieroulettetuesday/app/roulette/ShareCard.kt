@@ -52,6 +52,8 @@ data class ShareCardSpec(
      * Empty leaves the wheel out.
      */
     val categories: List<RouletteCategory> = emptyList(),
+    /** 2027 holiday theme (Holiday theme on, date in a holiday window): holiday Wheel A and background. Not on jackpot cards. */
+    val holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null,
 ) {
     companion object {
         /** Same fields iOS `ShareCardRenderer.image(for:episodeText:)` reads from a reveal. */
@@ -60,6 +62,7 @@ data class ShareCardSpec(
             episodesByGUID: Map<String, PodcastEpisode> = emptyMap(),
             isDark: Boolean = false,
             categories: List<RouletteCategory> = emptyList(),
+            holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null,
         ) = ShareCardSpec(
             title = reveal.movie.title,
             year = reveal.movie.year,
@@ -69,6 +72,7 @@ data class ShareCardSpec(
             isJackpot = reveal.isJackpot,
             isDark = isDark,
             categories = categories,
+            holiday2027 = holiday2027,
         )
     }
 }
@@ -188,7 +192,10 @@ object ShareCardRenderer {
         val accent = if (dark) HEADING_DARK else HEADING_LIGHT
 
         // Background gradient (CleanProColors: dark for dark mode & jackpot, light for light mode).
-        val stops = (if (dark) SharedPalette.CleanPro.backgroundDark else SharedPalette.CleanPro.backgroundLight).map(::hex)
+        val holiday = if (jackpot) null else spec.holiday2027
+        val hp = holiday?.palette(dark)
+        val stops = if (hp != null) listOf(hp.backgroundTop.toArgb(), hp.backgroundBottom.toArgb())
+        else (if (dark) SharedPalette.CleanPro.backgroundDark else SharedPalette.CleanPro.backgroundLight).map(::hex)
         val bg = Paint().apply { shader = LinearGradient(0f, 0f, 0f, H, stops.first(), stops.last(), Shader.TileMode.CLAMP) }
         c.drawRect(0f, 0f, W, H, bg)
 
@@ -263,7 +270,7 @@ object ShareCardRenderer {
 
         if (wheelSize > 0f) {
             val wheelTop = headerBottom + WHEEL_TOP_GAP
-            drawStaticWheelA(c, W / 2f, wheelTop + wheelSize / 2f, wheelSize / 2f, dark, slices)
+            drawStaticWheelA(c, W / 2f, wheelTop + wheelSize / 2f, wheelSize / 2f, dark, slices, holiday)
             info.wheelDrawn = true
             info.wheelTop = wheelTop * SCALE
             info.wheelSize = wheelSize * SCALE
@@ -357,12 +364,12 @@ object ShareCardRenderer {
      */
     private data class StaticWheelSlice(val name: String, val hex: String, val weight: Double?)
 
-    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean, categories: List<RouletteCategory>) {
+    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean, categories: List<RouletteCategory>, holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null) {
         val slices = categories.map { StaticWheelSlice(it.name, it.displayHex, it.weight) }
         val geometry = WheelGeometry.fromWeights(slices.map { it.weight })
         // iOS `WheelAStaticArt`: the Horror pocket rests under the 12 o'clock pointer.
         val pocket = categories.indexOfFirst { it.id == "cat-horror" }.coerceAtLeast(0)
-        val theme = WheelATheme.forDarkMode(dark)
+        val theme = if (holiday2027 != null) WheelATheme.holiday2027(holiday2027, dark) else WheelATheme.forDarkMode(dark)
         val metal = theme.metal.toInt()
         val metalHighlight = theme.metalHighlight.toInt()
 
@@ -393,7 +400,18 @@ object ShareCardRenderer {
         c.drawCircle(cx, cy + r * WheelATheme.SHADOW_OFFSET_Y, r, shadowPaint)
 
         val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = ringShader(r * WheelATheme.RIM_INNER_RADIUS, r, theme.rimInner.toInt(), theme.rimOuter.toInt())
+            shader = if (theme.rimStops.size >= 2) {
+                val g = theme.rimStops.map { it.toInt() } // outer -> inner
+                val innerF = WheelATheme.RIM_INNER_RADIUS
+                RadialGradient(
+                    cx, cy, r,
+                    intArrayOf(g[3], g[3], g[2], g[1], g[0]),
+                    floatArrayOf(0f, innerF, innerF + (1f - innerF) / 3f, innerF + 2f * (1f - innerF) / 3f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            } else {
+                ringShader(r * WheelATheme.RIM_INNER_RADIUS, r, theme.rimInner.toInt(), theme.rimOuter.toInt())
+            }
         }
         c.drawPath(ringPath(r * WheelATheme.RIM_INNER_RADIUS, r), rimPaint)
 

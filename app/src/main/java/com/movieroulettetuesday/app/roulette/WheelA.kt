@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -140,6 +141,8 @@ data class WheelATheme(
     val pointer: Long,
     /** Opacity of the one drop shadow under the wheel. */
     val shadowOpacity: Float,
+    /** 2027 holiday themes: rim gradient stops, outer edge to inner edge. Empty keeps the two-stop rim. */
+    val rimStops: List<Long> = emptyList(),
 ) {
     companion object {
         val Light = WheelATheme(
@@ -154,6 +157,23 @@ data class WheelATheme(
         )
 
         fun forDarkMode(dark: Boolean) = if (dark) Dark else Light
+
+        /**
+         * 2027 holiday theme: the walnut rim and hub shift to the holiday hue (grain and shading kept),
+         * the brass bead, spokes, hub metal and frets take the holiday metal, and the pointer the holiday
+         * pointer. Ball track, pockets and slices are unchanged. Metal highlights stay as in 1.3.
+         */
+        fun holiday2027(theme: com.movieroulettetuesday.app.holiday.HolidayTheme2027, dark: Boolean): WheelATheme {
+            val p = theme.palette(dark)
+            val base = forDarkMode(dark)
+            val stops = p.rimStops.map { it.argbLong() }
+            return base.copy(
+                rimOuter = stops.first(), rimInner = stops.last(),
+                metal = p.metal.argbLong(), pointer = p.pointer.argbLong(),
+                hubOuter = p.hubOuter.argbLong(), hubInner = p.hubInner.argbLong(),
+                rimStops = stops,
+            )
+        }
 
         const val BALL = 0xFFF5F2EA
         const val BALL_HIGHLIGHT = 0xFFFFFFFF
@@ -317,7 +337,8 @@ fun RouletteWheelA(
 
     val measurer = rememberTextMeasurer()
     val dark = LocalDarkTheme.current
-    val theme = WheelATheme.forDarkMode(dark)
+    val holiday2027 = com.movieroulettetuesday.app.holiday.LocalHolidayTheme2027.current.theme
+    val theme = if (holiday2027 != null) WheelATheme.holiday2027(holiday2027, dark) else WheelATheme.forDarkMode(dark)
     val hexes = categories.map { it.displayHex }
     val pointerLabel = categories.getOrNull(geometry.segmentIndex(rotation))?.name
     val canStop = spin != null && spin.stop == null && onStop != null
@@ -414,6 +435,24 @@ private fun sectorPath(c: Offset, r0: Float, r1: Float, a0: Double, a1: Double) 
     close()
 }
 
+/** Holiday rim: the last (inner) stop at the inner edge (0.90R) to the first (outer) stop at the outer edge, even stops. */
+private fun holidayRimBrush(c: Offset, r: Float, stops: List<Long>): Brush {
+    val inner = WheelATheme.RIM_INNER_RADIUS
+    val n = stops.size - 1
+    // Stops must ascend by fraction: inner edge first, outer edge last.
+    return Brush.radialGradient(
+        0f to Color(stops[n]),
+        *(n downTo 0).map { i ->
+            val f = inner + (1f - inner) * (n - i) / n
+            f to Color(stops[i])
+        }.toTypedArray(),
+        center = c,
+        radius = r,
+    )
+}
+
+private fun androidx.compose.ui.graphics.Color.argbLong(): Long = toArgb().toLong() and 0xFFFFFFFFL
+
 /** Radial gradient from [inner] at radius r0 to [outer] at r1 (iOS `.radialGradient(startRadius:endRadius:)`). */
 private fun ringBrush(c: Offset, r0: Float, r1: Float, inner: Color, outer: Color) =
     Brush.radialGradient(0f to inner, (r0 / r1) to inner, 1f to outer, center = c, radius = r1)
@@ -430,7 +469,8 @@ private fun DrawScope.drawWheelABowl(theme: WheelATheme) {
         }
         canvas.nativeCanvas.drawCircle(c.x, c.y + r * WheelATheme.SHADOW_OFFSET_Y, r, paint)
     }
-    drawPath(ringPath(c, r * WheelATheme.RIM_INNER_RADIUS, r), ringBrush(c, r * WheelATheme.RIM_INNER_RADIUS, r, Color(theme.rimInner), Color(theme.rimOuter)))
+    val rimBrush = if (theme.rimStops.size >= 2) holidayRimBrush(c, r, theme.rimStops) else ringBrush(c, r * WheelATheme.RIM_INNER_RADIUS, r, Color(theme.rimInner), Color(theme.rimOuter))
+    drawPath(ringPath(c, r * WheelATheme.RIM_INNER_RADIUS, r), rimBrush)
     val grain = Path()
     var a = 0.0
     while (a < 360.0) {
