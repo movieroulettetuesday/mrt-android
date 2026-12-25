@@ -132,6 +132,27 @@ class MrtApplication : Application() {
     /** Local app settings (iOS UserDefaults / @AppStorage). */
     val settings: KeyValueStore by lazy { PrefsKeyValueStore.of(this) }
 
+    /**
+     * 1.4 in-app episode playback: one player for the process, so it keeps playing across tabs,
+     * screens and rotation. Tests swap in a fake engine through [episodePlayerFactory].
+     */
+    var episodePlayerFactory: ((android.content.Context) -> com.movieroulettetuesday.app.episodes.playback.EpisodePlayerController)? = null
+
+    val episodePlayer: com.movieroulettetuesday.app.episodes.playback.EpisodePlayerController by lazy {
+        episodePlayerFactory?.invoke(this) ?: run {
+            lateinit var controller: com.movieroulettetuesday.app.episodes.playback.EpisodePlayerController
+            val focus = com.movieroulettetuesday.app.episodes.playback.AndroidEpisodeAudioFocus(this) { controller.onFocusChange(it) }
+            controller = com.movieroulettetuesday.app.episodes.playback.EpisodePlayerController(
+                engine = com.movieroulettetuesday.app.episodes.playback.MediaPlayerEpisodeAudioEngine(),
+                focus = focus,
+                noisy = com.movieroulettetuesday.app.episodes.playback.AndroidNoisyOutputMonitor(this),
+                scope = appScope,
+                pollPosition = !isUnderTest,
+            )
+            controller
+        }
+    }
+
     /** Buzzsprout feed; offline (no fetch, no cache) under tests. */
     val episodeRepository: EpisodeRepository by lazy {
         EpisodeRepository(

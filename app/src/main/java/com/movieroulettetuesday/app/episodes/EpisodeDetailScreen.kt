@@ -101,6 +101,10 @@ fun EpisodeDetailScreen(
                         episode.pubDate?.let { Text(EpisodeDates.short(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
+                // 1.4: play this episode inside the app (external listen links stay below).
+                if (episode.audioURL != null) {
+                    com.movieroulettetuesday.app.episodes.playback.EpisodeDetailPlayback(episode)
+                }
                 if (episode.displaySummary.isNotEmpty() || episode.fanMailURL != null) {
                     MrtSection("About") {
                         if (episode.displaySummary.isNotEmpty()) {
