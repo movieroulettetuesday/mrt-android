@@ -141,8 +141,7 @@ fun EpisodesScreen(
                 if (state.loadState == EpisodeRepository.LoadState.Loaded(fromCache = true)) {
                     Text("Offline", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 16.dp).testTag("episodes-offline"))
                 }
-            },
-        )
+            }, colors = com.movieroulettetuesday.app.holiday.valentinesTopAppBarColors())
         val ls = state.loadState
         when {
             state.episodes.isEmpty() && (ls is EpisodeRepository.LoadState.Idle || ls is EpisodeRepository.LoadState.Loading) ->

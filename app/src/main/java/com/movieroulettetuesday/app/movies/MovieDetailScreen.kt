@@ -107,8 +107,7 @@ fun MovieDetailScreen(
     Column(modifier.fillMaxSize().testTag("movie-detail")) {
         TopAppBar(
             title = { Text(movie?.title ?: "Movie", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-        )
+            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = com.movieroulettetuesday.app.holiday.valentinesTopAppBarColors())
         if (movie == null || catalog == null) {
             Text("Movie Not Found", Modifier.padding(24.dp))
             return@Column
