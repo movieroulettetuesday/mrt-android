@@ -10,17 +10,20 @@ import org.junit.Test
 class HolidaySeasonTest {
     private fun d(y: Int, m: Int, day: Int) = LocalDate.of(y, m, day)
 
-    @Test fun festiveFromDec1ThroughJan1() {
+    @Test fun festiveFromDec1ThroughDec30() {
         assertFalse(HolidaySeason.isFestive(d(2026, 11, 30)))
         assertTrue(HolidaySeason.isFestive(d(2026, 12, 1)))
-        assertTrue(HolidaySeason.isFestive(d(2026, 12, 31)))
-        assertTrue(HolidaySeason.isFestive(d(2027, 1, 1)))
+        assertTrue(HolidaySeason.isFestive(d(2026, 12, 30)))
+        assertFalse(HolidaySeason.isFestive(d(2026, 12, 31)))
+        assertFalse(HolidaySeason.isFestive(d(2027, 1, 1)))
         assertFalse(HolidaySeason.isFestive(d(2027, 1, 2)))
     }
 
     @Test fun seasonIsDecembersYear() {
         assertEquals(2026, HolidaySeason.seasonOf(d(2026, 12, 15)))
-        assertEquals(2026, HolidaySeason.seasonOf(d(2027, 1, 1)))
+        assertEquals(2026, HolidaySeason.seasonOf(d(2026, 12, 30)))
+        assertNull(HolidaySeason.seasonOf(d(2026, 12, 31)))
+        assertNull(HolidaySeason.seasonOf(d(2027, 1, 1)))
         assertNull(HolidaySeason.seasonOf(d(2027, 1, 2)))
         assertEquals(2026, HolidaySeason.latestSeason(d(2027, 3, 4)))
     }
@@ -34,8 +37,12 @@ class HolidaySeasonTest {
     }
 
     @Test fun revertAskedAfterSeasonOnlyWhileHolidayIconOn() {
-        assertFalse(HolidaySeason.shouldOfferRevert(d(2027, 1, 1), true, null))
+        assertFalse(HolidaySeason.shouldOfferRevert(d(2026, 12, 30), true, null))
+        assertTrue(HolidaySeason.shouldOfferRevert(d(2026, 12, 31), true, null))
+        assertTrue(HolidaySeason.shouldOfferRevert(d(2027, 1, 1), true, null))
         assertTrue(HolidaySeason.shouldOfferRevert(d(2027, 1, 2), true, null))
+        assertFalse(HolidaySeason.shouldOfferIcon(d(2026, 12, 31), false, null))
+        assertFalse(HolidaySeason.shouldOfferIcon(d(2027, 1, 1), false, null))
         assertFalse(HolidaySeason.shouldOfferRevert(d(2027, 1, 2), true, 2026))
         assertFalse(HolidaySeason.shouldOfferRevert(d(2027, 1, 2), false, null))
     }

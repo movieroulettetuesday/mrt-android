@@ -41,14 +41,14 @@ class HolidayThemes2027UiTest {
 
     @After fun tearDown() = scope.cancel()
 
-    private fun roulette(date: LocalDate, themeOn: Boolean = true, dark: Boolean = false) {
+    private fun roulette(date: LocalDate, themeOn: Boolean = true, dark: Boolean = false, style: WheelStyle? = WheelStyle.WheelA) {
         val vm = RouletteViewModel(
             MutableStateFlow(CatalogRepository.State.Loaded(RouletteFixtures.catalog)), SpinHistoryStore(null), scope,
         )
         compose.setContent {
             MrtTheme(darkTheme = dark) {
                 HolidaySkinProvider(themeOn = themeOn, today = { date }) {
-                    RouletteScreen(vm, wheelStyle = WheelStyle.WheelA)
+                    if (style == null) RouletteScreen(vm) else RouletteScreen(vm, wheelStyle = style)
                 }
             }
         }
@@ -88,6 +88,48 @@ class HolidayThemes2027UiTest {
 
     @Test fun badgeHiddenOnStPatricksDay2028() { roulette(LocalDate.of(2028, 3, 17)); badgeHidden() }
 
+    private fun decemberSkinShown() {
+        compose.onNodeWithTag("holiday-snow").assertExists()
+        compose.onNodeWithTag("holiday-lights").assertExists()
+        compose.onNodeWithText("Happy holidays!", substring = true).assertExists()
+    }
+
+    private fun decemberSkinHidden() {
+        compose.onNodeWithTag("holiday-snow").assertDoesNotExist()
+        compose.onNodeWithTag("holiday-lights").assertDoesNotExist()
+        compose.onNodeWithText("Happy holidays!", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun dec30ShowsDecemberSkinAndNotNewYear() {
+        roulette(LocalDate.of(2026, 12, 30), style = null)
+        decemberSkinShown()
+        badgeHidden()
+    }
+
+    @Test fun dec31ShowsNewYearOnlyWithoutDecemberSkin() {
+        roulette(LocalDate.of(2026, 12, 31), style = null)
+        badgeShown("New Year")
+        decemberSkinHidden()
+    }
+
+    @Test fun jan1ShowsNewYearOnlyWithoutDecemberSkin() {
+        roulette(LocalDate.of(2027, 1, 1), style = null, dark = true)
+        badgeShown("New Year")
+        decemberSkinHidden()
+    }
+
+    @Test fun jan2ShowsNewYearOnlyWithoutDecemberSkin() {
+        roulette(LocalDate.of(2027, 1, 2), style = null)
+        badgeShown("New Year")
+        decemberSkinHidden()
+    }
+
+    @Test fun dec31Of2027ShowsNewYearOnlyWithoutDecemberSkin() {
+        roulette(LocalDate.of(2027, 12, 31), style = null)
+        badgeShown("New Year")
+        decemberSkinHidden()
+    }
+
     @Test fun settingsHolidaysFooterListsThe2027Windows() {
         compose.setContent {
             MrtTheme {
@@ -100,7 +142,7 @@ class HolidayThemes2027UiTest {
                 )
             }
         }
-        compose.onNodeWithText("Dec 1 through Jan 1", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Dec 1 through Dec 30", substring = true).performScrollTo().assertIsDisplayed()
         for (text in listOf(
             "New Year Dec 31 through Jan 2",
             "St. Patrick's Day Mar 14 through Mar 18, 2027",

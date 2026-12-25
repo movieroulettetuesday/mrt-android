@@ -34,13 +34,13 @@ class HolidayIconPromptResumeTest {
     }
 
     @Test fun resumeShowsRevertWhenSeasonEndsWhileBackgrounded() {
-        var clock = LocalDate.of(2027, 1, 1)
+        var clock = LocalDate.of(2026, 12, 30)
         setHost(clock = { clock }, holidayIcon = true)
         compose.onNodeWithTag("holiday-revert").assertDoesNotExist()
         compose.onNodeWithTag("holiday-offer").assertDoesNotExist()
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
-        clock = LocalDate.of(2027, 1, 2)
+        clock = LocalDate.of(2026, 12, 31)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         waitForTag("holiday-revert", exists = true)
         compose.onNodeWithTag("holiday-offer").assertDoesNotExist()

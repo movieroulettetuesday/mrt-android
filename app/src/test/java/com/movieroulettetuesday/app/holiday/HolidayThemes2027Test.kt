@@ -86,11 +86,16 @@ class HolidayThemes2027Test {
         assertNull(HolidayTheme2027.forDate(d(2027, 2, 14)))
     }
 
-    @Test fun decemberSkinDatesAreUnchanged() {
+    @Test fun decemberSkinEndsDec30AndNewYearOwnsDec31ThroughJan2() {
         assertTrue(HolidaySeason.isFestive(d(2026, 12, 1)))
-        assertTrue(HolidaySeason.isFestive(d(2026, 12, 31)))
-        assertTrue(HolidaySeason.isFestive(d(2027, 1, 1)))
-        assertFalse(HolidaySeason.isFestive(d(2027, 1, 2)))
+        assertTrue(HolidaySeason.isFestive(d(2026, 12, 30)))
+        assertNull(HolidayTheme2027.forDate(d(2026, 12, 30)))
+        for (day in listOf(d(2026, 12, 31), d(2027, 1, 1), d(2027, 1, 2), d(2027, 12, 31), d(2028, 1, 1), d(2028, 1, 2))) {
+            assertFalse("$day December skin", HolidaySeason.isFestive(day))
+            assertEquals("$day", HolidayTheme2027.NEW_YEAR, HolidayTheme2027.forDate(day))
+        }
+        assertTrue(HolidaySeason.isFestive(d(2027, 12, 30)))
+        assertNull(HolidayTheme2027.forDate(d(2027, 12, 30)))
     }
 
     @Test fun holidayThemeToggleOptsOutOfAllSix() {
