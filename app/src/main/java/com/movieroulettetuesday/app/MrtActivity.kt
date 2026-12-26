@@ -43,6 +43,12 @@ class MrtActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        // 1.4: app going to the background: keep the episode's resume position.
+        (application as MrtApplication).episodePlayer.persistPosition()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         // 1.4: the activity is really going away (not a rotation): release the episode player.
         if (isFinishing) (application as MrtApplication).episodePlayer.release()

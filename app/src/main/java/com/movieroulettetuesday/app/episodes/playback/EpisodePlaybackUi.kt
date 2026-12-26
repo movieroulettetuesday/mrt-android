@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward30
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -43,6 +44,9 @@ import com.movieroulettetuesday.app.episodes.PodcastEpisode
 
 /** The app-wide player, or null where playback isn't wired (previews, older tests). */
 val LocalEpisodePlayer = compositionLocalOf<EpisodePlayerController?> { null }
+
+/** 1.4: opens the full player sheet (hosted once by MrtApp); null where it isn't hosted. */
+val LocalOpenFullPlayer = compositionLocalOf<(() -> Unit)?> { null }
 
 private fun label(state: EpisodePlayerState, guid: String): String = when {
     !state.isCurrent(guid) -> "Play episode"
@@ -88,6 +92,9 @@ fun EpisodeDetailPlayback(episode: PodcastEpisode, modifier: Modifier = Modifier
         }
         if (active) {
             PlaybackControls(state, player, tagPrefix = "detail")
+            LocalOpenFullPlayer.current?.let { open ->
+                TextButton(onClick = open, modifier = Modifier.testTag("episode-detail-full-player")) { Text("Full Player") }
+            }
         }
     }
 }
@@ -187,6 +194,11 @@ fun EpisodeMiniPlayer(onOpenEpisode: (String) -> Unit, modifier: Modifier = Modi
                     Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
                         color = if (state.status == PlaybackStatus.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("mini-player-status"))
+                }
+                LocalOpenFullPlayer.current?.let { open ->
+                    IconButton(onClick = open, modifier = Modifier.testTag("mini-player-expand")) {
+                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Open full player")
+                    }
                 }
                 if (state.status == PlaybackStatus.Error) {
                     TextButton(onClick = { player.retry() }, modifier = Modifier.testTag("mini-player-retry")) { Text("Retry") }

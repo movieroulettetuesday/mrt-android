@@ -1,5 +1,7 @@
 package com.movieroulettetuesday.app.movies
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import com.movieroulettetuesday.app.catalog.displayColor
 import androidx.compose.foundation.background
@@ -35,6 +37,8 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,7 +53,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -128,6 +134,8 @@ fun MovieDetailScreen(
                     }
                     Text(catalog.subtitle(movie), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center)
+                    // 1.4: play the movie's podcast episode in the app.
+                    MoviePlayEpisodeButton(movie, inputs.episodesByGUID, Modifier.padding(top = 12.dp))
                     if (spins > 0) {
                         Text(if (spins == 1) "Spun 1 time" else "Spun $spins times", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("movie-spin-count"))
@@ -327,5 +335,48 @@ private fun ListenSection(movie: Movie, catalog: MovieCatalog, episodesByGUID: M
         movie.episodeIds.firstOrNull()?.let { PodcastLinks.buzzsproutEpisode(it, show) }?.let { url ->
             TextButton({ onOpen(url) }, Modifier.testTag("movie-listen-buzzsprout")) { Icon(Icons.Filled.Language, null); Text("  Open on Buzzsprout") }
         }
+    }
+}
+
+/** The movie's first episode that is in the feed and has playable audio, or null. */
+fun playableEpisodeFor(movie: Movie, episodesByGUID: Map<String, PodcastEpisode>): PodcastEpisode? =
+    movie.episodeIds.firstNotNullOfOrNull { guid -> episodesByGUID[guid]?.takeIf { !it.audioURL.isNullOrBlank() } }
+
+/**
+ * 1.4: "Play Episode" on the movie page, wired to the in-app player. Shows Pause while that episode
+ * plays and Resume while it is paused; tapping toggles play/pause when it is loaded, otherwise
+ * starts it (resuming a saved position). Hidden when the movie has no playable episode.
+ */
+@Composable
+fun MoviePlayEpisodeButton(movie: Movie, episodesByGUID: Map<String, PodcastEpisode>, modifier: Modifier = Modifier) {
+    val player = com.movieroulettetuesday.app.episodes.playback.LocalEpisodePlayer.current ?: return
+    val episode = playableEpisodeFor(movie, episodesByGUID) ?: return
+    val state by player.state.collectAsStateWithLifecycle()
+    val active = state.isCurrent(episode.guid)
+    val status = state.status
+    val playing = active && (status == com.movieroulettetuesday.app.episodes.playback.PlaybackStatus.Playing ||
+        status == com.movieroulettetuesday.app.episodes.playback.PlaybackStatus.Loading)
+    val paused = active && status == com.movieroulettetuesday.app.episodes.playback.PlaybackStatus.Paused
+    val text = when {
+        playing -> "Pause"
+        paused -> "Resume"
+        active && status == com.movieroulettetuesday.app.episodes.playback.PlaybackStatus.Error -> "Retry"
+        else -> "Play Episode"
+    }
+    val description = when {
+        playing -> "Playing ${episode.title}. Pause"
+        paused -> "Paused ${episode.title}. Resume"
+        else -> "Play episode ${episode.title}"
+    }
+    Button(
+        onClick = { player.playEpisode(episode) },
+        modifier = modifier.heightIn(min = 48.dp).testTag("movie-play-episode").semantics { contentDescription = description },
+    ) {
+        if (active && status == com.movieroulettetuesday.app.episodes.playback.PlaybackStatus.Loading) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+        } else {
+            Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, null)
+        }
+        Text(text, Modifier.padding(start = 8.dp))
     }
 }

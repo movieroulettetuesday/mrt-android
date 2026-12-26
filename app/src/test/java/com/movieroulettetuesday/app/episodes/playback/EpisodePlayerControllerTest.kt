@@ -28,6 +28,8 @@ class FakeEngine : EpisodeAudioEngine {
     override val durationMs: Long get() = 600_000
     override fun setVolume(volume: Float) { level = volume }
     override fun release() { released++ }
+    val speeds = mutableListOf<Float>()
+    override fun setSpeed(speed: Float) { speeds += speed }
 }
 
 class FakeFocus(var grant: Boolean = true) : EpisodeAudioFocus {

@@ -480,8 +480,10 @@ private fun MrtAppContent(layout: WindowLayout) {
     }
     // 1.4: tapping the mini-player opens the playing episode.
     val openPlayingEpisode: (String) -> Unit = { app.pendingEpisode.value = it }
+    var fullPlayerOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.CompositionLocalProvider(
         com.movieroulettetuesday.app.episodes.playback.LocalEpisodePlayer provides app.episodePlayer,
+        com.movieroulettetuesday.app.episodes.playback.LocalOpenFullPlayer provides { fullPlayerOpen = true },
     ) {
     if (regular) {
         // Medium / expanded: iPad-style top tab bar (iPadOS 18 `TabView` at regular width).
@@ -515,6 +517,12 @@ private fun MrtAppContent(layout: WindowLayout) {
             },
         ) { padding -> host(Modifier.padding(padding)) }
     }
+    }
+    if (fullPlayerOpen) {
+        com.movieroulettetuesday.app.episodes.playback.EpisodeFullPlayerSheet(
+            onDismiss = { fullPlayerOpen = false },
+            onOpenEpisode = openPlayingEpisode,
+        )
     }
     if (suggestOpen) {
         AppSuggestSheet(app, rememberMoviesInputs(app).catalog?.categories.orEmpty(), initialTitle = "", onDismiss = { suggestOpen = false })
