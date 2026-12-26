@@ -74,6 +74,7 @@ import com.movieroulettetuesday.app.settings.SettingsActions
 import com.movieroulettetuesday.app.settings.SettingsScreen
 import com.movieroulettetuesday.app.settings.SettingsState
 import com.movieroulettetuesday.app.stats.StatsScreen
+import com.movieroulettetuesday.app.mail.WriteToTheShowSheet
 import com.movieroulettetuesday.app.suggest.SuggestMovieSheet
 import com.movieroulettetuesday.app.suggest.SuggestionRateLimit
 import androidx.compose.foundation.layout.Arrangement
@@ -271,6 +272,7 @@ private fun MrtAppContent(layout: WindowLayout) {
     val app = LocalContext.current.applicationContext as MrtApplication
     val episodesState by app.episodeRepository.state.collectAsStateWithLifecycle()
     var suggestOpen by remember { mutableStateOf(false) }
+    var mailOpen by remember { mutableStateOf(false) }
     val panes = rememberSaveable(saver = PaneSelection.Saver) { PaneSelection() }
     val regular = layout.isRegularWidth
     LaunchedEffect(Unit) {
@@ -464,7 +466,7 @@ private fun MrtAppContent(layout: WindowLayout) {
                         },
                     )
                 }
-                settingsRoutes(navController, app, onSuggest = { suggestOpen = true })
+                settingsRoutes(navController, app, onSuggest = { suggestOpen = true }, onWriteToShow = { mailOpen = true })
                 movieDetail("roulette", navController, app, linkEpisodes = true, onSelectTag = ::openMoviesWithTag)
                 episodeDetail("roulette", navController, app, linkMovie = false, onSelectTag = ::openMoviesWithTag)
             }
@@ -508,6 +510,19 @@ private fun MrtAppContent(layout: WindowLayout) {
     if (suggestOpen) {
         AppSuggestSheet(app, rememberMoviesInputs(app).catalog?.categories.orEmpty(), initialTitle = "", onDismiss = { suggestOpen = false })
     }
+    if (mailOpen) {
+        AppWriteToTheShowSheet(app, onDismiss = { mailOpen = false })
+    }
+}
+
+/** Write to the Show wired to the app: in-app send when the community server can write, email always. */
+@Composable
+private fun AppWriteToTheShowSheet(app: MrtApplication, onDismiss: () -> Unit) {
+    val community = app.community?.takeIf { it.canWrite }
+    WriteToTheShowSheet(
+        onDismiss = onDismiss,
+        sendInApp = community?.let { c -> { mail -> c.submitMail(mail, app.appVersion) } },
+    )
 }
 
 /** Suggest a Movie wired to the app: in-app send when the community server can write, email always. */
@@ -536,7 +551,7 @@ private fun TabIcon(dest: TopLevelDestination, newEpisodes: Int) {
     }
 }
 
-private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtApplication, onSuggest: () -> Unit) {
+private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtApplication, onSuggest: () -> Unit, onWriteToShow: () -> Unit) {
     composable("roulette/settings") {
         val prefs = app.preferences
         val appearance by prefs.appearance.collectAsStateWithLifecycle()
@@ -612,6 +627,7 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                 openCredits = { nav.navigate("roulette/settings/credits") },
                 openPersonalization = { nav.navigate("roulette/settings/personalization") },
                 suggest = onSuggest,
+                writeToShow = onWriteToShow,
                 deleteServerData = {
                     val c = app.community ?: return@SettingsActions
                     if (deletingServerData) return@SettingsActions

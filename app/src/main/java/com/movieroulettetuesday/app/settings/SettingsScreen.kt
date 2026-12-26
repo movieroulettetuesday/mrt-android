@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.People
@@ -112,6 +113,7 @@ class SettingsActions(
     val openCredits: () -> Unit,
     val openPersonalization: () -> Unit = {},
     val suggest: () -> Unit,
+    val writeToShow: () -> Unit = {},
     val deleteServerData: () -> Unit = {},
     val close: () -> Unit,
 )
@@ -176,8 +178,10 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
                 }
             }
         }
-        Section(null, "Send the hosts a pick for a future episode.") {
+        Section(null, "Send the hosts a pick for a future episode, or write them a note.") {
             NavRow("Suggest a movie for the show", Icons.Filled.Mail, "settings-suggest", actions.suggest)
+            HorizontalDivider()
+            NavRow("Write to the Show", Icons.Filled.Edit, "settings-write-to-show", actions.writeToShow)
         }
         Section("About", null) {
             NavRow("Credits & About", Icons.Filled.Info, "settings-credits", actions.openCredits)

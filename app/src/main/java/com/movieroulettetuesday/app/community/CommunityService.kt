@@ -314,6 +314,33 @@ class CommunityService(
     // region Suggestions & Delete My Data
 
     /** Returns null on success, or a friendly error message to show on the sheet. */
+    suspend fun submitMail(mail: com.movieroulettetuesday.app.mail.ListenerMail, appVersion: String): String? {
+        val problem = CommunityValidation.validateMail(
+            message = mail.trimmedMessage,
+            subject = mail.trimmedSubject.ifEmpty { null },
+            creditName = mail.trimmedCreditName.ifEmpty { null },
+            appVersion = appVersion.trim().ifEmpty { null },
+        )
+        if (problem != null) return "Please check your message and try again."
+        backoffMessage()?.let { return it }
+        if (!store.canWrite) return CommunityError.NotConfigured().message
+        return try {
+            store.submitMail(
+                message = mail.trimmedMessage,
+                subject = mail.trimmedSubject.ifEmpty { null },
+                creditName = mail.trimmedCreditName.ifEmpty { null },
+                appVersion = appVersion,
+            )
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            backoff.note(e)
+            friendly(e)
+        }
+    }
+
+    /** Returns null on success, or a friendly error message to show on the sheet. */
     suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String): String? {
         if (!suggestion.isValid) return "Please check the movie title and note length."
         backoffMessage()?.let { return it }
