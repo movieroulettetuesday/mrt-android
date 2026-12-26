@@ -117,4 +117,66 @@ class SettingsScreenTest {
         assertEquals("https://freesound.org/people/YleArkisto/sounds/280200/", BallDropCredit.SOURCE_URL)
         assertEquals("https://creativecommons.org/licenses/by/4.0/", BallDropCredit.LICENSE_URL)
     }
+
+    @Test
+    fun deleteServerDataHiddenWhenCommunityDisabled() {
+        compose.setContent {
+            MrtTheme {
+                SettingsScreen(
+                    SettingsState(AppearancePreference.System, haptics = true, newEpisodeAlerts = false, communityEnabled = false),
+                    SettingsActions(setAppearance = {}, setHaptics = {}, setNewEpisodeAlerts = {}, setAutoShareRatings = {}, openMyServices = {}, openCredits = {}, suggest = {}, close = {}),
+                )
+            }
+        }
+        compose.onNodeWithTag("settings-delete-server-data").assertDoesNotExist()
+        compose.onNodeWithTag("privacy-note").performScrollTo().assertTextContains("collects no personal data", substring = true)
+    }
+
+    @Test
+    fun deleteServerDataConfirmsAndShowsStatusAndShowsServerPrivacyCopy() {
+        var deleted = 0
+        compose.setContent {
+            var state by remember {
+                mutableStateOf(
+                    SettingsState(
+                        AppearancePreference.System,
+                        haptics = true,
+                        newEpisodeAlerts = false,
+                        autoShareRatings = false,
+                        communityEnabled = true,
+                    ),
+                )
+            }
+            MrtTheme {
+                SettingsScreen(
+                    state,
+                    SettingsActions(
+                        setAppearance = {},
+                        setHaptics = {},
+                        setNewEpisodeAlerts = {},
+                        setAutoShareRatings = {},
+                        openMyServices = {},
+                        openCredits = {},
+                        suggest = {},
+                        deleteServerData = {
+                            deleted++
+                            state = state.copy(deleteServerDataStatus = "Your server data was deleted.")
+                        },
+                        close = {},
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithTag("privacy-note").performScrollTo()
+            .assertTextContains("the show’s server", substring = true)
+        compose.onNodeWithTag("settings-delete-server-data").performScrollTo().performClick()
+        compose.onNodeWithTag("delete-server-data-dialog").assertIsDisplayed()
+        compose.onNodeWithTag("delete-server-data-cancel").performClick()
+        assertEquals(0, deleted)
+        compose.onNodeWithTag("settings-delete-server-data").performScrollTo().performClick()
+        compose.onNodeWithTag("delete-server-data-confirm").performClick()
+        assertEquals(1, deleted)
+        compose.onNodeWithTag("settings-delete-server-data-status").performScrollTo()
+            .assertTextContains("Your server data was deleted.", substring = true)
+    }
 }

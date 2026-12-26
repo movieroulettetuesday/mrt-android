@@ -510,7 +510,7 @@ private fun MrtAppContent(layout: WindowLayout) {
     }
 }
 
-/** Suggest a Movie wired to the app: in-app send when the community relay can write, email always. */
+/** Suggest a Movie wired to the app: in-app send when the community server can write, email always. */
 @Composable
 private fun AppSuggestSheet(app: MrtApplication, categories: List<RouletteCategory>, initialTitle: String, onDismiss: () -> Unit, onSent: () -> Unit = {}) {
     val community = app.community?.takeIf { it.canWrite }
@@ -569,10 +569,14 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
         val wtwPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             finishWtw(granted && app.episodeNotifier.canPost())
         }
+        val settingsScope = rememberCoroutineScope()
+        var deletingServerData by remember { mutableStateOf(false) }
+        var deleteServerDataStatus by remember { mutableStateOf<String?>(null) }
         SettingsScreen(
             state = SettingsState(appearance, haptics, alerts, alertNote = alertNote, whereToWatchAlerts = wtwAlerts, whereToWatchNote = wtwNote, tickSound = tickSound,
                 holidayTheme = holidayTheme, holidayIcon = holidayIcon,
-                autoShareRatings = if (canShare) autoShare else null, communityEnabled = canShare),
+                autoShareRatings = if (canShare) autoShare else null, communityEnabled = canShare,
+                deletingServerData = deletingServerData, deleteServerDataStatus = deleteServerDataStatus),
             actions = SettingsActions(
                 setAppearance = prefs::setAppearance,
                 setHaptics = prefs::setHaptics,
@@ -608,6 +612,26 @@ private fun NavGraphBuilder.settingsRoutes(nav: NavHostController, app: MrtAppli
                 openCredits = { nav.navigate("roulette/settings/credits") },
                 openPersonalization = { nav.navigate("roulette/settings/personalization") },
                 suggest = onSuggest,
+                deleteServerData = {
+                    val c = app.community ?: return@SettingsActions
+                    if (deletingServerData) return@SettingsActions
+                    deletingServerData = true
+                    deleteServerDataStatus = null
+                    settingsScope.launch {
+                        val res = c.deleteMyServerData()
+                        deletingServerData = false
+                        deleteServerDataStatus = res.fold(
+                            onSuccess = { r ->
+                                if (r.totalRemoved > 0) {
+                                    "Deleted your server data (${r.votesRemoved} votes, ${r.ratingsRemoved} ratings, ${r.inboxRemoved} suggestions removed)."
+                                } else {
+                                    "Your server data was deleted."
+                                }
+                            },
+                            onFailure = { e -> e.message ?: "Could not delete server data. Try again later." },
+                        )
+                    }
+                },
                 close = { nav.popBackStack() },
             ),
         )
@@ -706,9 +730,12 @@ private fun MovieDetailContent(
         focusWhereToWatch = focusWtw,
         onSelectTag = onSelectTag,
         ratingFooter = if (sharing) CommunityCopy.AUTO_SHARE_FOOTER else "Saved on this device.",
-        // Clearing passes null. The relay accepts only half-stars 1..10 and has no delete, so unrated is not posted.
         onRated = { half ->
-            if (sharing && half != null && half in HalfStars.range) scope.launch { community?.submitListenerRating(movieId, half) }
+            if (sharing && half != null && half in HalfStars.range) {
+                scope.launch { community?.submitListenerRating(movieId, half) }
+            } else if (half == null && community?.canWrite == true && community.myListenerRating(movieId) != null) {
+                scope.launch { community.deleteListenerRating(movieId) }
+            }
         },
         extra = { movie ->
             community?.let { ListenerRatingSection(movie.id, inputs.ratings.halfStars(movie.id), it) }

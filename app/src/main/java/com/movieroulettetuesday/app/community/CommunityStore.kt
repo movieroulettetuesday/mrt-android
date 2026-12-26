@@ -1,249 +1,417 @@
 package com.movieroulettetuesday.app.community
 
-import com.movieroulettetuesday.app.data.KeyValueStore
-import com.movieroulettetuesday.app.movies.HalfStars
 import com.movieroulettetuesday.app.net.Http
 import com.movieroulettetuesday.app.suggest.InAppSuggestion
 import java.io.IOException
 import java.net.URLEncoder
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.int
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 
 /**
- * Build-time community configuration (BuildConfig from env MRT_CLOUDKIT_API_TOKEN / MRT_RELAY_URL).
- * No token → the community UI is hidden. Token without relay → results are readable, writes are off.
+ * Community backend configuration (Cloudflare Workers Phase A API).
+ * Defaults to [DEFAULT_BASE_URL]; an empty URL disables community features.
  */
 data class CommunityConfig(
-    val apiToken: String,
-    val relayUrl: String,
-    val container: String = CONTAINER,
-    val environment: String = "production",
-    val cloudKitBase: String = "https://api.apple-cloudkit.com",
+    val baseUrl: String,
 ) {
-    val canRead: Boolean get() = apiToken.isNotEmpty()
-    val canWrite: Boolean get() = canRead && relayUrl.isNotEmpty()
+    val enabled: Boolean get() = baseUrl.isNotEmpty()
+    val canRead: Boolean get() = enabled
+    val canWrite: Boolean get() = enabled
 
     companion object {
-        const val CONTAINER = "iCloud.com.movieroulettetuesday.app"
-        val disabled = CommunityConfig("", "")
+        const val DEFAULT_BASE_URL = "https://mrt-community.themrtpodcast.workers.dev"
+        val disabled = CommunityConfig("")
 
-        fun fromBuild(token: String, relay: String): CommunityConfig {
-            val t = token.trim()
-            val r = relay.trim().trimEnd('/')
-            return CommunityConfig(t, if (r.startsWith("https://")) r else "")
+        fun fromBuild(url: String): CommunityConfig {
+            val clean = url.trim().trimEnd('/')
+            return CommunityConfig(if (clean.startsWith("https://")) clean else "")
         }
     }
 }
 
-/** Random per-install identifier (never sent anywhere; only sha256(installId + pollId) leaves the device). */
-class InstallId(private val store: KeyValueStore) {
-    @get:Synchronized
-    val value: String
-        get() = store.getString(KEY)?.takeIf { runCatching { UUID.fromString(it) }.isSuccess }
-            ?: UUID.randomUUID().toString().lowercase().also { store.putString(KEY, it) }
+/** Aggregated poll vote counts returned by `GET /v1/polls/{pollId}`, `PUT .../vote`, and `DELETE .../vote`. */
+data class PollTally(
+    val pollId: String,
+    val counts: Map<String, Int>,
+    val total: Int,
+)
 
-    companion object { const val KEY = "community.installId" }
+/** Aggregated movie rating summary returned by `GET /v1/movies/{movieId}/ratings` and `GET /v1/ratings/summary`. */
+data class MovieRatingsSummary(
+    val count: Int,
+    val averageHalfStars: Double?,
+    val histogram: List<Int>,
+) {
+    fun toAggregate(): RatingAggregate = RatingAggregate.fromSummary(count, averageHalfStars, histogram)
+
+    companion object {
+        val empty = MovieRatingsSummary(0, null, List(10) { 0 })
+    }
 }
 
-/** The backend (iOS `CommunityStore`); all calls are suspending and run off the main thread. */
+/** Response from `POST /v1/suggestions` and `POST /v1/mail`. */
+data class InboxCreatedResult(
+    val id: String,
+    val kind: String,
+    val created: Long,
+)
+
+/** Response from `DELETE /v1/me`. */
+data class DeleteMeResult(
+    val deleted: Boolean,
+    val votesRemoved: Int,
+    val ratingsRemoved: Int,
+    val inboxRemoved: Int,
+) {
+    val totalRemoved: Int get() = votesRemoved + ratingsRemoved + inboxRemoved
+}
+
+/** The community backend contract (all calls are suspending and run off the main thread). */
 interface CommunityStore {
     val canWrite: Boolean
-    /** recordName → option id. */
-    suspend fun fetchVotes(pollId: String): Map<String, String>
-    /** Returns the saved record name. */
-    suspend fun submitVote(pollId: String, option: String): String
-    /** recordName → half-stars 1...10. */
-    suspend fun fetchRatings(movieId: String): Map<String, Int>
-    suspend fun submitRating(movieId: String, halfStars: Int): String
-    /**
-     * Bulk read for the jackpot averages (iOS 56606a6): movieId → (recordName → half-stars) for the
-     * given ids (callers chunk to ≤ 100). Default: one [fetchRatings] per movie.
-     */
-    suspend fun fetchRatings(movieIds: List<String>): Map<String, Map<String, Int>> = movieIds.associateWith { fetchRatings(it) }
-    suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String)
+
+    suspend fun fetchPollTally(pollId: String): PollTally
+    suspend fun submitVote(pollId: String, option: String): PollTally
+    suspend fun deleteVote(pollId: String): PollTally
+
+    suspend fun fetchMovieRatings(movieId: String): MovieRatingsSummary
+    suspend fun submitRating(movieId: String, halfStars: Int): MovieRatingsSummary
+    suspend fun deleteRating(movieId: String): MovieRatingsSummary
+    suspend fun fetchRatingsSummary(): Map<String, MovieRatingsSummary>
+
+    suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String): InboxCreatedResult
+    suspend fun submitMail(
+        message: String,
+        subject: String? = null,
+        creditName: String? = null,
+        appVersion: String? = null,
+    ): InboxCreatedResult
+
+    suspend fun deleteMe(): DeleteMeResult
 }
 
 /**
- * Option A: reads the CloudKit public database with CloudKit Web Services (read-only API token);
- * writes go through the relay (relay/), which holds the server-to-server key. Same record types,
- * fields and record names as iOS's CloudKitCommunityStore.
+ * Cloudflare Workers Phase A client implementing `shared/backend/openapi.yaml`.
+ * Uses anonymous 32-byte per-install bearer tokens registered via `POST /v1/register`
+ * and supports ETag / `If-None-Match` conditional GETs.
  */
-class WebCommunityStore(
+class CloudflareCommunityStore(
     private val config: CommunityConfig,
-    private val installId: () -> String,
+    private val secretStore: InstallSecretStore,
     private val timeoutMs: Int = 20_000,
 ) : CommunityStore {
     override val canWrite: Boolean get() = config.canWrite
 
-    private val queryUrl: String
-        get() = "${config.cloudKitBase}/database/1/${config.container}/${config.environment}/public/records/query?ckAPIToken=" +
-            URLEncoder.encode(config.apiToken, "UTF-8")
+    private val etags = HashMap<String, String>()
+    private val pollEtagCache = HashMap<String, PollTally>()
+    private val movieEtagCache = HashMap<String, MovieRatingsSummary>()
+    private var summaryEtagCache: Map<String, MovieRatingsSummary>? = null
 
-    override suspend fun fetchVotes(pollId: String): Map<String, String> =
-        query(CommunityRecordNames.VOTE_RECORD_TYPE, "pollId", JsonPrimitive(pollId), "STRING", listOf("option")) { fields ->
-            fields.string("option")
+    override suspend fun fetchPollTally(pollId: String): PollTally {
+        if (!config.canRead) throw CommunityError.NotConfigured()
+        val path = "/v1/polls/${encodeSegment(pollId)}"
+        val cached = synchronized(this) { pollEtagCache[pollId] }
+        val resp = getWithEtag(path, cached != null)
+        if (resp.code == 304 && cached != null) return cached
+        val obj = requireJsonObject(resp)
+        val tally = parsePollTally(obj, pollId)
+        synchronized(this) {
+            extractEtag(resp.headers)?.let { etags[path] = it }
+            pollEtagCache[pollId] = tally
         }
-
-    override suspend fun fetchRatings(movieId: String): Map<String, Int> =
-        query(CommunityRecordNames.RATING_RECORD_TYPE, "movieId", JsonPrimitive(movieId), "STRING", listOf("halfStars", "stars")) { fields ->
-            HalfStars.resolved(fields.int("halfStars"), fields.int("stars"))
-        }
-
-    /** `ListenerRating WHERE movieId IN <chunk>`, 200 per page, at most 5,000 records per chunk. */
-    override suspend fun fetchRatings(movieIds: List<String>): Map<String, Map<String, Int>> {
-        if (movieIds.isEmpty()) return emptyMap()
-        val out = LinkedHashMap<String, MutableMap<String, Int>>()
-        val rows = query(CommunityRecordNames.RATING_RECORD_TYPE, "movieId", JsonArray(movieIds.map(::JsonPrimitive)), "STRING_LIST",
-            listOf("movieId", "halfStars", "stars"), BULK_MAX_RECORDS) { fields ->
-            val movie = fields.string("movieId") ?: return@query null
-            HalfStars.resolved(fields.int("halfStars"), fields.int("stars"))?.let { movie to it }
-        }
-        rows.forEach { (name, pair) -> out.getOrPut(pair.first) { LinkedHashMap() }[name] = pair.second }
-        return out
+        return tally
     }
 
-    override suspend fun submitVote(pollId: String, option: String): String {
-        val key = CommunityRecordNames.voteKey(pollId, installId())
-        val body = buildJsonObject { put("pollId", pollId); put("option", option); put("voterKey", key) }
-        return relay("/v1/vote", body) ?: CommunityRecordNames.voteName(pollId, key)
+    override suspend fun submitVote(pollId: String, option: String): PollTally {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
+        val path = "/v1/polls/${encodeSegment(pollId)}/vote"
+        val body = buildJsonObject { put("option", option) }.toString()
+        val obj = authenticatedJson("PUT", path, body)
+        val tally = parsePollTally(obj, pollId)
+        synchronized(this) {
+            etags.remove("/v1/polls/${encodeSegment(pollId)}")
+            pollEtagCache[pollId] = tally
+        }
+        return tally
     }
 
-    override suspend fun submitRating(movieId: String, halfStars: Int): String {
-        if (halfStars !in HalfStars.range) throw CommunityError.InvalidStars()
-        val key = CommunityRecordNames.ratingKey(movieId, installId())
-        val body = buildJsonObject { put("movieId", movieId); put("halfStars", halfStars); put("voterKey", key) }
-        return relay("/v1/rating", body) ?: CommunityRecordNames.ratingName(movieId, key)
+    override suspend fun deleteVote(pollId: String): PollTally {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
+        val path = "/v1/polls/${encodeSegment(pollId)}/vote"
+        val obj = authenticatedJson("DELETE", path, null)
+        val tally = parsePollTally(obj, pollId)
+        synchronized(this) {
+            etags.remove("/v1/polls/${encodeSegment(pollId)}")
+            pollEtagCache[pollId] = tally
+        }
+        return tally
     }
 
-    override suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String) {
+    override suspend fun fetchMovieRatings(movieId: String): MovieRatingsSummary {
+        if (!config.canRead) throw CommunityError.NotConfigured()
+        val path = "/v1/movies/${encodeSegment(movieId)}/ratings"
+        val cached = synchronized(this) { movieEtagCache[movieId] }
+        val resp = getWithEtag(path, cached != null)
+        if (resp.code == 304 && cached != null) return cached
+        val obj = requireJsonObject(resp)
+        val summary = parseMovieRatingsSummary(obj)
+        synchronized(this) {
+            extractEtag(resp.headers)?.let { etags[path] = it }
+            movieEtagCache[movieId] = summary
+        }
+        return summary
+    }
+
+    override suspend fun submitRating(movieId: String, halfStars: Int): MovieRatingsSummary {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
+        val path = "/v1/movies/${encodeSegment(movieId)}/rating"
+        val body = buildJsonObject { put("halfStars", halfStars) }.toString()
+        val obj = authenticatedJson("PUT", path, body)
+        val summary = parseMovieRatingsSummary(obj)
+        synchronized(this) {
+            etags.remove("/v1/movies/${encodeSegment(movieId)}/ratings")
+            etags.remove("/v1/ratings/summary")
+            movieEtagCache[movieId] = summary
+        }
+        return summary
+    }
+
+    override suspend fun deleteRating(movieId: String): MovieRatingsSummary {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
+        val path = "/v1/movies/${encodeSegment(movieId)}/rating"
+        val obj = authenticatedJson("DELETE", path, null)
+        val summary = parseMovieRatingsSummary(obj)
+        synchronized(this) {
+            etags.remove("/v1/movies/${encodeSegment(movieId)}/ratings")
+            etags.remove("/v1/ratings/summary")
+            movieEtagCache[movieId] = summary
+        }
+        return summary
+    }
+
+    override suspend fun fetchRatingsSummary(): Map<String, MovieRatingsSummary> {
+        if (!config.canRead) throw CommunityError.NotConfigured()
+        val path = "/v1/ratings/summary"
+        val cached = synchronized(this) { summaryEtagCache }
+        val resp = getWithEtag(path, cached != null)
+        if (resp.code == 304 && cached != null) return cached
+        val obj = requireJsonObject(resp)
+        val moviesObj = obj["movies"] as? JsonObject ?: throw CommunityError.Service("Unexpected server response.")
+        val result = HashMap<String, MovieRatingsSummary>(moviesObj.size)
+        for ((movieId, elem) in moviesObj) {
+            val m = elem as? JsonObject ?: continue
+            result[movieId] = parseMovieRatingsSummary(m)
+        }
+        synchronized(this) {
+            extractEtag(resp.headers)?.let { etags[path] = it }
+            summaryEtagCache = result
+        }
+        return result
+    }
+
+    override suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String): InboxCreatedResult {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
         val body = buildJsonObject {
             put("title", suggestion.trimmedTitle)
-            put("category", suggestion.trimmedCategory ?: "")
-            put("note", suggestion.trimmedNote)
-            put("creditName", suggestion.trimmedCreditName)
-            put("appVersion", appVersion)
-        }
-        relay("/v1/suggestion", body)
+            suggestion.trimmedCategory?.let { put("category", it) }
+            suggestion.trimmedNote.takeIf { it.isNotEmpty() }?.let { put("note", it) }
+            suggestion.trimmedCreditName.takeIf { it.isNotEmpty() }?.let { put("creditName", it) }
+            appVersion.trim().takeIf { it.isNotEmpty() }?.let { put("appVersion", it.take(CommunityValidation.MAX_APP_VERSION)) }
+        }.toString()
+        val obj = authenticatedJson("POST", "/v1/suggestions", body)
+        return parseInboxCreated(obj)
     }
 
-    // region CloudKit Web Services (records/query)
-
-    private suspend fun <V> query(
-        recordType: String,
-        field: String,
-        value: JsonElement,
-        valueType: String,
-        desiredKeys: List<String>,
-        maxRecords: Int = MAX_RECORDS,
-        decode: (JsonObject) -> V?,
-    ): Map<String, V> {
-        if (!config.canRead) throw CommunityError.NotSetUp()
-        val out = LinkedHashMap<String, V>()
-        var marker: String? = null
-        do {
-            val body = buildJsonObject {
-                put("zoneID", buildJsonObject { put("zoneName", "_defaultZone") })
-                put("resultsLimit", PAGE_SIZE)
-                putJsonObject("query") {
-                    put("recordType", recordType)
-                    putJsonArray("filterBy") {
-                        add(buildJsonObject {
-                            put("fieldName", field)
-                            put("comparator", if (valueType == "STRING_LIST") "IN" else "EQUALS")
-                            putJsonObject("fieldValue") { put("value", value); put("type", valueType) }
-                        })
-                    }
-                }
-                put("desiredKeys", buildJsonArray { desiredKeys.forEach { add(JsonPrimitive(it)) } })
-                marker?.let { put("continuationMarker", it) }
-            }
-            val json = post(queryUrl, body, cloudKit = true) ?: return out // unknown record type: no records yet
-            val records = json["records"] as? JsonArray ?: JsonArray(emptyList())
-            for (r in records) {
-                val o = r as? JsonObject ?: continue
-                if (o["serverErrorCode"] != null) continue
-                val name = (o["recordName"] as? JsonPrimitive)?.content ?: continue
-                val fields = o["fields"] as? JsonObject ?: continue
-                decode(fields)?.let { out[name] = it }
-                if (out.size >= maxRecords) return out
-            }
-            marker = (json["continuationMarker"] as? JsonPrimitive)?.content?.takeIf { it.isNotEmpty() }
-        } while (marker != null)
-        return out
-    }
-
-    // endregion
-
-    /** Returns the relay's saved recordName (records/modify shape: `{"records":[{"recordName":…}]}`). */
-    private suspend fun relay(path: String, body: JsonObject): String? {
+    override suspend fun submitMail(
+        message: String,
+        subject: String?,
+        creditName: String?,
+        appVersion: String?,
+    ): InboxCreatedResult {
         if (!config.canWrite) throw CommunityError.NotConfigured()
-        val json = post(config.relayUrl + path, body, cloudKit = false)
-        val first = (json?.get("records") as? JsonArray)?.firstOrNull() as? JsonObject ?: return null
-        first["serverErrorCode"]?.let { throw mapServerError(it.str(), first, null) }
-        return (first["recordName"] as? JsonPrimitive)?.content
+        val body = buildJsonObject {
+            put("message", message.trim())
+            subject?.trim()?.takeIf { it.isNotEmpty() }?.let { put("subject", it) }
+            creditName?.trim()?.takeIf { it.isNotEmpty() }?.let { put("creditName", it) }
+            appVersion?.trim()?.takeIf { it.isNotEmpty() }?.let { put("appVersion", it.take(CommunityValidation.MAX_APP_VERSION)) }
+        }.toString()
+        val obj = authenticatedJson("POST", "/v1/mail", body)
+        return parseInboxCreated(obj)
     }
 
-    /** null = "no such record type / item" (treated as no records). */
-    private suspend fun post(url: String, body: JsonObject, cloudKit: Boolean): JsonObject? = withContext(Dispatchers.IO) {
-        val response = try {
-            Http.request("POST", url, body.toString().toByteArray(), "application/json", timeoutMs)
-        } catch (e: IOException) {
+    override suspend fun deleteMe(): DeleteMeResult {
+        if (!config.canWrite) throw CommunityError.NotConfigured()
+        if (!secretStore.hasSecret() || !secretStore.isRegistered()) {
+            secretStore.clear()
+            clearEtagCaches()
+            return DeleteMeResult(deleted = true, votesRemoved = 0, ratingsRemoved = 0, inboxRemoved = 0)
+        }
+        val secret = secretStore.getOrCreate()
+        val resp = rawRequest("DELETE", "/v1/me", null, mapOf("Authorization" to "Bearer $secret"))
+        if (resp.code == 401) {
+            // Already deleted or never registered on server; clear local install secret cleanly.
+            secretStore.clear()
+            clearEtagCaches()
+            return DeleteMeResult(deleted = true, votesRemoved = 0, ratingsRemoved = 0, inboxRemoved = 0)
+        }
+        val obj = requireJsonObject(resp)
+        val removed = obj["removed"] as? JsonObject
+        val result = DeleteMeResult(
+            deleted = (obj["deleted"] as? JsonPrimitive)?.booleanOrNull ?: true,
+            votesRemoved = (removed?.get("votes") as? JsonPrimitive)?.intOrNull ?: 0,
+            ratingsRemoved = (removed?.get("ratings") as? JsonPrimitive)?.intOrNull ?: 0,
+            inboxRemoved = (removed?.get("inbox") as? JsonPrimitive)?.intOrNull ?: 0,
+        )
+        secretStore.clear()
+        clearEtagCaches()
+        return result
+    }
+
+    private fun clearEtagCaches() = synchronized(this) {
+        etags.clear()
+        pollEtagCache.clear()
+        movieEtagCache.clear()
+        summaryEtagCache = null
+    }
+
+    /** Registers the current install secret's SHA-256 hash if not yet registered. */
+    internal suspend fun ensureRegistered() {
+        if (secretStore.isRegistered()) return
+        val hash = secretStore.installHash()
+        val body = buildJsonObject { put("installHash", hash) }.toString()
+        val resp = rawRequest("POST", "/v1/register", body, emptyMap())
+        val obj = requireJsonObject(resp)
+        if ((obj["registered"] as? JsonPrimitive)?.booleanOrNull != true) {
+            throw CommunityError.Service("Could not register this device with the show’s server.")
+        }
+        secretStore.markRegistered()
+    }
+
+    private suspend fun authenticatedJson(method: String, path: String, body: String?): JsonObject {
+        ensureRegistered()
+        val secret = secretStore.getOrCreate()
+        val first = rawRequest(method, path, body, mapOf("Authorization" to "Bearer $secret"))
+        if (first.code == 401) {
+            // Re-register once in case server-side registration was cleared, then retry once.
+            secretStore.clearRegistered()
+            ensureRegistered()
+            val retrySecret = secretStore.getOrCreate()
+            val second = rawRequest(method, path, body, mapOf("Authorization" to "Bearer $retrySecret"))
+            return requireJsonObject(second)
+        }
+        return requireJsonObject(first)
+    }
+
+    private suspend fun getWithEtag(path: String, hasCache: Boolean): Http.Response {
+        val headers = synchronized(this) {
+            if (hasCache) etags[path]?.let { mapOf("If-None-Match" to it) } ?: emptyMap() else emptyMap()
+        }
+        return rawRequest("GET", path, null, headers)
+    }
+
+    private suspend fun rawRequest(
+        method: String,
+        path: String,
+        body: String?,
+        headers: Map<String, String>,
+    ): Http.Response = withContext(Dispatchers.IO) {
+        val url = config.baseUrl + path
+        val bytes = body?.toByteArray(Charsets.UTF_8)
+        val contentType = if (bytes != null) "application/json; charset=utf-8" else null
+        try {
+            Http.request(
+                method = method,
+                url = url,
+                body = bytes,
+                contentType = contentType,
+                timeoutMs = timeoutMs,
+                accept = "application/json",
+                headers = headers,
+            )
+        } catch (_: IOException) {
             throw CommunityError.Offline()
         }
-        val json = runCatching { Json.parseToJsonElement(response.body.decodeToString()).jsonObject }.getOrNull()
-        val retryHeader = response.headers.entries.firstOrNull { it.key.equals("Retry-After", true) }?.value?.firstOrNull()?.trim()?.toIntOrNull()
-        if (response.code in 200..299) return@withContext json ?: throw CommunityError.Service("Unexpected response from the listener service.")
-        val code = json?.get("serverErrorCode")?.str() ?: json?.get("error")?.str()
-        if (cloudKit && isUnknownRecordType(code, json)) return@withContext null
-        throw mapServerError(code, json, retryHeader, response.code)
+    }
+
+    private fun requireJsonObject(resp: Http.Response): JsonObject {
+        val json = runCatching { Json.parseToJsonElement(resp.body.decodeToString()).jsonObject }.getOrNull()
+        if (resp.code !in 200..299) {
+            val code = json?.get("error")?.str()
+            val retryHeader = headerIgnoreCase(resp.headers, "Retry-After")?.trim()?.toIntOrNull()
+            throw mapServerError(code, json, retryHeader, resp.code)
+        }
+        return json ?: throw CommunityError.Service("Unexpected server response.")
     }
 
     companion object {
-        const val PAGE_SIZE = 200
-        const val MAX_RECORDS = 2000
-        const val BULK_MAX_RECORDS = 5000
-        const val BULK_CHUNK = 100
+        private fun encodeSegment(segment: String): String =
+            URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
+
+        private fun headerIgnoreCase(headers: Map<String, List<String>>, name: String): String? =
+            headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+
+        private fun extractEtag(headers: Map<String, List<String>>): String? =
+            headerIgnoreCase(headers, "ETag")?.trim()?.takeIf { it.isNotEmpty() }
 
         private fun JsonElement.str(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
-        private fun JsonObject.string(k: String) = this[k]?.jsonObjectOrNull()?.get("value")?.str()
-        private fun JsonObject.int(k: String): Int? =
-            (this[k]?.jsonObjectOrNull()?.get("value") as? JsonPrimitive)?.let { it.intOrNull ?: it.longOrNull?.toInt() }
-        private fun JsonElement.jsonObjectOrNull() = this as? JsonObject
 
-        /** Before the schema is deployed CloudKit answers BAD_REQUEST "Did not find record type". */
-        private fun isUnknownRecordType(code: String?, json: JsonObject?): Boolean {
-            val reason = json?.get("reason")?.str().orEmpty()
-            return code == "NOT_FOUND" || code == "UNKNOWN_ITEM" ||
-                (code == "BAD_REQUEST" && reason.contains("record type", ignoreCase = true))
+        fun parsePollTally(obj: JsonObject, fallbackPollId: String): PollTally {
+            val pollId = obj["pollId"]?.str() ?: fallbackPollId
+            val countsObj = obj["counts"] as? JsonObject ?: JsonObject(emptyMap())
+            val counts = LinkedHashMap<String, Int>(countsObj.size)
+            for ((k, v) in countsObj) {
+                val n = (v as? JsonPrimitive)?.intOrNull ?: 0
+                counts[k] = n.coerceAtLeast(0)
+            }
+            val total = (obj["total"] as? JsonPrimitive)?.intOrNull ?: counts.values.sum()
+            return PollTally(pollId, counts, total.coerceAtLeast(0))
         }
+
+        fun parseMovieRatingsSummary(obj: JsonObject): MovieRatingsSummary {
+            val count = ((obj["count"] as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
+            val avgElem = obj["averageHalfStars"]
+            val avg = if (avgElem == null || avgElem is JsonNull) null else (avgElem as? JsonPrimitive)?.doubleOrNull
+            val histArr = obj["histogram"] as? JsonArray
+            val histogram = List(10) { i ->
+                ((histArr?.getOrNull(i) as? JsonPrimitive)?.intOrNull ?: 0).coerceAtLeast(0)
+            }
+            return MovieRatingsSummary(count, avg, histogram)
+        }
+
+        fun parseInboxCreated(obj: JsonObject): InboxCreatedResult = InboxCreatedResult(
+            id = obj["id"]?.str().orEmpty(),
+            kind = obj["kind"]?.str().orEmpty(),
+            created = (obj["created"] as? JsonPrimitive)?.longOrNull ?: 0L,
+        )
 
         fun mapServerError(code: String?, json: JsonObject?, retryHeader: Int?, http: Int = 0): CommunityError {
             val retry = (json?.get("retryAfter") as? JsonPrimitive)?.intOrNull ?: retryHeader
+            val msg = json?.get("message")?.str()?.takeIf { it.isNotBlank() }
             return when (code) {
-                "THROTTLED", "ZONE_BUSY", "TRY_AGAIN_LATER", "SERVICE_UNAVAILABLE", "rate_limited", "busy" -> CommunityError.Busy(retry)
-                "QUOTA_EXCEEDED", "LIMIT_EXCEEDED", "quota" -> CommunityError.QuotaExceeded()
-                "AUTHENTICATION_FAILED", "AUTHENTICATION_REQUIRED", "ACCESS_DENIED", "not_configured" -> CommunityError.NotSetUp()
+                "rate_limited" -> CommunityError.Busy(retry)
                 "invalid_option" -> CommunityError.InvalidOption()
                 "invalid_stars" -> CommunityError.InvalidStars()
+                "unauthorized" -> CommunityError.Service(msg ?: "Could not authenticate with the show’s server. Try again.")
+                "bad_request" -> CommunityError.Service(msg ?: "That request wasn’t valid. Please check your input and try again.")
+                "forbidden", "not_found", "method_not_allowed", "internal_error" ->
+                    CommunityError.Service(msg ?: "Something went wrong. Try again later.")
                 else -> when (http) {
                     429, 503 -> CommunityError.Busy(retry)
-                    401, 403 -> CommunityError.NotSetUp() // bad/revoked API token (body may be unreadable)
-                    else -> CommunityError.Service("Something went wrong. Try again later.")
+                    401 -> CommunityError.Service(msg ?: "Could not authenticate with the show’s server. Try again.")
+                    else -> CommunityError.Service(msg ?: "Something went wrong. Try again later.")
                 }
             }
         }

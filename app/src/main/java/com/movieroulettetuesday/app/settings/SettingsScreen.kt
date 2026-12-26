@@ -57,6 +57,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -87,9 +89,11 @@ data class SettingsState(
     val alertNote: String? = null,
     val whereToWatchAlerts: Boolean = false,
     val whereToWatchNote: String? = null,
-    /** Shown only when the community relay is configured in this build. */
+    /** Shown only when the community server is configured in this build. */
     val autoShareRatings: Boolean? = null,
     val communityEnabled: Boolean = false,
+    val deletingServerData: Boolean = false,
+    val deleteServerDataStatus: String? = null,
     val tickSound: Boolean = true,
     val holidayTheme: Boolean = true,
     val holidayIcon: Boolean = false,
@@ -108,6 +112,7 @@ class SettingsActions(
     val openCredits: () -> Unit,
     val openPersonalization: () -> Unit = {},
     val suggest: () -> Unit,
+    val deleteServerData: () -> Unit = {},
     val close: () -> Unit,
 )
 
@@ -179,6 +184,61 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
         }
         Section("Privacy", null) {
             Text(PrivacyCopy.note(state.communityEnabled), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("privacy-note"))
+            if (state.communityEnabled) {
+                var confirmDelete by remember { mutableStateOf(false) }
+                HorizontalDivider()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !state.deletingServerData) { confirmDelete = true }
+                        .testTag("settings-delete-server-data"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Tile(Icons.Filled.DeleteOutline, MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        if (state.deletingServerData) "Deleting server data…" else "Delete my server data",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (state.deletingServerData) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+                state.deleteServerDataStatus?.let { status ->
+                    Text(
+                        status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("settings-delete-server-data-status"),
+                    )
+                }
+                if (confirmDelete) {
+                    AlertDialog(
+                        onDismissRequest = { confirmDelete = false },
+                        modifier = Modifier.testTag("delete-server-data-dialog"),
+                        title = { Text("Delete server data?") },
+                        text = {
+                            Text("This removes your anonymous poll votes, shared ratings, and movie suggestions from the show’s server. Your personal ratings, watchlist, and spin history stay on this device.")
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    confirmDelete = false
+                                    actions.deleteServerData()
+                                },
+                                modifier = Modifier.testTag("delete-server-data-confirm"),
+                            ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = { confirmDelete = false },
+                                modifier = Modifier.testTag("delete-server-data-cancel"),
+                            ) { Text("Cancel") }
+                        },
+                    )
+                }
+            }
         }
     }
 }

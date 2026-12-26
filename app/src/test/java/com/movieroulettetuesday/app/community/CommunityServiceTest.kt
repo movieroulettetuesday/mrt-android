@@ -6,7 +6,6 @@ import com.movieroulettetuesday.app.suggest.InAppSuggestion
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,26 +14,90 @@ class FakeCommunityStore(override var canWrite: Boolean = true, private val vote
     val votes = mutableMapOf<String, MutableMap<String, String>>()
     val ratings = mutableMapOf<String, MutableMap<String, Int>>()
     val suggestions = mutableListOf<InAppSuggestion>()
+    val mails = mutableListOf<String>()
     var fail: Exception? = null
     var fetches = 0
-    /** Simulates public-DB eventual consistency: saved records don't show in queries. */
-    var hideOwnWrites = false
+    var deleteMeCalls = 0
 
-    override suspend fun fetchVotes(pollId: String): Map<String, String> { fetches++; fail?.let { throw it }; return votes[pollId].orEmpty().toMap() }
-    override suspend fun submitVote(pollId: String, option: String): String {
-        fail?.let { throw it }
-        val name = CommunityRecordNames.vote(pollId, voter)
-        if (!hideOwnWrites) votes.getOrPut(pollId) { mutableMapOf() }[name] = option
-        return name
+    private fun tallyFor(pollId: String): PollTally {
+        val counts = votes[pollId].orEmpty().values.groupingBy { it }.eachCount()
+        return PollTally(pollId, counts, counts.values.sum())
     }
-    override suspend fun fetchRatings(movieId: String): Map<String, Int> { fetches++; fail?.let { throw it }; return ratings[movieId].orEmpty().toMap() }
-    override suspend fun submitRating(movieId: String, halfStars: Int): String {
-        fail?.let { throw it }
-        val name = CommunityRecordNames.rating(movieId, voter)
-        if (!hideOwnWrites) ratings.getOrPut(movieId) { mutableMapOf() }[name] = halfStars
-        return name
+
+    private fun summaryFor(movieId: String): MovieRatingsSummary {
+        val vals = ratings[movieId].orEmpty().values.filter { it in 1..10 }
+        val hist = MutableList(10) { 0 }
+        vals.forEach { hist[it - 1]++ }
+        val avg = if (vals.isEmpty()) null else vals.sum().toDouble() / vals.size
+        return MovieRatingsSummary(vals.size, avg, hist)
     }
-    override suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String) { fail?.let { throw it }; suggestions += suggestion }
+
+    override suspend fun fetchPollTally(pollId: String): PollTally {
+        fetches++
+        fail?.let { throw it }
+        return tallyFor(pollId)
+    }
+
+    override suspend fun submitVote(pollId: String, option: String): PollTally {
+        fail?.let { throw it }
+        votes.getOrPut(pollId) { mutableMapOf() }[voter] = option
+        return tallyFor(pollId)
+    }
+
+    override suspend fun deleteVote(pollId: String): PollTally {
+        fail?.let { throw it }
+        votes[pollId]?.remove(voter)
+        return tallyFor(pollId)
+    }
+
+    override suspend fun fetchMovieRatings(movieId: String): MovieRatingsSummary {
+        fetches++
+        fail?.let { throw it }
+        return summaryFor(movieId)
+    }
+
+    override suspend fun submitRating(movieId: String, halfStars: Int): MovieRatingsSummary {
+        fail?.let { throw it }
+        ratings.getOrPut(movieId) { mutableMapOf() }[voter] = halfStars
+        return summaryFor(movieId)
+    }
+
+    override suspend fun deleteRating(movieId: String): MovieRatingsSummary {
+        fail?.let { throw it }
+        ratings[movieId]?.remove(voter)
+        return summaryFor(movieId)
+    }
+
+    override suspend fun fetchRatingsSummary(): Map<String, MovieRatingsSummary> {
+        fetches++
+        fail?.let { throw it }
+        return ratings.keys.associateWith { summaryFor(it) }
+    }
+
+    override suspend fun submitSuggestion(suggestion: InAppSuggestion, appVersion: String): InboxCreatedResult {
+        fail?.let { throw it }
+        suggestions += suggestion
+        return InboxCreatedResult("s-${suggestions.size}", "suggestion", 1760000000000L)
+    }
+
+    override suspend fun submitMail(message: String, subject: String?, creditName: String?, appVersion: String?): InboxCreatedResult {
+        fail?.let { throw it }
+        mails += message
+        return InboxCreatedResult("m-${mails.size}", "mail", 1760000000000L)
+    }
+
+    override suspend fun deleteMe(): DeleteMeResult {
+        fail?.let { throw it }
+        deleteMeCalls++
+        var vRemoved = 0
+        votes.values.forEach { if (it.remove(voter) != null) vRemoved++ }
+        var rRemoved = 0
+        ratings.values.forEach { if (it.remove(voter) != null) rRemoved++ }
+        val iRemoved = suggestions.size + mails.size
+        suggestions.clear()
+        mails.clear()
+        return DeleteMeResult(true, vRemoved, rRemoved, iRemoved)
+    }
 }
 
 class CommunityServiceTest {
@@ -62,14 +125,24 @@ class CommunityServiceTest {
     }
 
     @Test
-    fun ownRecordIsMergedWhenQueriesLag() = runBlocking {
-        val store = FakeCommunityStore().apply { hideOwnWrites = true; votes[poll.id] = mutableMapOf("vote-x" to "bad") }
-        val s = CommunityService(store, defaults)
+    fun voteAndRatingDeleteDecrementTotals() = runBlocking {
+        val store = FakeCommunityStore().apply {
+            votes[poll.id] = mutableMapOf("vote-x" to "bad")
+            ratings["m"] = mutableMapOf("r1" to 4)
+        }
+        val s = CommunityService(store, defaults, clock = { now })
         s.vote(poll, poll.options[0])
         assertEquals(2, s.state.value.pollResults[poll.id]!!.total)
+        s.removeVote(poll)
+        assertNull(s.myVote(poll))
+        assertEquals(1, s.state.value.pollResults[poll.id]!!.total)
+
         s.submitListenerRating("m", 8)
-        assertEquals(1, s.state.value.ratingAggregates["m"]!!.count)
+        assertEquals(2, s.state.value.ratingAggregates["m"]!!.count)
         assertEquals(8, s.myListenerRating("m"))
+        s.deleteListenerRating("m")
+        assertNull(s.myListenerRating("m"))
+        assertEquals(1, s.state.value.ratingAggregates["m"]!!.count)
     }
 
     @Test
@@ -82,7 +155,7 @@ class CommunityServiceTest {
         s.vote(poll, poll.options[1])
         assertEquals(CommunityError.NotConfigured().message, s.state.value.errors[poll.id])
         assertNull(s.myVote(poll))
-        assertEquals("In-app suggestions aren’t available right now. Use email instead.", s.submitSuggestion(InAppSuggestion("Tremors"), "1"))
+        assertEquals(CommunityError.NotConfigured().message, s.submitSuggestion(InAppSuggestion("Tremors"), "1"))
     }
 
     @Test
@@ -116,22 +189,39 @@ class CommunityServiceTest {
         s.submitListenerRating("m", 0)
         s.submitListenerRating("m", 11)
         assertTrue(store.votes.isEmpty() && store.ratings.isEmpty())
-        assertEquals("Add a movie title (note up to 280 characters).", s.submitSuggestion(InAppSuggestion(" "), "1"))
+        assertEquals("Please check the movie title and note length.", s.submitSuggestion(InAppSuggestion(" "), "1"))
         assertNull(s.submitSuggestion(InAppSuggestion("Tremors"), "1"))
         assertEquals(1, store.suggestions.size)
     }
 
     @Test
-    fun overridesAndInstallId() {
+    fun deleteMyServerDataClearsLocalStateAndReturnsCounts() = runBlocking {
+        val store = FakeCommunityStore()
+        val s = CommunityService(store, defaults, clock = { now })
+        s.vote(poll, poll.options[0])
+        s.submitListenerRating("m", 9)
+        assertNull(s.submitSuggestion(InAppSuggestion("Repo Man"), "1.4 (1)"))
+        assertEquals("good", s.myVote(poll))
+        assertEquals(9, s.myListenerRating("m"))
+
+        val result = s.deleteMyServerData().getOrThrow()
+        assertTrue(result.deleted)
+        assertEquals(1, result.votesRemoved)
+        assertEquals(1, result.ratingsRemoved)
+        assertEquals(1, result.inboxRemoved)
+        assertNull(s.myVote(poll))
+        assertNull(s.myListenerRating("m"))
+        assertTrue(s.knownAverages().isEmpty())
+        assertNull(defaults.getString(CommunityService.VOTED_POLLS_KEY))
+        assertNull(defaults.getString(CommunityService.LISTENER_HALF_STARS_KEY))
+        assertNull(defaults.getString(CommunityService.SNAPSHOT_KEY))
+    }
+
+    @Test
+    fun overridesWork() {
         val s = CommunityService(FakeCommunityStore(), defaults, PollOverrides.decode("""{"polls":[{"episodeGuid":"g","question":"Best snack?","options":["A","B"],"id":"g.snack"}]}"""))
         assertEquals("g.snack", s.poll("g", ShowInfo.MRT).id)
         assertEquals(poll.id, s.poll("Buzzsprout-19877460", ShowInfo.MRT).id)
-        val id = InstallId(defaults)
-        val first = id.value
-        assertEquals(first, id.value)
-        assertEquals(36, first.length)
-        defaults.putString(InstallId.KEY, "garbage")
-        assertNotEquals("garbage", InstallId(defaults).value)
     }
 
     @Test

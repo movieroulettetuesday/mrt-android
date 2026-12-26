@@ -65,7 +65,7 @@ object SuggestionMail {
 
 /**
  * "Suggest a Movie" (iOS SuggestMovieSheet). Email is always available. When the build has a
- * community relay ([sendInApp] != null) the primary action sends a CloudKit `Suggestion` through it,
+ * community server ([sendInApp] != null) the primary action sends an in-app suggestion to `/v1/suggestions`,
  * rate-limited to one per 10 minutes, and email becomes the fallback.
  */
 @OptIn(ExperimentalMaterial3Api::class)

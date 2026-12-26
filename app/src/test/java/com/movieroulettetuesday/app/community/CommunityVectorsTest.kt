@@ -23,12 +23,6 @@ class CommunityVectorsTest {
     private val v = SharedVectors.load("cloudkit.json")
 
     @Test
-    fun containerAndDatabase() {
-        assertEquals(v.str("container"), CommunityConfig.CONTAINER)
-        assertEquals("public", v.str("database"))
-    }
-
-    @Test
     fun sha256AndSafeComponent() {
         for (c in v.arr("sha256").objs()) assertEquals(c.str("input"), c.str("sha256hex"), Sha256.hex(c.str("input")!!))
         for (c in v.arr("safeComponent").objs()) assertEquals(c.str("input"), c.str("expected"), CommunityRecordNames.safeComponent(c.str("input")!!))

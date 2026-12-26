@@ -89,18 +89,15 @@ android {
         }
         buildConfigField("boolean", "APP_FUNCTIONS_ENABLED", "false")
 
-        // Community (polls + listener ratings), off unless both are provided at build time:
-        // MRT_CLOUDKIT_API_TOKEN = CloudKit Web Services READ-ONLY API token for the public DB
-        // (a client identifier like CloudKit JS uses, not a secret key), MRT_RELAY_URL = https base
-        // URL of the write relay (relay/). Never commit either value; see KEYS_SETUP.md.
-        val ckToken = providers.environmentVariable("MRT_CLOUDKIT_API_TOKEN").orNull?.trim().orEmpty()
-        val relayUrl = providers.environmentVariable("MRT_RELAY_URL").orNull?.trim()?.trimEnd('/').orEmpty()
-        require(ckToken.all { it.isLetterOrDigit() || it == '-' || it == '_' }) { "MRT_CLOUDKIT_API_TOKEN has unexpected characters" }
-        require(relayUrl.isEmpty() || (relayUrl.startsWith("https://") && relayUrl.none { it == '"' || it == '\\' || it.isWhitespace() })) {
-            "MRT_RELAY_URL must be an https URL"
+        // Community (polls + listener ratings + in-app suggestions), backed by the shared
+        // Cloudflare Workers Phase A API. Defaults to the live *.workers.dev endpoint; set
+        // MRT_COMMUNITY_URL to override (or "" to disable community features in a build).
+        val communityUrl = (providers.environmentVariable("MRT_COMMUNITY_URL").orNull
+            ?: "https://mrt-community.themrtpodcast.workers.dev").trim().trimEnd('/')
+        require(communityUrl.isEmpty() || (communityUrl.startsWith("https://") && communityUrl.none { it == '"' || it == '\\' || it.isWhitespace() })) {
+            "MRT_COMMUNITY_URL must be empty or an https URL"
         }
-        buildConfigField("String", "MRT_CLOUDKIT_API_TOKEN", "\"$ckToken\"")
-        buildConfigField("String", "MRT_RELAY_URL", "\"$relayUrl\"")
+        buildConfigField("String", "MRT_COMMUNITY_URL", "\"$communityUrl\"")
     }
 
     signingConfigs {
@@ -248,15 +245,16 @@ abstract class VerifySharedContract : DefaultTask() {
             val (hash, path) = it.split(Regex("\\s+"), limit = 2)
             path.trim() to hash
         }
-        val onDisk = root.walkTopDown().filter { it.isFile && it.extension == "json" }
+        val onDisk = root.walkTopDown().filter { it.isFile && (it.extension == "json" || it.relativeTo(root).invariantSeparatorsPath == "backend/openapi.yaml") }
             .map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
         if (onDisk != sums.keys) throw GradleException("shared/: ${onDisk - sums.keys} / ${sums.keys - onDisk} not matching SHA256SUMS")
         if (File(external, "test-vectors").isDirectory) {
-            val ext = external.walkTopDown().filter { it.isFile && it.extension == "json" }
+            val ext = external.walkTopDown().filter { it.isFile && (it.extension == "json" || it.relativeTo(external).invariantSeparatorsPath == "backend/openapi.yaml") }
                 .map { it.relativeTo(external).invariantSeparatorsPath }
                 .filter {
                     it.startsWith("data/") || it.startsWith("test-vectors/") || it.startsWith("wsiw/") || it == "nl-search-test-cases.json" ||
-                        (it.startsWith("personalization/") && it.count { c -> c == '/' } == 1)
+                        (it.startsWith("personalization/") && it.count { c -> c == '/' } == 1) ||
+                        it == "backend/openapi.yaml" || it == "backend/vectors.json"
                 }.toSet()
             if (ext != sums.keys) {
                 throw GradleException("shared/ is stale vs ${external.path}: missing ${ext - sums.keys}, extra ${sums.keys - ext}. Run scripts/sync-shared.sh.")
@@ -277,7 +275,7 @@ val verifySharedContract = tasks.register<VerifySharedContract>("verifySharedCon
     description = "Checks shared/ against shared/SHA256SUMS (and against mrt-shared when present)."
     pinnedDir.set(sharedDir)
     externalDir.set(externalSharedDir)
-    externalFiles.from(fileTree(externalSharedDir) { include(listOf("data/**/*.json", "test-vectors/**/*.json", "wsiw/*.json", "personalization/*.json") + rootSharedFiles) })
+    externalFiles.from(fileTree(externalSharedDir) { include(listOf("data/**/*.json", "test-vectors/**/*.json", "wsiw/*.json", "personalization/*.json", "backend/openapi.yaml", "backend/vectors.json") + rootSharedFiles) })
     stamp.set(layout.buildDirectory.file("shared-contract/verified.txt"))
 }
 

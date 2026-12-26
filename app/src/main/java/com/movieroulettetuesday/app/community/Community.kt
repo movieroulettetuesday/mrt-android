@@ -121,9 +121,14 @@ data class PollResults(val pollId: String, val rows: List<Row>, val total: Int) 
         fun tally(poll: PollDefinition, votes: Iterable<String>): PollResults {
             val valid = poll.options.map { it.id }.toSet()
             val counts = votes.filter { it in valid }.groupingBy { it }.eachCount()
-            val total = counts.values.sum()
+            return fromCounts(poll, counts)
+        }
+
+        /** Build [PollResults] from server-aggregated option counts (`GET /v1/polls/{pollId}`). */
+        fun fromCounts(poll: PollDefinition, counts: Map<String, Int>): PollResults {
+            val total = poll.options.sumOf { (counts[it.id] ?: 0).coerceAtLeast(0) }
             return PollResults(poll.id, poll.options.map { o ->
-                val n = counts[o.id] ?: 0
+                val n = (counts[o.id] ?: 0).coerceAtLeast(0)
                 Row(o, n, if (total == 0) 0.0 else n.toDouble() / total)
             }, total)
         }
@@ -142,6 +147,21 @@ data class RatingAggregate(val count: Int, val average: Double?, val histogram: 
             val histogram = MutableList(5) { 0 }
             valid.forEach { histogram[HalfStars.roundedStars(it) - 1]++ }
             return RatingAggregate(valid.size, if (valid.isEmpty()) null else valid.sum() / 2.0 / valid.size, histogram)
+        }
+
+        /**
+         * Build [RatingAggregate] from the Cloudflare Phase A server summary
+         * (`averageHalfStars` is on the 1..10 scale; `histogram` has 10 half-star buckets).
+         */
+        fun fromSummary(count: Int, averageHalfStars: Double?, histogram10: List<Int>): RatingAggregate {
+            val fiveBucket = MutableList(5) { 0 }
+            for (i in 0 until minOf(10, histogram10.size)) {
+                val n = histogram10[i].coerceAtLeast(0)
+                fiveBucket[HalfStars.roundedStars(i + 1) - 1] += n
+            }
+            val safeCount = count.coerceAtLeast(0)
+            val avgStars = averageHalfStars?.takeIf { it.isFinite() && safeCount > 0 }?.let { it / 2.0 }
+            return RatingAggregate(safeCount, avgStars, fiveBucket)
         }
     }
 }

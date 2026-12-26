@@ -96,7 +96,7 @@ class CommunityUiTest {
     @Test
     fun hiddenUnlessConfigured() {
         val app = ApplicationProvider.getApplicationContext<MrtApplication>()
-        assertNull(app.community) // no API token under tests / in builds without MRT_CLOUDKIT_API_TOKEN
+        assertNull(app.community) // disabled under tests / in builds with empty MRT_COMMUNITY_URL
         compose.setContent { MrtTheme { MrtApp() } }
         openLaura()
         assertEquals(0, compose.onAllNodesWithTag("listener-rating").fetchSemanticsNodes().size)

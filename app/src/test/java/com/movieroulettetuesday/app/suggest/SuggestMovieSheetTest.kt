@@ -43,7 +43,7 @@ class SuggestMovieSheetTest {
         var dismissed = false
         compose.setContent { MrtTheme { SuggestMovieSheet(catalog.categories, { dismissed = true }) } }
         fill()
-        compose.onNodeWithTag("suggest-send").assertDoesNotExist() // no relay in this build
+        compose.onNodeWithTag("suggest-send").assertDoesNotExist() // community disabled in this build
         compose.onNodeWithTag("suggest-email").performScrollTo().assertIsEnabled().performClick()
         val intent = shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_SENDTO, intent.action)
