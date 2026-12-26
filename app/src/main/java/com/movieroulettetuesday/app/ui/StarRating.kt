@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.movies.HalfStars
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /**
  * 0.5–5 stars in half steps (values are half-stars 1..10), iOS StarRatingView: tap a star's left
@@ -76,7 +77,7 @@ fun StarRating(
                 }
             }
         },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.xs),
     ) {
         for (star in 1..5) {
             val fill = HalfStars.fill(star, shown)

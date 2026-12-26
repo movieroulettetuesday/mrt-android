@@ -1,38 +1,33 @@
 package com.movieroulettetuesday.app.movies
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.movieroulettetuesday.app.ui.theme.titleMaxLines
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import com.movieroulettetuesday.app.ui.MrtSheetHeader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
-import com.movieroulettetuesday.app.catalog.OffCatalogMovie
-import com.movieroulettetuesday.app.suggest.SuggestMovieSheet
-import com.movieroulettetuesday.app.taste.RelatedItem
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -41,6 +36,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.Tv
@@ -58,10 +54,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,14 +79,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.MovieCatalog
+import com.movieroulettetuesday.app.catalog.OffCatalogMovie
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
+import com.movieroulettetuesday.app.suggest.SuggestMovieSheet
 import com.movieroulettetuesday.app.taste.ForYouShelves
 import com.movieroulettetuesday.app.taste.MoviesRow
 import com.movieroulettetuesday.app.taste.Reason
 import com.movieroulettetuesday.app.taste.ReasonText
+import com.movieroulettetuesday.app.taste.RelatedItem
 import com.movieroulettetuesday.app.ui.PosterArt
 import com.movieroulettetuesday.app.ui.PosterTile
 import com.movieroulettetuesday.app.ui.theme.BrandColors
+import com.movieroulettetuesday.app.ui.theme.ratingTextColor
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** The Movies tab's personal part (1.2): shelves from the shared taste model plus the user's lists. */
 data class PersonalShelf(
@@ -112,13 +118,13 @@ data class ShelfPick(val movie: Movie, val reasons: List<Reason>)
 @Composable
 fun PersonalizeCard(onStart: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Card(
-        modifier.fillMaxWidth().padding(16.dp, 8.dp).testTag("personalize-card"),
-        shape = RoundedCornerShape(20.dp),
+        modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.sm).testTag("personalize-card"),
+        shape = RoundedCornerShape(MrtRadius.large),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Row(Modifier.padding(start = MrtSpacing.lg, top = MrtSpacing.md, end = MrtSpacing.xs), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(top = MrtSpacing.xs))
+            Column(Modifier.weight(1f).padding(start = MrtSpacing.md)) {
                 Text("Personalize for me", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text("Pick 3 movies you love and your services, and For You fills in with shows you'll want to hear.",
@@ -126,13 +132,13 @@ fun PersonalizeCard(onStart: () -> Unit, onDismiss: () -> Unit, modifier: Modifi
             }
             IconButton(onDismiss, Modifier.testTag("personalize-card-dismiss")) { Icon(Icons.Filled.Close, "Not now") }
         }
-        Button(onStart, Modifier.padding(16.dp, 8.dp, 16.dp, 14.dp).testTag("personalize-card-start")) { Text("Personalize in 30 Seconds") }
+        Button(onStart, Modifier.padding(MrtSpacing.lg, MrtSpacing.sm, MrtSpacing.lg, MrtSpacing.lg).testTag("personalize-card-start")) { Text("Personalize in 30 Seconds") }
     }
 }
 
 @Composable
 fun ShelfHeader(title: String, subtitle: String?, actionLabel: String? = null, onAction: (() -> Unit)? = null, tag: String) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 16.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = MrtSpacing.lg, end = MrtSpacing.xs, top = MrtSpacing.lg).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -174,8 +180,8 @@ fun PosterShelf(
     LazyRow(
         Modifier.fillMaxWidth().testTag(tag),
         state = state,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = MrtSpacing.lg, vertical = MrtSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md),
     ) {
         items(items, key = { it.movie.id }) { pick ->
             ShelfTile(pick, catalog, ratings, shelf.lovedMovies, ratings.status(pick.movie.id), onOpen, onMenu, "$tag-${pick.movie.id}", Modifier.animateItem())
@@ -265,37 +271,38 @@ fun WhyThisSheet(
     onNotForMe: () -> Unit,
 ) {
     val m = pick.movie
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), modifier = Modifier.testTag("why-sheet")) {
-        Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+    MrtModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("why-sheet")) {
+        Column(Modifier.padding(horizontal = MrtSpacing.xl).navigationBarsPadding().padding(bottom = MrtSpacing.lg)) {
+            MrtSheetHeader("Why this?", onDismiss, titleTag = "why-sheet-title")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PosterArt(m, catalog, Modifier.width(64.dp))
-                Column(Modifier.padding(start = 14.dp)) {
+                Column(Modifier.padding(start = MrtSpacing.lg)) {
                     Text(m.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(catalog.subtitle(m), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Text("Why this?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 18.dp, bottom = 4.dp))
+            Text("Why this?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = MrtSpacing.lg, bottom = MrtSpacing.xs))
             pick.reasons.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider()
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("why-reason-$i"), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(vertical = MrtSpacing.md).testTag("why-reason-$i"), verticalAlignment = Alignment.CenterVertically) {
                     Icon(reasonIcon(r), null, tint = if (r is Reason.BecauseYouLiked) BrandColors.JackpotGold else MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Text(ReasonText.full(r, catalog, ratings, loved, episodes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
+                    Text(ReasonText.full(r, catalog, ratings, loved, episodes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = MrtSpacing.md))
                 }
             }
             val guid = m.episodeIds.firstOrNull()
             if (guid != null && onHear != null) {
-                Button({ onHear(guid) }, Modifier.fillMaxWidth().padding(top = 12.dp).height(50.dp).testTag("why-hear")) {
-                    Icon(Icons.Filled.Headphones, null); Spacer(Modifier.width(8.dp)); Text("Hear the Episode")
+                Button({ onHear(guid) }, Modifier.fillMaxWidth().padding(top = MrtSpacing.md).height(50.dp).testTag("why-hear")) {
+                    Icon(Icons.Filled.Headphones, null); Spacer(Modifier.width(MrtSpacing.sm)); Text("Hear the Episode")
                 }
             }
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(top = MrtSpacing.md), horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                 val onList = ratings.status(m.id) == WatchStatus.WantToWatch
                 OutlinedButton(onWatchlist, Modifier.weight(1f).height(48.dp).testTag("why-watchlist")) { Text(if (onList) "On Watchlist" else "Watchlist") }
                 OutlinedButton(onNotForMe, Modifier.weight(1f).height(48.dp).testTag("why-not-for-me"),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Not for Me") }
             }
             Text("Worked out on your phone from your ratings, watchlist and spins. Nothing is sent.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = MrtSpacing.lg))
         }
     }
 }
@@ -334,16 +341,16 @@ fun LazyListScope.personalSection(
         }
         is MoviesRow.WatchlistOnServices -> item(key = "watchlist-on-services") {
             Card(
-                Modifier.fillMaxWidth().padding(16.dp, 8.dp).clickable(onClick = onWatchlistOnServices).testTag("watchlist-on-services"),
-                shape = RoundedCornerShape(16.dp),
+                Modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.sm).clickable(onClick = onWatchlistOnServices).testTag("watchlist-on-services"),
+                shape = RoundedCornerShape(MrtRadius.medium),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
-                Row(Modifier.padding(16.dp, 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(MrtSpacing.lg, MrtSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Tv, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text(
                         if (row.count == 1) "1 watchlist movie is on your services" else "${row.count} watchlist movies are on your services",
                         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        modifier = Modifier.weight(1f).padding(start = MrtSpacing.md),
                     )
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
@@ -397,8 +404,8 @@ fun IfYouLikeThis(
         Text("If You Like This", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Similar genre, era and themes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyRow(
-            Modifier.fillMaxWidth().padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(top = MrtSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md),
         ) {
             items(tiles, key = { it.key }) { t ->
                 when (t) {
@@ -416,7 +423,8 @@ fun IfYouLikeThis(
             }
         }
     }
-    card?.let { film ->
+    // Never stack sheets: while Suggest is open the card is hidden; Cancel brings it back, Send closes both.
+    card?.takeIf { suggesting == null }?.let { film ->
         OffCatalogCard(film, anchorColor, onClose = { card = null }, onSuggest = { suggesting = film })
     }
     suggesting?.let { film ->
@@ -445,7 +453,7 @@ fun ForYouPageScreen(
             title = { Text("For You") },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.lg)) {
             ForYouTab.entries.forEachIndexed { i, t ->
                 SegmentedButton(
                     tab == t, { tab = t }, SegmentedButtonDefaults.itemShape(i, ForYouTab.entries.size),
@@ -456,14 +464,14 @@ fun ForYouPageScreen(
         Text(
             if (tab == ForYouTab.NewToMe) "Movies you haven't seen, picked from your taste" else "Movies you've watched and rated 4 stars or more",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(16.dp, 10.dp, 16.dp, 4.dp),
+            modifier = Modifier.padding(MrtSpacing.lg, MrtSpacing.md, MrtSpacing.lg, MrtSpacing.xs),
         )
         if (list.isEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(32.dp).testTag("for-you-empty"), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().padding(MrtSpacing.xxxl).testTag("for-you-empty"), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(if (tab == ForYouTab.Rewatch) Icons.Filled.Star else Icons.Filled.AutoAwesome, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(
                     if (tab == ForYouTab.Rewatch) "Rate a movie 4 stars or more and it'll wait for you here." else "Rate a few movies and For You fills in.",
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = MrtSpacing.md),
                 )
             }
             return@Column
@@ -471,9 +479,9 @@ fun ForYouPageScreen(
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
             Modifier.fillMaxWidth().testTag("for-you-grid"),
-            contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = PaddingValues(MrtSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(MrtSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.lg),
         ) {
             items(list.size, key = { list[it].movieId }) { i ->
                 val r = list[i]
@@ -482,10 +490,10 @@ fun ForYouPageScreen(
                 Column(Modifier.clickable { onOpen(m.id) }.testTag("page-tile-${m.id}")) {
                     PosterArt(m, catalog, Modifier.fillMaxWidth(), badge = if (rewatch) "Rewatch" else if (m.episodeIds.isNotEmpty()) "On the show" else null,
                         badgeIcon = if (rewatch) Icons.Filled.Replay else Icons.Filled.Mic)
-                    Text(m.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                    Text(m.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = titleMaxLines(),
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = MrtSpacing.sm))
                     val h = ratings.halfStars(m.id)
-                    if (rewatch && h != null) Text("You rated ${ReasonText.stars(h)}★", style = MaterialTheme.typography.bodySmall, color = BrandColors.JackpotGold)
+                    if (rewatch && h != null) Text("You rated ${ReasonText.stars(h)}★", style = MaterialTheme.typography.bodySmall, color = ratingTextColor())
                     val line = if (rewatch) whereLine(m, services) else ReasonText.short(r.reasons.firstOrNull(), catalog, ratings, emptyList())
                     line?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

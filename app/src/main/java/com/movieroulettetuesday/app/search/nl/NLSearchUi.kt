@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.movies.HalfStars
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -71,8 +72,8 @@ fun NLChipsRow(filter: NLSearchFilter, onRemove: (NLChip.Field) -> Unit, modifie
     val chips = filter.chips()
     if (chips.isEmpty()) return
     Row(
-        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp).testTag("nl-chips"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.horizontalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.xs).testTag("nl-chips"),
+        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
     ) {
         chips.forEach { chip ->
             InputChip(

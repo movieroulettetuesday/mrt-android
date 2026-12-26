@@ -4,10 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.movieroulettetuesday.app.catalog.MovieEnrichment
 import com.movieroulettetuesday.app.ui.theme.BrandColors
 import com.movieroulettetuesday.app.ui.theme.LocalDarkTheme
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /**
  * Chip colors from the parity spec §3 (iOS `EnrichmentTagChipsView`): adaptive `Brand.accentTeal`
@@ -66,7 +67,7 @@ fun EnrichmentSynopsisBlock(
     val chipBg = EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
     val chipFg = if (dark) BrandColors.TealDark else BrandColors.TealLight
 
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
         if (enrichment.synopsis.isNotBlank()) {
             SelectionContainer {
                 Text(
@@ -78,8 +79,8 @@ fun EnrichmentSynopsisBlock(
         }
         if (tags.isNotEmpty()) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
                 modifier = Modifier.fillMaxWidth().testTag("enrichment-tags"),
             ) {
                 tags.forEach { rawTag ->
@@ -94,7 +95,7 @@ fun EnrichmentSynopsisBlock(
                                 Modifier
                             },
                         )
-                        .padding(horizontal = 11.dp, vertical = 6.dp)
+                        .padding(horizontal = MrtSpacing.md, vertical = MrtSpacing.sm)
                         .testTag("enrichment-tag-$rawTag")
                         .semantics(mergeDescendants = true) {
                             contentDescription = label
@@ -131,23 +132,23 @@ fun ActiveTagFilterRow(
         modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.xs)
             .testTag("active-tag-row"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
     ) {
         Row(
             Modifier
                 .clip(CircleShape)
                 .background(EnrichmentChipColors.ActivePill)
                 .clickable(role = Role.Button, onClick = onClear)
-                .padding(horizontal = 14.dp, vertical = 7.dp)
+                .padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.sm)
                 .testTag("active-tag-chip")
                 .semantics(mergeDescendants = true) {
                     contentDescription = "Tag: $label"
                     onClick(label = "Removes this tag filter", action = null)
                 },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
         ) {
             Text(label, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             Icon(Icons.Filled.Cancel, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))

@@ -1,9 +1,11 @@
 package com.movieroulettetuesday.app.movies
 
+import com.movieroulettetuesday.app.ui.theme.titleMaxLines
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -61,12 +64,14 @@ import com.movieroulettetuesday.app.ui.posterBrush
 import com.movieroulettetuesday.app.ui.posterInitial
 import com.movieroulettetuesday.app.ui.theme.BrandColors
 import com.movieroulettetuesday.app.ui.theme.LocalDarkTheme
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** Off-catalog posters have no category: the fallback tile uses the open page's first category colour, else #26343A. */
 fun offCatalogFallbackColor(anchor: Movie?, catalog: MovieCatalog?): Color =
     anchor?.categories?.firstNotNullOfOrNull { catalog?.category(it) }?.let { Color(it.displayColor.argb) } ?: Color(0xFF26343A)
 
-private val PosterRadius = 16.dp
+private val PosterRadius = MrtRadius.medium
 
 /**
  * Poster for a film not on the show yet: the real TMDB poster when the data has one, else the fallback tile
@@ -96,14 +101,14 @@ fun OffCatalogPoster(film: OffCatalogMovie, fallback: Color, modifier: Modifier 
 private fun NotOnShowStrip(modifier: Modifier = Modifier) {
     Box(
         modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = PosterRadius, bottomEnd = PosterRadius))
-            .background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 4.dp, vertical = 5.dp)
+            .background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = MrtSpacing.xs, vertical = MrtSpacing.xs)
             .clearAndSetSemantics { testTag = "offcat-strip" },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            OffCatalogMovie.NOT_ON_SHOW_YET, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+            OffCatalogMovie.NOT_ON_SHOW_YET, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp * 0.7f, maxFontSize = 11.sp, stepSize = 0.25.sp),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 12.sp, stepSize = 0.25.sp),
         )
     }
 }
@@ -123,12 +128,12 @@ fun OffCatalogTile(film: OffCatalogMovie, fallback: Color, onOpenCard: () -> Uni
                 .testTag("offcat-tile-${film.tmdbId}"),
         ) {
             OffCatalogPoster(film, fallback, Modifier.fillMaxWidth(), showsStrip = true)
-            Text(film.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).clearAndSetSemantics { })
+            Text(film.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = titleMaxLines(),
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = MrtSpacing.sm).clearAndSetSemantics { })
             Text(film.year.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
         }
-        SuggestItChip(film, onSuggest, Modifier.padding(top = 4.dp).testTag("offcat-suggest-${film.tmdbId}"))
+        SuggestItChip(film, onSuggest, Modifier.padding(top = MrtSpacing.xs).testTag("offcat-suggest-${film.tmdbId}"))
     }
 }
 
@@ -143,14 +148,14 @@ private fun SuggestItChip(film: OffCatalogMovie, onClick: () -> Unit, modifier: 
     FilledTonalButton(
         onClick,
         modifier.height(28.dp).semantics { contentDescription = "Suggest ${film.suggestionTitle}" },
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        contentPadding = PaddingValues(horizontal = MrtSpacing.sm, vertical = 0.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (dark) BrandColors.PrimaryContainerDark else BrandColors.PrimaryContainerLight,
             contentColor = if (dark) BrandColors.OnPrimaryContainerDark else BrandColors.OnPrimaryContainerLight,
         ),
     ) {
         Icon(Icons.Filled.Email, null, Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(MrtSpacing.xs))
         Text(OffCatalogMovie.SUGGEST_IT, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -162,7 +167,7 @@ private fun SuggestItChip(film: OffCatalogMovie, onClick: () -> Unit, modifier: 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OffCatalogCard(film: OffCatalogMovie, fallback: Color, onClose: () -> Unit, onSuggest: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    MrtModalBottomSheet(onDismissRequest = onClose,
         modifier = Modifier.testTag("offcat-card")) {
         OffCatalogCardContent(film, fallback, onClose, onSuggest)
     }
@@ -173,8 +178,8 @@ fun OffCatalogCard(film: OffCatalogMovie, fallback: Color, onClose: () -> Unit, 
 fun OffCatalogCardContent(film: OffCatalogMovie, fallback: Color, onClose: () -> Unit, onSuggest: () -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp, top = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(start = MrtSpacing.xxl, end = MrtSpacing.xxl, bottom = MrtSpacing.xxl, top = MrtSpacing.sm),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MrtSpacing.md),
         ) {
             OffCatalogPoster(film, fallback, Modifier.width(120.dp))
             Text(film.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
@@ -183,19 +188,21 @@ fun OffCatalogCardContent(film: OffCatalogMovie, fallback: Color, onClose: () ->
             Text(
                 OffCatalogMovie.NOT_ON_SHOW_YET, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = MrtSpacing.md, vertical = MrtSpacing.xs)
                     .testTag("offcat-card-chip"),
             )
             Text(OffCatalogMovie.CARD_LINE, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center)
             Button(onSuggest, Modifier.fillMaxWidth().semantics { contentDescription = "Suggest ${film.suggestionTitle}" }.testTag("offcat-card-suggest")) {
                 Icon(Icons.Filled.Email, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(MrtSpacing.sm))
                 Text(OffCatalogMovie.SUGGEST_IT)
             }
         }
-        IconButton(onClose, Modifier.align(Alignment.TopEnd).padding(end = 8.dp).testTag("offcat-card-close")) {
-            Icon(Icons.Filled.Close, "Close")
-        }
+        TextButton(
+            onClose,
+            Modifier.align(Alignment.TopEnd).padding(end = MrtSpacing.sm).heightIn(min = MrtSpacing.minTouchTarget)
+                .testTag("offcat-card-close"),
+        ) { Text("Close", Modifier.semantics { contentDescription = "Close" }) }
     }
 }

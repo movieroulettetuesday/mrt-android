@@ -1,7 +1,6 @@
 package com.movieroulettetuesday.app.movies
 
-import androidx.compose.material3.FilledTonalButton
-import com.movieroulettetuesday.app.catalog.displayColor
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -18,14 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -36,6 +34,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,6 +64,7 @@ import com.movieroulettetuesday.app.catalog.HexColor
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.MovieCatalog
 import com.movieroulettetuesday.app.catalog.StreamingInfo
+import com.movieroulettetuesday.app.catalog.displayColor
 import com.movieroulettetuesday.app.episodes.ArtworkResolver
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.episodes.PodcastLinks
@@ -74,6 +74,8 @@ import com.movieroulettetuesday.app.ui.ExternalLinks
 import com.movieroulettetuesday.app.ui.MrtSection
 import com.movieroulettetuesday.app.ui.StarRating
 import com.movieroulettetuesday.app.ui.theme.BrandColors
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** Movie page (iOS MoviePageView): header, episodes, Where to Watch, Your Rating, categories, Listen. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -106,25 +108,25 @@ fun MovieDetailScreen(
     }
     Column(modifier.fillMaxSize().testTag("movie-detail")) {
         TopAppBar(
-            title = { Text(movie?.title ?: "Movie", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = { Text(movie?.title ?: "Movie", maxLines = 2, overflow = TextOverflow.Ellipsis) },
             navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         if (movie == null || catalog == null) {
-            Text("Movie Not Found", Modifier.padding(24.dp))
+            Text("Movie Not Found", Modifier.padding(MrtSpacing.xxl))
             return@Column
         }
         val spins = inputs.stats.spinCount(movie.id)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xl).padding(bottom = MrtSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xl)) {
+                Column(Modifier.fillMaxWidth().padding(top = MrtSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
                     ArtworkImage(ArtworkResolver.candidates(movie, inputs.episodesByGUID, inputs.showArtwork), 240.dp,
-                        Icons.Filled.Movie, cornerRadius = 22.dp)
+                        Icons.Filled.Movie, cornerRadius = MrtRadius.large)
                     SelectionContainer {
                         Text(movie.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp).testTag("movie-title"))
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = MrtSpacing.lg).testTag("movie-title"))
                     }
                     Text(catalog.subtitle(movie), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center)
@@ -202,7 +204,7 @@ fun MovieDetailScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val c = cat?.let { Color(it.displayColor.argb) } ?: MaterialTheme.colorScheme.outline
                             Box(Modifier.size(10.dp).background(c, CircleShape))
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(MrtSpacing.md))
                             Text(cat?.displayName ?: id)
                         }
                     }
@@ -220,8 +222,8 @@ private fun EpisodeLinkRow(guid: String, movie: Movie, inputs: MoviesInputs, onO
     val rowMod = if (onOpenEpisode != null) Modifier.clickable { onOpenEpisode(guid) } else Modifier
     Row(Modifier.fillMaxWidth().then(rowMod).testTag("movie-episode-$guid"), verticalAlignment = Alignment.CenterVertically) {
         if (ep != null) {
-            ArtworkImage(ArtworkResolver.candidates(ep, inputs.showArtwork), 44.dp, Icons.Filled.Mic, cornerRadius = 8.dp)
-            Spacer(Modifier.width(12.dp))
+            ArtworkImage(ArtworkResolver.candidates(ep, inputs.showArtwork), 44.dp, Icons.Filled.Mic, cornerRadius = MrtRadius.small)
+            Spacer(Modifier.width(MrtSpacing.md))
         }
         Column(Modifier.weight(1f)) {
             Text(EpisodeLabel.title(guid, movie, inputs.episodesByGUID), fontWeight = FontWeight.SemiBold)
@@ -244,7 +246,7 @@ fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> 
             } else {
                 offers.groups.forEachIndexed { gi, g ->
                     if (gi > 0) HorizontalDivider()
-                    Column(Modifier.testTag("streaming-${g.kind.tag}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.testTag("streaming-${g.kind.tag}"), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xs)) {
                         Text(g.kind.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         g.items.forEach { item -> OfferItemRow(item, g.kind, movie, context, onOpen) }
                     }
@@ -263,7 +265,7 @@ fun WhereToWatchSection(movie: Movie, services: MyServices, onOpen: (String) -> 
         }
         display.footer?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                modifier = Modifier.padding(top = MrtSpacing.sm, start = MrtSpacing.xs))
         }
     }
 }
@@ -279,19 +281,19 @@ private fun OfferItemRow(item: WhereToWatchOffers.Item, kind: WhereToWatchOffers
         Modifier.fillMaxWidth()
             .then(if (nameOnly) Modifier else Modifier.clickable(onClickLabel = "Watch on ${p.name}", onClick = open))
             .semantics(mergeDescendants = true) { contentDescription = "${p.name}${item.badge?.let { ", $it" }.orEmpty()}${if (nameOnly) "" else ". Opens outside the app"}" }
-            .padding(vertical = 6.dp)
+            .padding(vertical = MrtSpacing.sm)
             .testTag("provider-${kind.tag}-${p.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProviderLogo(p, 40.dp)
-        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f).padding(start = MrtSpacing.md), verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
             Text(p.name, fontWeight = FontWeight.SemiBold)
             item.badge?.let { b ->
                 Text(b, color = if (kind == WhereToWatchOffers.Kind.Included) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 2.dp)
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = MrtSpacing.xs)
                         .background(if (kind == WhereToWatchOffers.Kind.Included) BrandColors.TealDark else MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-                        .padding(8.dp, 2.dp))
+                        .padding(MrtSpacing.sm, MrtSpacing.xs))
             }
             if (showWatch) {
                 if (kind == WhereToWatchOffers.Kind.Included) {

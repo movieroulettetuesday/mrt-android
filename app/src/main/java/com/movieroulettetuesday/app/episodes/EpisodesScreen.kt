@@ -1,7 +1,6 @@
 package com.movieroulettetuesday.app.episodes
 
-import com.movieroulettetuesday.app.ui.selectedRow
-
+import com.movieroulettetuesday.app.ui.theme.titleMaxLines
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movieroulettetuesday.app.catalog.MovieCatalog
 import com.movieroulettetuesday.app.data.KeyValueStore
 import com.movieroulettetuesday.app.movies.MyServices
@@ -68,12 +68,15 @@ import com.movieroulettetuesday.app.search.nl.NLSearchVocab
 import com.movieroulettetuesday.app.search.nl.UnavailableNLSearchModel
 import com.movieroulettetuesday.app.search.nl.rememberNLSearch
 import com.movieroulettetuesday.app.ui.ArtworkImage
+import com.movieroulettetuesday.app.ui.selectedRow
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+
 
 object EpisodeDates {
     private val fmt = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
@@ -139,7 +142,7 @@ fun EpisodesScreen(
             title = { Text("Episodes") },
             actions = {
                 if (state.loadState == EpisodeRepository.LoadState.Loaded(fromCache = true)) {
-                    Text("Offline", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = 16.dp).testTag("episodes-offline"))
+                    Text("Offline", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(end = MrtSpacing.lg).testTag("episodes-offline"))
                 }
             },
         )
@@ -149,13 +152,13 @@ fun EpisodesScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
-                        Spacer(Modifier.padding(4.dp))
+                        Spacer(Modifier.padding(MrtSpacing.xs))
                         Text("Loading episodes…")
                     }
                 }
             state.episodes.isEmpty() && ls is EpisodeRepository.LoadState.Failed ->
-                Box(Modifier.fillMaxSize().padding(24.dp).testTag("episodes-failed"), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxSize().padding(MrtSpacing.xxl).testTag("episodes-failed"), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                         Icon(Icons.Filled.WifiOff, null)
                         Text("Couldn’t Load Episodes", style = MaterialTheme.typography.titleMedium)
                         Text(ls.message, style = MaterialTheme.typography.bodyMedium)
@@ -191,7 +194,7 @@ fun EpisodesScreen(
                                     if (hits.size == 1) "1 result" else "${hits.size} results",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(16.dp, 8.dp).testTag("episodes-search-count").semantics { heading() },
+                                    modifier = Modifier.padding(MrtSpacing.lg, MrtSpacing.sm).testTag("episodes-search-count").semantics { heading() },
                                 )
                             }
                             items(hits, key = { "search/${it.episode.guid}" }) { hit ->
@@ -203,7 +206,7 @@ fun EpisodesScreen(
                         }
                     }
                     if (!isSearching) item {
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(16.dp, 4.dp).testTag("episodes-grouping")) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.xs).testTag("episodes-grouping")) {
                             EpisodeGrouping.entries.forEachIndexed { i, g ->
                                 SegmentedButton(
                                     selected = g == grouping,
@@ -216,8 +219,8 @@ fun EpisodesScreen(
                     }
                     if (!isSearching) state.lastError?.let { err ->
                         item {
-                            Row(Modifier.padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.WarningAmber, null, Modifier.padding(end = 8.dp))
+                            Row(Modifier.padding(MrtSpacing.lg, MrtSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.WarningAmber, null, Modifier.padding(end = MrtSpacing.sm))
                                 Text(err, style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -243,7 +246,7 @@ fun EpisodesScreen(
                     }
                     item {
                         val totals = EpisodeTotals.of(state.episodes, catalog)
-                        Column(Modifier.padding(16.dp)) {
+                        Column(Modifier.padding(MrtSpacing.lg)) {
                             Text("${totals.feedEpisodes} episodes", style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("episodes-count"))
                             state.lastFetchedAt?.let {
                                 Text("Updated " + DateUtils.getRelativeTimeSpanString(it), style = MaterialTheme.typography.bodySmall)
@@ -260,7 +263,7 @@ fun EpisodesScreen(
 private fun GroupHeader(group: EpisodeGroup, expanded: Boolean, onToggle: () -> Unit) {
     val countText = if (group.episodes.size == 1) "1 episode" else "${group.episodes.size} episodes"
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(16.dp, 12.dp).testTag("episode-group-${group.id}")
+        Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(MrtSpacing.lg, MrtSpacing.md).testTag("episode-group-${group.id}")
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = "${group.title}, $countText"
@@ -277,21 +280,22 @@ private fun GroupHeader(group: EpisodeGroup, expanded: Boolean, onToggle: () -> 
 @Composable
 private fun EpisodeRow(episode: PodcastEpisode, catalog: MovieCatalog?, showArtwork: String?, selected: Boolean = false, onClick: () -> Unit) {
     val movie = catalog?.movieForEpisodeGuid(episode.guid)
-    Row(Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 10.dp).testTag("episode-row-${episode.guid}")) {
-        ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = 10.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(MrtSpacing.lg, MrtSpacing.md).testTag("episode-row-${episode.guid}")) {
+        ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = MrtRadius.medium)
+        Spacer(Modifier.width(MrtSpacing.md))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xs)) {
             Row {
                 Text(episode.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    maxLines = titleMaxLines(), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 episode.seasonEpisodeLabel?.let {
-                    Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+                    Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = MrtSpacing.sm))
                 }
             }
             episode.pubDate?.let { Text(EpisodeDates.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (movie != null) {
-                Text(catalog.subtitle(movie), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(catalog.subtitle(movie), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("episode-movie-subtitle"))
             }
         }
     }
@@ -312,7 +316,7 @@ private fun EpisodesSearchField(query: String, onChange: (String) -> Unit) {
             }
         },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp).testTag("episodes-search"),
+        modifier = Modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.xs).testTag("episodes-search"),
     )
 }
 
@@ -320,11 +324,11 @@ private fun EpisodesSearchField(query: String, onChange: (String) -> Unit) {
 @Composable
 private fun SearchEmptyState(query: String) {
     Column(
-        Modifier.fillMaxWidth().padding(32.dp).testTag("episodes-search-empty"),
+        Modifier.fillMaxWidth().padding(MrtSpacing.xxxl).testTag("episodes-search-empty"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Filled.Search, null)
-        Text("No Results for “$query”", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text("No Results for “$query”", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = MrtSpacing.sm))
         Text("Check the spelling or try a new search.", style = MaterialTheme.typography.bodyMedium)
     }
 }

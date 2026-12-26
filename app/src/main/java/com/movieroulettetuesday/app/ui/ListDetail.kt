@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /**
  * Two-pane list/detail for regular width (iOS `NavigationSplitView`, list column 320...460 dp,
@@ -81,8 +83,8 @@ fun <T : Any> PaneStack(
 /** "Pick an Episode" / "Pick a Movie" placeholder for the empty detail pane. */
 @Composable
 fun EmptyDetail(title: String, icon: ImageVector, description: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp).testTag("detail-empty"), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Box(modifier.fillMaxSize().padding(MrtSpacing.xxxl).testTag("detail-empty"), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
             Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(description, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -93,4 +95,4 @@ fun EmptyDetail(title: String, icon: ImageVector, description: String, modifier:
 /** Selected row in a list pane: tinted, and reported as selected to accessibility services. */
 fun Modifier.selectedRow(selected: Boolean, tint: Color): Modifier =
     semantics { this.selected = selected }
-        .then(if (selected) Modifier.padding(horizontal = 6.dp).background(tint, RoundedCornerShape(12.dp)) else Modifier)
+        .then(if (selected) Modifier.padding(horizontal = MrtSpacing.sm).background(tint, RoundedCornerShape(MrtRadius.medium)) else Modifier)

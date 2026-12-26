@@ -14,9 +14,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Mic
@@ -42,12 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movieroulettetuesday.app.catalog.EnrichmentCatalog
 import com.movieroulettetuesday.app.catalog.MovieCatalog
-import com.movieroulettetuesday.app.movies.EnrichmentSynopsisBlock
 import com.movieroulettetuesday.app.catalog.ShowInfo
+import com.movieroulettetuesday.app.movies.EnrichmentSynopsisBlock
 import com.movieroulettetuesday.app.ui.ArtworkImage
 import com.movieroulettetuesday.app.ui.ExternalLinks
 import com.movieroulettetuesday.app.ui.LinkRow
 import com.movieroulettetuesday.app.ui.MrtSection
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,25 +80,25 @@ fun EpisodeDetailScreen(
             navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
         )
         if (episode == null) {
-            Text("Episode Not Found", Modifier.padding(24.dp))
+            Text("Episode Not Found", Modifier.padding(MrtSpacing.xxl))
             return@Column
         }
         LaunchedEffect(guid) { appleLinks.ensure(guid, show) }
         val appleMap by appleLinks.trackIds.collectAsStateWithLifecycle()
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xl).padding(bottom = MrtSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.xl),
         ) {
-            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xl)) {
+                Column(Modifier.fillMaxWidth().padding(top = MrtSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
                     ArtworkImage(ArtworkResolver.candidates(episode, state.showArtworkURL), 220.dp, Icons.Filled.Mic,
-                        cornerRadius = 22.dp, modifier = Modifier.testTag("episode-artwork"))
+                        cornerRadius = MrtRadius.large, modifier = Modifier.testTag("episode-artwork"))
                     SelectionContainer {
                         Text(episode.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp).testTag("episode-title"))
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = MrtSpacing.lg).testTag("episode-title"))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
                         episode.seasonEpisodeLabel?.let { Text(it, fontWeight = FontWeight.SemiBold) }
                         episode.pubDate?.let { Text(EpisodeDates.short(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
@@ -108,7 +110,7 @@ fun EpisodeDetailScreen(
                         }
                         episode.fanMailURL?.let { url ->
                             TextButton(onClick = { ExternalLinks.open(context, url) }, modifier = Modifier.testTag("episode-fan-mail")) {
-                                Icon(Icons.Filled.Mail, null, Modifier.padding(end = 8.dp))
+                                Icon(Icons.Filled.Mail, null, Modifier.padding(end = MrtSpacing.sm))
                                 Text("Send us fan mail")
                             }
                         }

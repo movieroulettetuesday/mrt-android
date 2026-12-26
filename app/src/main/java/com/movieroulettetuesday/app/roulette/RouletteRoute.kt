@@ -1,11 +1,10 @@
 package com.movieroulettetuesday.app.roulette
 
 import android.provider.Settings
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,30 +12,32 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.movieroulettetuesday.app.MrtApplication
 import com.movieroulettetuesday.app.actions.ActionSpeech
 import com.movieroulettetuesday.app.actions.MrtShortcuts
+import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.suggestions.PickForMeButton
 import com.movieroulettetuesday.app.suggestions.PickInput
 import com.movieroulettetuesday.app.suggestions.PickReason
 import com.movieroulettetuesday.app.suggestions.SuggestionAvailability
-import com.movieroulettetuesday.app.suggestions.SuggestionOutcome
 import com.movieroulettetuesday.app.suggestions.SuggestionLoadingCard
 import com.movieroulettetuesday.app.suggestions.SuggestionNotReadyCard
+import com.movieroulettetuesday.app.suggestions.SuggestionOutcome
 import com.movieroulettetuesday.app.suggestions.SuggestionUnavailableCard
 import com.movieroulettetuesday.app.suggestions.WatchSuggester
 import com.movieroulettetuesday.app.suggestions.WatchSuggestionCard
-import com.movieroulettetuesday.app.catalog.Movie
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
@@ -214,7 +215,7 @@ fun RouletteRoute(
                 notReady = notReady,
                 onClick = { runSuggestion(fromShortcut = false) },
             )
-            val cardMod = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            val cardMod = Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.sm)
             when (val ui = suggestUi) {
                 SuggestUi.None -> Unit
                 SuggestUi.Loading -> SuggestionLoadingCard(

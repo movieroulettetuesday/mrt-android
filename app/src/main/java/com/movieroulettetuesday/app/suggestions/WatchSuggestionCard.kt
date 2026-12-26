@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.catalog.Movie
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** Pick for Me copy (plan §3, Matthew’s picks Nov 17). One place so the wording is easy to change. */
 object PickForMeCopy {
@@ -56,9 +57,9 @@ fun WatchSuggestionCard(
 ) {
     Card(modifier.fillMaxWidth().testTag("watch-suggestion-card")) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.xxl, vertical = MrtSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
         ) {
             Text(
                 PickForMeCopy.CARD_TITLE,
@@ -75,8 +76,8 @@ fun WatchSuggestionCard(
             if (reason.facts.isNotEmpty()) {
                 Text(reason.factsLine, Modifier.testTag("watch-suggestion-facts"), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(MrtSpacing.xs))
+            Row(horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                 OutlinedButton(onOpenMovie, Modifier.testTag("watch-suggestion-open")) { Text("Open Movie") }
                 OutlinedButton(onWhereToWatch, Modifier.testTag("watch-suggestion-wtw")) { Text("Where to Watch") }
             }
@@ -95,9 +96,9 @@ fun SuggestionUnavailableCard(
 ) {
     Card(modifier.fillMaxWidth().testTag("watch-suggestion-unavailable")) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.xxl, vertical = MrtSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
         ) {
             Text(PickForMeCopy.BUTTON, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(message, Modifier.testTag("watch-suggestion-unavailable-message"), textAlign = TextAlign.Center)
@@ -114,9 +115,9 @@ fun SuggestionNotReadyCard(
 ) {
     Card(modifier.fillMaxWidth().testTag("watch-suggestion-not-ready")) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.xxl, vertical = MrtSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
         ) {
             Text(PickForMeCopy.BUTTON, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(PickForMeCopy.NOT_READY, textAlign = TextAlign.Center)
@@ -134,13 +135,13 @@ fun SuggestionLoadingCard(
 ) {
     Card(modifier.fillMaxWidth().testTag("watch-suggestion-loading")) {
         Column(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier.fillMaxWidth().padding(MrtSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.md),
         ) {
             CircularProgressIndicator()
             Text(PickForMeCopy.LOADING, textAlign = TextAlign.Center)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                 OutlinedButton(onSpinInstead, Modifier.testTag("watch-suggestion-loading-spin")) { Text(PickForMeCopy.SPIN_INSTEAD) }
                 TextButton(onCancel, Modifier.testTag("watch-suggestion-cancel")) { Text(PickForMeCopy.CANCEL) }
             }

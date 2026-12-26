@@ -1,5 +1,6 @@
 package com.movieroulettetuesday.app.community
 
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ private val Warn = Color(0xFFE67E22)
 @Composable
 private fun Note(text: String, icon: ImageVector, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, tag: String? = null) {
     Row(if (tag != null) Modifier.testTag(tag) else Modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.padding(end = 4.dp).size(16.dp), tint = tint)
+        Icon(icon, null, Modifier.padding(end = MrtSpacing.xs).size(16.dp), tint = tint)
         Text(text, style = MaterialTheme.typography.bodySmall, color = tint)
     }
 }
@@ -95,13 +96,13 @@ fun EpisodePollSection(poll: PollDefinition, community: CommunityService) {
                     Modifier.fillMaxWidth()
                         .clickable(enabled = canVote && !isBusy && !isMine) { scope.launch { community.vote(poll, row.option) } }
                         .testTag("poll-result-${row.option.id}"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(row.option.label, fontWeight = if (isMine) FontWeight.Bold else FontWeight.Normal)
                         if (isMine) {
                             Icon(Icons.Filled.CheckCircle, null,
-                                Modifier.padding(start = 6.dp).size(18.dp).semantics { contentDescription = "Your vote" }, tint = teal())
+                                Modifier.padding(start = MrtSpacing.sm).size(18.dp).semantics { contentDescription = "Your vote" }, tint = teal())
                         }
                         Spacer(Modifier.weight(1f))
                         Text("${(row.fraction * 100).roundToInt()}%", fontWeight = FontWeight.SemiBold)
@@ -140,7 +141,7 @@ fun ListenerRatingSection(movieId: String, myRating: Int?, community: CommunityS
     val isBusy = movieId in state.busy
     LaunchedEffect(movieId) { community.loadRating(movieId) }
     MrtSection("Listener Rating", Modifier.testTag("listener-rating")) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
             val average = aggregate?.average
             when {
                 aggregate != null && average != null -> {
@@ -171,7 +172,7 @@ fun ListenerRatingSection(movieId: String, myRating: Int?, community: CommunityS
                     enabled = !isBusy,
                     modifier = Modifier.testTag("share-listener-rating"),
                 ) {
-                    Icon(Icons.Filled.Groups, null, Modifier.padding(end = 8.dp))
+                    Icon(Icons.Filled.Groups, null, Modifier.padding(end = MrtSpacing.sm))
                     Text(if (shared == null) "Add my ${HalfStars.label(myRating)} ★ rating to the listener average"
                         else "Update my listener rating to ${HalfStars.label(myRating)} ★")
                 }

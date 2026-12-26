@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /**
  * iPadOS 18 top tab bar (iOS `TabView` at regular width): a floating capsule centred at the top
@@ -43,7 +44,7 @@ fun TopTabBar(
         modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 6.dp)
+            .padding(start = MrtSpacing.xxl, end = MrtSpacing.xxl, top = MrtSpacing.sm, bottom = MrtSpacing.sm)
             .testTag("nav-top-tabs"),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -56,7 +57,7 @@ fun TopTabBar(
             shadowElevation = 8.dp,
             border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         ) {
-            Row(Modifier.padding(3.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.padding(MrtSpacing.xs).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(MrtSpacing.xs)) {
                 TopLevelDestination.entries.forEach { dest ->
                     val selected = isSelected(dest)
                     Row(
@@ -65,10 +66,10 @@ fun TopTabBar(
                             .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                             .selectable(selected, role = Role.Tab, onClick = { onSelect(dest) })
                             .heightIn(min = 36.dp)
-                            .padding(horizontal = 18.dp, vertical = 6.dp)
+                            .padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.sm)
                             .testTag("tab-${dest.route}"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
                     ) {
                         Text(
                             stringResource(dest.label),
