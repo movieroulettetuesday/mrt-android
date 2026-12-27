@@ -73,7 +73,6 @@ import com.movieroulettetuesday.app.settings.MyServicesScreen
 import com.movieroulettetuesday.app.settings.SettingsActions
 import com.movieroulettetuesday.app.settings.SettingsScreen
 import com.movieroulettetuesday.app.settings.SettingsState
-import com.movieroulettetuesday.app.stats.StatsScreen
 import com.movieroulettetuesday.app.mail.WriteToTheShowSheet
 import com.movieroulettetuesday.app.suggest.SuggestMovieSheet
 import com.movieroulettetuesday.app.suggest.SuggestionRateLimit
@@ -307,7 +306,7 @@ private fun MrtAppContent(layout: WindowLayout) {
             TopLevelDestination.Roulette -> "roulette/home"
             TopLevelDestination.Episodes -> "episodes/list"
             TopLevelDestination.Movies -> "movies/list"
-            TopLevelDestination.Stats -> dest.route
+            TopLevelDestination.Stats -> "stats/home"
         }
         navController.popBackStack(root, inclusive = false)
         when (dest) {
@@ -472,10 +471,16 @@ private fun MrtAppContent(layout: WindowLayout) {
             }
             episodesGraph(navController, app, panes, regular, ::switchNLList, ::openMoviesWithTag)
             moviesGraph(navController, app, onSuggest = { suggestOpen = true }, panes, regular, ::switchNLList, ::openMoviesWithTag)
-            composable(TopLevelDestination.Stats.route) {
-                val inputs = rememberMoviesInputs(app)
-                val log by app.spinHistory.log.collectAsStateWithLifecycle()
-                StatsScreen(log, inputs.ratings, inputs.catalog, Modifier.testTag("screen-stats"))
+            navigation(startDestination = "stats/home", route = TopLevelDestination.Stats.route) {
+                composable("stats/home") {
+                    com.movieroulettetuesday.app.stats.StatsRoute(
+                        app,
+                        onOpenMovie = { navController.navigate(Routes.movie("stats", it)) },
+                        modifier = Modifier.testTag("screen-stats"),
+                    )
+                }
+                movieDetail("stats", navController, app, linkEpisodes = true, onSelectTag = ::openMoviesWithTag)
+                episodeDetail("stats", navController, app, linkMovie = true, onSelectTag = ::openMoviesWithTag)
             }
         }
     }
