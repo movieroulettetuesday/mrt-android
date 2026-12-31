@@ -64,11 +64,11 @@ fun ValentinesBadge(modifier: Modifier = Modifier) {
         modifier
             .background(p.badgeFill, CircleShape)
             .border(1.dp, p.badgeOutline, CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .testTag("valentines-badge")
             .clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Canvas(Modifier.size(12.dp)) { drawHeart(p.badgeText, Offset(size.width / 2, size.height / 2), size.minDimension, 0f, 1f) }
         Text("Valentine's Day", color = p.badgeText, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)

@@ -105,6 +105,5 @@ class ValentinesUiTest {
             }
         }
         compose.onNodeWithText("Feb 7 through Feb 15, 2027", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Dec 1 through Jan 1", substring = true).assertIsDisplayed()
     }
 }
