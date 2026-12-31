@@ -4,7 +4,7 @@ All notable changes to Movie Roulette Tuesday for Android.
 
 ## 1.3 (versionCode 9)
 
-Planned for January 4, 2027 as a signed APK on GitHub Releases. Not published yet: no signed APK, tag, or release page in this PR.
+Released December 31, 2026 as a signed APK on [GitHub Releases](https://github.com/movieroulettetuesday/mrt-android/releases/tag/v1.3-android) ([install guide](https://movieroulettetuesday.github.io/movie-roulette-tuesday/android.html)). APK SHA-256: `cc4a6b8b57b28edd37d278ae7ed6d82fcb431db8fd946800b2ddcc7b7095f623` (built from `c40cde49`).
 
 - New walnut-and-brass roulette wheel with a ball that drops and hops into place, a ball-drop sound, and hop-tap haptics. It switches on by itself on January 2, 2027; until then the classic wheel (and the December holiday skin) stays.
 - The Spin of the Day home-screen widget uses the new wheel art in every size, and a Quick Settings "Spin" tile starts a spin.
