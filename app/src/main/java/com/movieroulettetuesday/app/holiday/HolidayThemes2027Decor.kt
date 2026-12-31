@@ -64,11 +64,11 @@ fun HolidayTheme2027Badge(modifier: Modifier = Modifier) {
         modifier
             .background(p.badgeFill, CircleShape)
             .border(1.dp, p.badgeOutline, CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .testTag("holiday-2027-badge")
             .clearAndSetSemantics { },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (theme.icon != HolidayBadgeIcon.NONE) {
             Canvas(Modifier.size(12.dp)) {
