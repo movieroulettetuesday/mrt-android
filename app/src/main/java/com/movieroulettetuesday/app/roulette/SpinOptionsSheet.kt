@@ -8,7 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,16 +32,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import com.movieroulettetuesday.app.taste.SpinOptions
 
-/** The gear on the Roulette header: the entry point to [SpinOptionsSheet]. */
+/** The sliders (Tune) button on the Roulette header: the entry point to [SpinOptionsSheet]. Distinct from the Settings gear, matching iOS `slider.horizontal.3`. */
 @Composable
 fun SpinOptionsButton(onClick: () -> Unit) {
     IconButton(onClick, Modifier.testTag("roulette-spin-options")) {
-        Icon(Icons.Filled.Settings, contentDescription = "Spin options")
+        Icon(Icons.Filled.Tune, contentDescription = "Spin options")
     }
 }
 
 /**
- * Spin options (gear on Roulette; iOS mockup `rewatch.png` frame 2): Spin for me, Include rewatches,
+ * Spin options (sliders button on Roulette; iOS mockup `rewatch.png` frame 2): Spin for me, Include rewatches,
  * Only my services. Everything is off by default, so a classic spin stays the default and stays fair.
  * Spin for me and Include rewatches are hidden while Personalize for me is off (a classic spin runs).
  */
