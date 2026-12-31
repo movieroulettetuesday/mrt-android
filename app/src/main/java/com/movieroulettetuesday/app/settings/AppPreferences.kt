@@ -77,8 +77,8 @@ class AppPreferences(private val store: KeyValueStore) {
 object PrivacyCopy {
     private const val BASE = "This app collects no personal data. Your ratings, watchlist, and spin history stay on your device."
     private const val FETCHES = "Listen links, movie list updates, the optional new-episode check, and Apple’s episode lookup only fetch the show’s public pages, feed, and movie list; nothing about you is sent."
-    private const val EMAIL = "If you suggest a movie by email, you send it yourself from your mail app."
-    private const val COMMUNITY = "Poll votes, listener ratings, and movie suggestions you choose to send are stored anonymously in the show’s iCloud database through the show’s relay server, with a random ID created by this app instead of a name or account; a suggestion contains only what you type, such as an optional credit name."
+    private const val EMAIL = "If you suggest a movie or write to the show by email, you send it yourself from your mail app."
+    private const val COMMUNITY = "Poll votes, listener ratings, and movie suggestions and listener mail you choose to send are stored anonymously on the show’s server with a random ID created by this app instead of a name or account; a suggestion contains only what you type, such as an optional credit name. You can delete your server data anytime in Settings."
 
     /** Android wording (see PRIVACY_NOTES.md); the community sentence appears only when voting is enabled in the build. */
     fun note(communityEnabled: Boolean): String =

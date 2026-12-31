@@ -5,10 +5,13 @@
         <exclude domain="file" />
         <exclude domain="database" />
         <exclude domain="sharedpref" />
+        <exclude domain="sharedpref" path="mrt_install_secret.xml" />
         <exclude domain="external" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" />
         <include domain="sharedpref" />
+        <!-- Keep the per-install community secret on this device only (matches iOS ThisDeviceOnly Keychain). -->
+        <exclude domain="sharedpref" path="mrt_install_secret.xml" />
     </device-transfer>
 </data-extraction-rules>

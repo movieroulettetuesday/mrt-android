@@ -7,9 +7,9 @@ import com.movieroulettetuesday.app.catalog.EnrichmentRepository
 import com.movieroulettetuesday.app.community.CommunityConfig
 import com.movieroulettetuesday.app.community.CommunityService
 import com.movieroulettetuesday.app.community.CommunityStore
-import com.movieroulettetuesday.app.community.InstallId
+import com.movieroulettetuesday.app.community.CloudflareCommunityStore
+import com.movieroulettetuesday.app.community.InstallSecretStore
 import com.movieroulettetuesday.app.community.PollOverrides
-import com.movieroulettetuesday.app.community.WebCommunityStore
 import com.movieroulettetuesday.app.data.KeyValueStore
 import com.movieroulettetuesday.app.data.PrefsKeyValueStore
 import com.movieroulettetuesday.app.episodes.AppleEpisodeLinks
@@ -96,9 +96,9 @@ class MrtApplication : Application() {
         if (!isUnderTest && preferences.newEpisodeAlerts.value) NewEpisodeSchedule.schedule(this) // KEEP: no reset
         if (!isUnderTest && preferences.whereToWatchAlerts.value) WhereToWatchSchedule.schedule(this) // KEEP: no reset
         val config = if (isUnderTest) CommunityConfig.disabled
-        else CommunityConfig.fromBuild(BuildConfig.MRT_CLOUDKIT_API_TOKEN, BuildConfig.MRT_RELAY_URL)
+        else CommunityConfig.fromBuild(BuildConfig.MRT_COMMUNITY_URL)
         if (config.canRead) {
-            community = createCommunity(WebCommunityStore(config, installId = { InstallId(settings).value }))
+            community = createCommunity(CloudflareCommunityStore(config, InstallSecretStore.create(this)))
             // Jackpot averages: one bulk read once the catalog has loaded (iOS 56606a6).
             appScope.launch {
                 val loaded = catalogRepository.state.first { it is CatalogRepository.State.Loaded } as CatalogRepository.State.Loaded
@@ -117,8 +117,8 @@ class MrtApplication : Application() {
     val listenerAverages: () -> Map<String, Double> = { community?.knownAverages().orEmpty() }
 
     /**
-     * Listener polls + ratings (Option A: CloudKit Web Services reads, relay writes). null = this
-     * build has no CloudKit API token, so every community UI stays hidden. Tests can set it.
+     * Listener polls, ratings, and suggestions backed by the Cloudflare Phase A community API.
+     * null under tests or when MRT_COMMUNITY_URL is empty. Tests can set it.
      */
     var community: CommunityService? = null
 

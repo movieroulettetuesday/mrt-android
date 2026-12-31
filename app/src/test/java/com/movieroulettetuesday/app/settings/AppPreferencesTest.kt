@@ -43,8 +43,12 @@ class AppPreferencesTest {
 
     @Test
     fun privacyNoteMentionsCommunityOnlyWhenEnabled() {
-        assertFalse(PrivacyCopy.note(false).contains("relay"))
+        assertFalse(PrivacyCopy.note(false).contains("show’s server"))
+        assertFalse(PrivacyCopy.note(true).contains("iCloud"))
+        assertFalse(PrivacyCopy.note(true).contains("relay"))
+        assertTrue(PrivacyCopy.note(true).contains("the show’s server"))
         assertTrue(PrivacyCopy.note(true).contains("random ID created by this app"))
+        assertTrue(PrivacyCopy.note(true).contains("delete your server data"))
         assertTrue(PrivacyCopy.note(false).startsWith("This app collects no personal data."))
     }
 

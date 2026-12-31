@@ -31,7 +31,8 @@ CONTENT_PATTERNS=(
 )
 # Blocked file names (basename or path regex).
 FILE_PATTERNS='(^|/)\.dev\.vars(\..*)?$|(\.jks|\.keystore|\.p12|\.p8|\.pem|\.key|\.mobileprovision)$|(^|/)google-services\.json$|(^|/)GoogleService-Info\.plist$|(^|/)\.env(\..*)?$|(^|/)local\.properties$|(^|/)(keystore|signing)\.properties$'
-ALLOW_FILES='(^|/)\.env\.example$|^scripts/scan-secrets\.sh$'
+# shared/backend/vectors.json is the public contract test vector (pinned by SHA256SUMS) containing a synthetic 0xff... bearerSecret 401 test case.
+ALLOW_FILES='(^|/)\.env\.example$|^scripts/scan-secrets\.sh$|^shared/backend/vectors\.json$'
 
 findings=0
 report() { echo "  [secret-scan] $1"; findings=$((findings + 1)); }
