@@ -452,7 +452,7 @@ fun ForYouPageScreen(
         androidx.compose.material3.TopAppBar(
             title = { Text("For You") },
             navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            colors = seasonalTopAppBarColors(),
+            colors = com.movieroulettetuesday.app.holiday.seasonalTopAppBarColors(),
         )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.lg)) {
             ForYouTab.entries.forEachIndexed { i, t ->

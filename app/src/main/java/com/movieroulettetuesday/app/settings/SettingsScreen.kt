@@ -308,7 +308,7 @@ fun CreditsScreen(versionString: String, onBack: () -> Unit) {
 @Composable
 private fun SettingsScaffold(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = seasonalTopAppBarColors())
+        TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = com.movieroulettetuesday.app.holiday.seasonalTopAppBarColors())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xl).padding(bottom = MrtSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xl), content = content)

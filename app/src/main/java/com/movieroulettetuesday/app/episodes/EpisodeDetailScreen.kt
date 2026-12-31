@@ -77,7 +77,7 @@ fun EpisodeDetailScreen(
     Column(modifier.fillMaxSize().testTag("episode-detail")) {
         TopAppBar(
             title = { Text(episode?.seasonEpisodeLabel ?: "Episode") },
-            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = seasonalTopAppBarColors())
+            navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = com.movieroulettetuesday.app.holiday.seasonalTopAppBarColors())
         if (episode == null) {
             Text("Episode Not Found", Modifier.padding(MrtSpacing.xxl))
             return@Column

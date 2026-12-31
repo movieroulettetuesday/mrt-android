@@ -174,6 +174,10 @@ data class WheelATheme(
             Light.copy(
                 rimOuter = 0xFF441A24, rimInner = 0xFF732B3C, metal = 0xFFBB8F45, metalHighlight = 0xFFF6E6C4,
                 hubOuter = 0xFF491C27, hubInner = 0xFF7C3042, pointer = 0xFFE1C18B, velvetRim = true,
+            )
+        }
+
+        /**
          * 2027 holiday theme: the walnut rim and hub shift to the holiday hue (grain and shading kept),
          * the brass bead, spokes, hub metal and frets take the holiday metal, and the pointer the holiday
          * pointer. Ball track, pockets and slices are unchanged. Metal highlights stay as in 1.3.
@@ -467,6 +471,12 @@ private fun velvetRimBrush(c: Offset, r: Float): Brush {
         *(n downTo 0).map { i ->
             val f = inner + (1f - inner) * (n - i) / n
             f to stops[i]
+        }.toTypedArray(),
+        center = c,
+        radius = r,
+    )
+}
+
 /** Holiday rim: the last (inner) stop at the inner edge (0.90R) to the first (outer) stop at the outer edge, even stops. */
 private fun holidayRimBrush(c: Offset, r: Float, stops: List<Long>): Brush {
     val inner = WheelATheme.RIM_INNER_RADIUS

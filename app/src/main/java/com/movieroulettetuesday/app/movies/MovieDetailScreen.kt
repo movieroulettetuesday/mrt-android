@@ -118,7 +118,7 @@ fun MovieDetailScreen(
         TopAppBar(
             title = { Text(movie?.title ?: "Movie", maxLines = 2, overflow = TextOverflow.Ellipsis) },
             navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            colors = seasonalTopAppBarColors(),
+            colors = com.movieroulettetuesday.app.holiday.seasonalTopAppBarColors(),
         )
         if (movie == null || catalog == null) {
             Text("Movie Not Found", Modifier.padding(MrtSpacing.xxl))
