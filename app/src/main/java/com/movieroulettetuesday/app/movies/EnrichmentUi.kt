@@ -66,8 +66,11 @@ fun EnrichmentSynopsisBlock(
     // Valentine's Day 2027: movie page tag chips turn blush with deep rose text (approved palette).
     val valentines = com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active
     val vp = com.movieroulettetuesday.app.holiday.valentinesPalette()
-    val chipBg = if (valentines) vp.chipFill else EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
-    val chipFg = if (valentines) vp.chipText else if (dark) BrandColors.TealDark else BrandColors.TealLight
+    var chipBg = if (valentines) vp.chipFill else EnrichmentChipColors.Fill.copy(alpha = if (dark) EnrichmentChipColors.DarkFillAlpha else EnrichmentChipColors.LightFillAlpha)
+    var chipFg = if (valentines) vp.chipText else if (dark) BrandColors.TealDark else BrandColors.TealLight
+    // 2027 holiday themes: movie page tag chips take the holiday chip fill and text (approved palettes).
+    val hp = if (valentines) null else com.movieroulettetuesday.app.holiday.holidayTheme2027Palette()
+    if (hp != null) { chipBg = hp.chipFill; chipFg = hp.chipText }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (enrichment.synopsis.isNotBlank()) {

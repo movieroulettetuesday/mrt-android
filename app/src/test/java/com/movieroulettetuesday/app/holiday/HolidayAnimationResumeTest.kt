@@ -100,12 +100,12 @@ class HolidayAnimationResumeTest {
     }
 
     @Test fun resumeTurnsSkinOffWhenSeasonEndsWhileBackgrounded() {
-        var clock = LocalDate.of(2027, 1, 1)
+        var clock = LocalDate.of(2026, 12, 30)
         setContentWithClock({ clock })
         assertHolidaySkin(visible = true)
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
-        clock = LocalDate.of(2027, 1, 2)
+        clock = LocalDate.of(2026, 12, 31)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         waitForHolidaySkin(visible = false)
     }

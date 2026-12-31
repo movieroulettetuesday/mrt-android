@@ -105,6 +105,7 @@ fun RouletteScreen(
     val openMovie: ((RouletteViewModel.Reveal) -> Unit)? = onOpenMovie?.let { open -> { r -> viewModel.dismissReveal(); open(r.movie.id) } }
     BoxWithConstraints(modifier.fillMaxSize()) {
         com.movieroulettetuesday.app.holiday.ValentinesMarginDecor(Modifier.matchParentSize())
+        com.movieroulettetuesday.app.holiday.HolidayTheme2027MarginDecor(Modifier.matchParentSize())
         val w = maxWidth.value.toDouble()
         val arrangement = RouletteLayout.arrangement(w, maxHeight.value.toDouble(), window.isRegularWidth)
         if (arrangement == RouletteLayout.Arrangement.SideBySide) {
@@ -178,6 +179,10 @@ private fun RouletteHeader() {
             if (com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active) {
                 Spacer(Modifier.height(8.dp))
                 com.movieroulettetuesday.app.holiday.ValentinesBadge()
+            }
+            if (com.movieroulettetuesday.app.holiday.LocalHolidayTheme2027.current.active) {
+                Spacer(Modifier.height(8.dp))
+                com.movieroulettetuesday.app.holiday.HolidayTheme2027Badge()
             }
             Spacer(Modifier.height(6.dp))
         }

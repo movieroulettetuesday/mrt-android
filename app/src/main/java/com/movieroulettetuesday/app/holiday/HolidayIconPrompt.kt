@@ -39,7 +39,7 @@ object HolidayCopy {
     const val REVERT_BODY = "The holidays are over. You can keep the festive icon or go back to the classic one. On some phones the home-screen icon moves back to the app drawer when it changes."
 }
 
-/** Shows the Dec 1 offer or the after-Jan 1 revert question once per season. Never switches without a tap. */
+/** Shows the Dec 1 offer or the after-Dec 30 revert question once per season. Never switches without a tap. */
 @Composable
 fun HolidayIconPromptHost(prefs: AppPreferences, icons: AppIconSwitcher, today: () -> LocalDate = { LocalDate.now() }, onboardingPending: Boolean = false) {
     val offered by prefs.holidayIconOffered.collectAsStateWithLifecycle()

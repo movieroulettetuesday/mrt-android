@@ -163,7 +163,7 @@ fun PickForMeButton(
     if (!visible) return
     val label = if (notReady) PickForMeCopy.NOT_READY_BUTTON else PickForMeCopy.BUTTON
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        val vAccent = com.movieroulettetuesday.app.holiday.valentinesAccentOrNull()
+        val seasonAccent = com.movieroulettetuesday.app.holiday.valentinesAccentOrNull() ?: com.movieroulettetuesday.app.holiday.holidayTheme2027AccentOrNull()
         TextButton(
             onClick,
             Modifier
@@ -172,7 +172,7 @@ fun PickForMeButton(
                 // TalkBack reads the label, then the hint (iOS accessibilityHint).
                 .semantics { contentDescription = "$label. ${PickForMeCopy.BUTTON_HINT}" },
             enabled = !notReady,
-            colors = if (vAccent != null) ButtonDefaults.textButtonColors(contentColor = vAccent) else ButtonDefaults.textButtonColors(),
+            colors = if (seasonAccent != null) ButtonDefaults.textButtonColors(contentColor = seasonAccent) else ButtonDefaults.textButtonColors(),
         ) {
             Text(label)
         }

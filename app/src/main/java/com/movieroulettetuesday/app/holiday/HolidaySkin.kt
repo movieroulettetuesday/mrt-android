@@ -151,9 +151,11 @@ fun HolidaySkinProvider(
         today = { currentToday() },
     )
     val skin = HolidaySkin.resolve(motion.festive, themeOn, motion.reduceMotion, motion.powerSave)
+    val holiday2027 = HolidayTheme2027Skin.resolve(motion.today, themeOn, motion.reduceMotion, motion.powerSave)
     val valentine = ValentinesSkin.resolve(motion.today, themeOn, motion.reduceMotion, motion.powerSave)
     CompositionLocalProvider(
         LocalValentinesSkin provides valentine,
+        LocalHolidayTheme2027 provides holiday2027,
         LocalHolidaySkin provides skin,
         LocalHolidayToday provides motion.today,
         LocalHolidayResumeCount provides motion.resumeCount,
@@ -250,3 +252,9 @@ fun SnowOverlay(skin: HolidaySkin, modifier: Modifier = Modifier) {
     }
 }
 
+
+/** Top bars let the Valentine's or 2027 holiday background through; otherwise the Material 3 defaults. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+fun seasonalTopAppBarColors(): androidx.compose.material3.TopAppBarColors =
+    if (LocalValentinesSkin.current.active) valentinesTopAppBarColors() else holidayTheme2027TopAppBarColors()

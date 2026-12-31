@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.movieroulettetuesday.app.holiday.valentinesBackground
+import com.movieroulettetuesday.app.holiday.holidayTheme2027Background
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -259,7 +260,7 @@ class PaneSelection(
 
 @Composable
 fun MrtApp() {
-    BoxWithConstraints(Modifier.fillMaxSize().valentinesBackground()) {
+    BoxWithConstraints(Modifier.fillMaxSize().valentinesBackground().holidayTheme2027Background()) {
         val layout = remember(maxWidth, maxHeight) { WindowLayout(maxWidth.value, maxHeight.value) }
         CompositionLocalProvider(LocalWindowLayout provides layout) {
             MrtAppContent(layout)
@@ -510,18 +511,18 @@ private fun MrtAppContent(layout: WindowLayout) {
                 com.movieroulettetuesday.app.episodes.playback.EpisodeMiniPlayer(openPlayingEpisode)
                 NavigationBar(Modifier.testTag("nav-bar")) {
                     TopLevelDestination.entries.forEach { dest ->
-                        val vAccent = com.movieroulettetuesday.app.holiday.valentinesAccentOrNull()
+                        val seasonAccent = com.movieroulettetuesday.app.holiday.valentinesAccentOrNull() ?: com.movieroulettetuesday.app.holiday.holidayTheme2027AccentOrNull()
                         NavigationBarItem(
                             selected = current?.hierarchy?.any { it.route == dest.route } == true,
                             onClick = { openTab(dest) },
                             icon = { TabIcon(dest, badge) },
                             label = { Text(stringResource(dest.label)) },
                             modifier = Modifier.testTag("tab-${dest.route}"),
-                            colors = if (vAccent != null) {
+                            colors = if (seasonAccent != null) {
                                 NavigationBarItemDefaults.colors(
-                                    selectedIconColor = vAccent,
-                                    selectedTextColor = vAccent,
-                                    indicatorColor = vAccent.copy(alpha = 0.16f),
+                                    selectedIconColor = seasonAccent,
+                                    selectedTextColor = seasonAccent,
+                                    indicatorColor = seasonAccent.copy(alpha = 0.16f),
                                 )
                             } else {
                                 NavigationBarItemDefaults.colors()
@@ -991,8 +992,8 @@ fun PlaceholderScreen(dest: TopLevelDestination) {
     }
 }
 
-/** Scaffold background: transparent over the Valentine's gradient while that theme is on, else the default. */
+/** Scaffold background: transparent over the Valentine's or 2027 holiday gradient while a theme is on, else the default. */
 @Composable
 private fun mrtScaffoldColor(): Color =
-    if (com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active) Color.Transparent
+    if (com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active || com.movieroulettetuesday.app.holiday.LocalHolidayTheme2027.current.active) Color.Transparent
     else MaterialTheme.colorScheme.background

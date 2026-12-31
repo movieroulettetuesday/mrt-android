@@ -54,6 +54,8 @@ data class ShareCardSpec(
     val categories: List<RouletteCategory> = emptyList(),
     /** Valentine's Day 2027 theme (Feb 7–15, 2027, Holiday theme on): velvet Wheel A and blush/wine background. Not on jackpot cards. */
     val valentines: Boolean = false,
+    /** 2027 holiday theme (Holiday theme on, date in a holiday window): holiday Wheel A and background. Not on jackpot cards. */
+    val holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null,
 ) {
     companion object {
         /** Same fields iOS `ShareCardRenderer.image(for:episodeText:)` reads from a reveal. */
@@ -63,6 +65,7 @@ data class ShareCardSpec(
             isDark: Boolean = false,
             categories: List<RouletteCategory> = emptyList(),
             valentines: Boolean = false,
+            holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null,
         ) = ShareCardSpec(
             title = reveal.movie.title,
             year = reveal.movie.year,
@@ -73,6 +76,7 @@ data class ShareCardSpec(
             isDark = isDark,
             categories = categories,
             valentines = valentines,
+            holiday2027 = holiday2027,
         )
     }
 }
@@ -194,7 +198,10 @@ object ShareCardRenderer {
         // Background gradient (CleanProColors: dark for dark mode & jackpot, light for light mode).
         val valentine = spec.valentines && !jackpot
         val vp = com.movieroulettetuesday.app.holiday.ValentinesPalette.forDarkMode(dark)
+        val holiday = if (jackpot || valentine) null else spec.holiday2027
+        val hp = holiday?.palette(dark)
         val stops = if (valentine) listOf(vp.backgroundTop.toArgb(), vp.backgroundBottom.toArgb())
+        else if (hp != null) listOf(hp.backgroundTop.toArgb(), hp.backgroundBottom.toArgb())
         else (if (dark) SharedPalette.CleanPro.backgroundDark else SharedPalette.CleanPro.backgroundLight).map(::hex)
         val bg = Paint().apply { shader = LinearGradient(0f, 0f, 0f, H, stops.first(), stops.last(), Shader.TileMode.CLAMP) }
         c.drawRect(0f, 0f, W, H, bg)
@@ -270,7 +277,7 @@ object ShareCardRenderer {
 
         if (wheelSize > 0f) {
             val wheelTop = headerBottom + WHEEL_TOP_GAP
-            drawStaticWheelA(c, W / 2f, wheelTop + wheelSize / 2f, wheelSize / 2f, dark, slices, valentine)
+            drawStaticWheelA(c, W / 2f, wheelTop + wheelSize / 2f, wheelSize / 2f, dark, slices, valentine, holiday)
             info.wheelDrawn = true
             info.wheelTop = wheelTop * SCALE
             info.wheelSize = wheelSize * SCALE
@@ -364,12 +371,12 @@ object ShareCardRenderer {
      */
     private data class StaticWheelSlice(val name: String, val hex: String, val weight: Double?)
 
-    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean, categories: List<RouletteCategory>, valentines: Boolean = false) {
+    private fun drawStaticWheelA(c: Canvas, cx: Float, cy: Float, r: Float, dark: Boolean, categories: List<RouletteCategory>, valentines: Boolean = false, holiday2027: com.movieroulettetuesday.app.holiday.HolidayTheme2027? = null) {
         val slices = categories.map { StaticWheelSlice(it.name, it.displayHex, it.weight) }
         val geometry = WheelGeometry.fromWeights(slices.map { it.weight })
         // iOS `WheelAStaticArt`: the Horror pocket rests under the 12 o'clock pointer.
         val pocket = categories.indexOfFirst { it.id == "cat-horror" }.coerceAtLeast(0)
-        val theme = if (valentines) WheelATheme.valentines(dark) else WheelATheme.forDarkMode(dark)
+        val theme = if (valentines) WheelATheme.valentines(dark) else if (holiday2027 != null) WheelATheme.holiday2027(holiday2027, dark) else WheelATheme.forDarkMode(dark)
         val metal = theme.metal.toInt()
         val metalHighlight = theme.metalHighlight.toInt()
 
@@ -400,8 +407,8 @@ object ShareCardRenderer {
         c.drawCircle(cx, cy + r * WheelATheme.SHADOW_OFFSET_Y, r, shadowPaint)
 
         val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = if (theme.velvetRim) {
-                val g = com.movieroulettetuesday.app.holiday.ValentinesPalette.RimGradient.map { it.toArgb() } // outer -> inner
+            shader = if (theme.velvetRim || theme.rimStops.size >= 2) {
+                val g = if (theme.velvetRim) com.movieroulettetuesday.app.holiday.ValentinesPalette.RimGradient.map { it.toArgb() } else theme.rimStops.map { it.toInt() } // outer -> inner
                 val innerF = WheelATheme.RIM_INNER_RADIUS
                 RadialGradient(
                     cx, cy, r,

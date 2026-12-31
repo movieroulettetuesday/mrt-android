@@ -12,7 +12,7 @@ Native Android port of the Movie Roulette Tuesday iOS app
 
 ## Features
 
-- Holiday theme (wheel lights, snow, widget lights) and an optional holiday app icon, Dec 1 – Jan 1. Turn either off in Settings > Holidays.
+- Holiday theme (wheel lights, snow, widget lights) and an optional holiday app icon, Dec 1 – Dec 30. Turn either off in Settings > Holidays.
 - Search Movies and Episodes by title, year, episode number (S4E39, 4x39, "season 4 episode 39"), genre, or streaming service.
 - On supported devices with Gemini Nano (on-device), a question becomes filters you can remove. A question about the other list switches lists. Regular search still works when Nano isn't available.
 - On supported devices with Gemini Nano, Pick for Me on the Roulette tab chooses an unwatched movie, favoring your watchlist and your services, and gives a short reason from fixed lines plus facts the app already knows. The button is hidden when Nano is unavailable, and it shows that it isn't ready yet while the model downloads.

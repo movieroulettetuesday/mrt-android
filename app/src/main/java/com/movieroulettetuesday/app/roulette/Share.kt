@@ -109,7 +109,10 @@ object SpinShare {
         val app = context.applicationContext as? com.movieroulettetuesday.app.MrtApplication
         val valentines = app?.preferences?.holidayTheme?.value == true &&
             com.movieroulettetuesday.app.holiday.ValentinesSeason.isActive(java.time.LocalDate.now())
-        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark, categories = categories, valentines = valentines))
+        val holiday2027 = if (app?.preferences?.holidayTheme?.value == true) {
+            com.movieroulettetuesday.app.holiday.HolidayTheme2027.forDate(java.time.LocalDate.now())
+        } else null
+        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark, categories = categories, valentines = valentines, holiday2027 = holiday2027))
         val send = if (uri != null) imageIntent(reveal.movie, uri, episodesByGUID) else textIntent(reveal.movie, episodesByGUID)
         return chooser(send)
     }
