@@ -175,7 +175,7 @@ fun EpisodeMiniPlayer(onOpenEpisode: (String) -> Unit, modifier: Modifier = Modi
                     }
                 }
                 Column(
-                    Modifier.weight(1f).clickable { onOpenEpisode(ep.guid) }.padding(vertical = 6.dp).testTag("mini-player-open"),
+                    Modifier.weight(1f).clickable { onOpenEpisode(ep.guid) }.padding(vertical = 8.dp).testTag("mini-player-open"),
                 ) {
                     Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
                     val sub = when (state.status) {
