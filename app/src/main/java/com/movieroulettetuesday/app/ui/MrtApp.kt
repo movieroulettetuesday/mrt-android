@@ -499,7 +499,7 @@ private fun MrtAppContent(layout: WindowLayout) {
                             selected = current?.hierarchy?.any { it.route == dest.route } == true,
                             onClick = { openTab(dest) },
                             icon = { TabIcon(dest, badge) },
-                            label = { Text(stringResource(dest.label)) },
+                            label = { BottomNavLabel(dest) },
                             modifier = Modifier.testTag("tab-${dest.route}"),
                         )
                     }
