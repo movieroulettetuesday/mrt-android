@@ -106,7 +106,10 @@ object SpinShare {
         isDark: Boolean = context.isSystemDarkMode(),
         categories: List<com.movieroulettetuesday.app.catalog.RouletteCategory> = emptyList(),
     ): Intent {
-        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark, categories = categories))
+        val app = context.applicationContext as? com.movieroulettetuesday.app.MrtApplication
+        val valentines = app?.preferences?.holidayTheme?.value == true &&
+            com.movieroulettetuesday.app.holiday.ValentinesSeason.isActive(java.time.LocalDate.now())
+        val uri = writeCard(context, ShareCardSpec.of(reveal, episodesByGUID, isDark = isDark, categories = categories, valentines = valentines))
         val send = if (uri != null) imageIntent(reveal.movie, uri, episodesByGUID) else textIntent(reveal.movie, episodesByGUID)
         return chooser(send)
     }

@@ -134,7 +134,7 @@ fun OnboardingFlow(
     BackHandler {
         if (step != start) step = OnboardingStep.entries[step.ordinal - 1]
     }
-    Surface(modifier.fillMaxSize().testTag("onboarding"), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier.fillMaxSize().testTag("onboarding"), color = if (com.movieroulettetuesday.app.holiday.LocalValentinesSkin.current.active) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background) {
         AnimatedContent(step, label = "onboarding") { s ->
             when (s) {
                 OnboardingStep.Welcome -> Welcome(catalog, onSpin = onSpin, onPersonalize = { step = OnboardingStep.PickMovies })
