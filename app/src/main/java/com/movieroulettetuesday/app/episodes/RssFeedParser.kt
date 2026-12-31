@@ -58,6 +58,15 @@ object RssFeedParser {
         return null
     }
 
+    /**
+     * 1.4: enclosure URL for in-app playback. https only (the app refuses cleartext); an http
+     * enclosure is upgraded to https, which Buzzsprout and the usual podcast CDNs serve.
+     */
+    fun playableAudioURL(raw: String?): String? {
+        val url = ArtworkResolver.usableURL(raw?.replace("&amp;", "&")) ?: return null
+        return if (url.startsWith("http://", ignoreCase = true)) "https://" + url.substring(7) else url
+    }
+
     fun fullestNotes(candidates: List<String>): String = candidates.maxByOrNull { it.length } ?: ""
 
     private fun localName(name: String): String = name.lowercase().substringAfterLast(':')
@@ -72,6 +81,7 @@ object RssFeedParser {
         var inItem = false
         var title = ""; var guid = ""; var link = ""; var pubDate = ""; var description = ""
         var summary = ""; var season = ""; var episode = ""; var episodeType = ""; var image = ""; var html = ""
+        var enclosure = ""
 
         fun run(p: XmlPullParser): PodcastFeed {
             var event = p.eventType
@@ -100,7 +110,10 @@ object RssFeedParser {
             if (name == "item") {
                 inItem = true
                 title = ""; guid = ""; link = ""; pubDate = ""; description = ""; season = ""; episode = ""
-                episodeType = ""; image = ""; html = ""; summary = ""
+                episodeType = ""; image = ""; html = ""; summary = ""; enclosure = ""
+            }
+            if (name == "enclosure" && inItem && enclosure.isEmpty()) {
+                p.getAttributeValue(null, "url")?.trim()?.takeIf { it.isNotEmpty() }?.let { enclosure = it }
             }
             if (name == "image") {
                 val href = p.getAttributeValue(null, "href") ?: p.getAttributeValue(null, "HREF")
@@ -148,6 +161,7 @@ object RssFeedParser {
                                 ),
                                 imageURL = ArtworkResolver.usableURL(image),
                                 fanMailURL = ShowNotes.fanMailURL(html),
+                                audioURL = playableAudioURL(enclosure),
                             )
                         }
                         inItem = false

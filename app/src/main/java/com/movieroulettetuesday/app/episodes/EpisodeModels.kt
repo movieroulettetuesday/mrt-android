@@ -19,6 +19,8 @@ data class PodcastEpisode(
     val summary: String = "",
     val imageURL: String? = null,
     val fanMailURL: String? = null,
+    /** 1.4 in-app playback: the RSS enclosure URL (https audio), null when the item has none. */
+    val audioURL: String? = null,
 ) {
     /** Show notes without Buzzsprout's leading "Send us Fan Mail" line. */
     val displaySummary: String get() = ShowNotes.strippingFanMail(summary)

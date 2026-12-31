@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -277,21 +279,57 @@ private fun GroupHeader(group: EpisodeGroup, expanded: Boolean, onToggle: () -> 
 @Composable
 private fun EpisodeRow(episode: PodcastEpisode, catalog: MovieCatalog?, showArtwork: String?, selected: Boolean = false, onClick: () -> Unit) {
     val movie = catalog?.movieForEpisodeGuid(episode.guid)
-    Row(Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 10.dp).testTag("episode-row-${episode.guid}")) {
-        ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = 10.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    // Large text (1.5x and up): the "Play episode" button moves under the text, and the season/episode
+    // label moves to the date line, so the title gets the full text width and wraps between words
+    // instead of breaking mid-word.
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val rowModifier = Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 10.dp).testTag("episode-row-${episode.guid}")
+    val details: @Composable ColumnScope.() -> Unit = {
+        if (largeText) {
+            Text(episode.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                softWrap = true, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("episode-title"))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                episode.seasonEpisodeLabel?.let {
+                    Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
+                }
+                episode.pubDate?.let { Text(EpisodeDates.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        } else {
             Row {
                 Text(episode.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("episode-title"))
                 episode.seasonEpisodeLabel?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 }
             }
             episode.pubDate?.let { Text(EpisodeDates.short(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (movie != null) {
-                Text(catalog.subtitle(movie), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        }
+        if (movie != null) {
+            Text(catalog.subtitle(movie), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        }
+    }
+    if (largeText) {
+        Column(rowModifier) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = 10.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = details)
+            }
+            // 1.4: in-app playback (hidden only when the feed item has no audio enclosure).
+            if (episode.audioURL != null) {
+                com.movieroulettetuesday.app.episodes.playback.EpisodeRowPlayButton(episode, Modifier.align(Alignment.End))
+            }
+        }
+    } else {
+        Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+            ArtworkImage(ArtworkResolver.candidates(episode, showArtwork), 56.dp, Icons.Filled.Mic, cornerRadius = 10.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp), content = details)
+            // 1.4: in-app playback (hidden only when the feed item has no audio enclosure).
+            if (episode.audioURL != null) {
+                com.movieroulettetuesday.app.episodes.playback.EpisodeRowPlayButton(episode, Modifier.align(Alignment.CenterVertically))
             }
         }
     }

@@ -43,6 +43,12 @@ class MrtActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        // 1.4: the activity is really going away (not a rotation): release the episode player.
+        if (isFinishing) (application as MrtApplication).episodePlayer.release()
+        super.onDestroy()
+    }
+
     override fun onStart() {
         super.onStart()
         (application as MrtApplication).widgetBridge.appForegrounded()
