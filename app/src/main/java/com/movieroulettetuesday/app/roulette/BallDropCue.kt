@@ -29,8 +29,8 @@ object BallDropCue {
     val clipRes: Int = R.raw.ball_drop
 
     /**
-     * sha256 of the bundled clip, Candidate 3 (Matthew, Dec 24, 2026). The shared onsets JSON still names
-     * the synthesized clip it replaced (`SharedBallDropOnsets.sha256`); the timing is unchanged.
+     * sha256 of the bundled clip, Candidate 3 (Matthew, Dec 24, 2026). The shared onsets JSON now names
+     * the same Candidate 3 clip (`SharedBallDropOnsets.sha256`); the timing is unchanged.
      */
     const val CLIP_SHA256: String = "146e1501763602b5b2769902119a2263891a3886209fdd61ba551a8b5250ccf6"
 
