@@ -148,6 +148,7 @@ class MrtApplication : Application() {
                 noisy = com.movieroulettetuesday.app.episodes.playback.AndroidNoisyOutputMonitor(this),
                 scope = appScope,
                 pollPosition = !isUnderTest,
+                memory = com.movieroulettetuesday.app.episodes.playback.PlaybackMemory(settings),
             )
             controller
         }

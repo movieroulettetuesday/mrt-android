@@ -29,6 +29,8 @@ interface EpisodeAudioEngine {
     val positionMs: Long
     val durationMs: Long
     fun setVolume(volume: Float)
+    /** 1.4: playback speed (1.0 = normal). Remembered and applied once the stream is prepared. */
+    fun setSpeed(speed: Float)
     /** Frees the player. The engine can be prepared again afterwards. */
     fun release()
 }
@@ -38,6 +40,7 @@ class MediaPlayerEpisodeAudioEngine : EpisodeAudioEngine {
     override var listener: EpisodeAudioEngine.Listener? = null
     private var player: MediaPlayer? = null
     private var prepared = false
+    private var speed = 1f
 
     override fun prepare(url: String) {
         release()
@@ -53,6 +56,7 @@ class MediaPlayerEpisodeAudioEngine : EpisodeAudioEngine {
             mp.setOnPreparedListener { p ->
                 if (p !== player) return@setOnPreparedListener
                 prepared = true
+                applySpeed()
                 listener?.onPrepared(runCatching { p.duration }.getOrDefault(0).coerceAtLeast(0).toLong())
             }
             mp.setOnCompletionListener { p -> if (p === player) listener?.onCompletion() }
@@ -96,6 +100,25 @@ class MediaPlayerEpisodeAudioEngine : EpisodeAudioEngine {
 
     override fun setVolume(volume: Float) {
         runCatching { player?.setVolume(volume, volume) }
+    }
+
+    override fun setSpeed(speed: Float) {
+        this.speed = if (speed > 0f) speed else 1f
+        applySpeed()
+    }
+
+    /**
+     * Applies [speed] to the prepared player. Setting playbackParams on a paused MediaPlayer can
+     * start it, so a paused player is paused again afterwards.
+     */
+    private fun applySpeed() {
+        val mp = player ?: return
+        if (!prepared) return
+        runCatching {
+            val wasPlaying = mp.isPlaying
+            mp.playbackParams = mp.playbackParams.setSpeed(speed)
+            if (!wasPlaying && mp.isPlaying) mp.pause()
+        }
     }
 
     override fun release() {

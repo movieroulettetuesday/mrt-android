@@ -24,6 +24,8 @@ data class EpisodePlayerState(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val errorMessage: String? = null,
+    /** 1.4: chosen playback speed, remembered across sessions. */
+    val speed: PlaybackSpeed = PlaybackSpeed.X1,
 ) {
     /** An episode is loaded: the mini-player is shown. */
     val isActive: Boolean get() = episode != null && status != PlaybackStatus.Idle
@@ -45,8 +47,10 @@ class EpisodePlayerController(
     private val scope: CoroutineScope,
     /** Position polling while playing; off under Robolectric so tests can reach idle. */
     private val pollPosition: Boolean = true,
+    /** 1.4: saved speed and per-episode resume positions; null keeps playback without memory. */
+    private val memory: PlaybackMemory? = null,
 ) : EpisodeAudioEngine.Listener {
-    private val _state = MutableStateFlow(EpisodePlayerState())
+    private val _state = MutableStateFlow(EpisodePlayerState(speed = memory?.speed() ?: PlaybackSpeed.X1))
     val state: StateFlow<EpisodePlayerState> = _state.asStateFlow()
 
     private var ticker: Job? = null
@@ -63,6 +67,10 @@ class EpisodePlayerController(
     /** The current stream finished preparing. */
     private var prepared = false
     private var wantsPlay = true
+    /** Position last written to [memory] for the loaded episode (throttle baseline). */
+    private var lastSavedMs: Long? = null
+    /** Resume position read from memory for the loading stream, checked against the duration once prepared. */
+    private var resumedFromMemory = false
 
     init {
         engine.listener = this
@@ -98,6 +106,7 @@ class EpisodePlayerController(
         if (s.status == PlaybackStatus.Playing) engine.pause() else pausedWhileLoading = true
         _state.update { it.copy(status = PlaybackStatus.Paused, buffering = false, positionMs = currentPosition()) }
         stopTicker()
+        savePosition(force = true)
     }
 
     fun resume() {
@@ -125,6 +134,39 @@ class EpisodePlayerController(
         val target = positionMs.coerceIn(0, if (s.durationMs > 0) s.durationMs else Long.MAX_VALUE)
         engine.seekTo(target)
         _state.update { it.copy(positionMs = target, status = if (it.status == PlaybackStatus.Ended && target < it.durationMs) PlaybackStatus.Paused else it.status) }
+        savePosition(force = true)
+    }
+
+    /** 1.4: picks a playback speed, applies it now and remembers it for later sessions. */
+    fun setSpeed(speed: PlaybackSpeed) {
+        memory?.setSpeed(speed)
+        _state.update { it.copy(speed = speed) }
+        runCatching { engine.setSpeed(speed.rate) }
+    }
+
+    /**
+     * 1.4: writes the current episode's position now (app going to the background, activity finishing).
+     * Clears it instead when the episode is finished.
+     */
+    fun persistPosition() = savePosition(force = true)
+
+    private fun savePosition(force: Boolean) {
+        val mem = memory ?: return
+        val s = _state.value
+        val guid = s.episode?.guid ?: return
+        if (!s.isActive || s.status == PlaybackStatus.Loading) return
+        if (s.status == PlaybackStatus.Error && !prepared) return
+        val pos = if (s.status == PlaybackStatus.Ended) s.durationMs else currentPosition()
+        if (s.status == PlaybackStatus.Ended || PlaybackMemory.isFinished(pos, s.durationMs)) {
+            mem.clearPosition(guid)
+            lastSavedMs = null
+            return
+        }
+        if (pos <= 0) return
+        val last = lastSavedMs
+        if (!force && last != null && kotlin.math.abs(pos - last) < PlaybackMemory.SAVE_INTERVAL_MS) return
+        mem.savePosition(guid, pos)
+        lastSavedMs = pos
     }
 
     fun skipBack() = seekBy(-SKIP_BACK_MS)
@@ -146,6 +188,7 @@ class EpisodePlayerController(
 
     /** Close/stop: stops playback, releases the player and hides the mini-player. */
     fun stop() {
+        savePosition(force = true)
         generation++
         stopTicker()
         engine.release()
@@ -156,7 +199,9 @@ class EpisodePlayerController(
         pendingSeekMs = null
         pausedWhileLoading = false
         prepared = false
-        _state.value = EpisodePlayerState()
+        lastSavedMs = null
+        resumedFromMemory = false
+        _state.value = EpisodePlayerState(speed = _state.value.speed)
     }
 
     /** App destroyed: same as [stop]. */
@@ -201,10 +246,15 @@ class EpisodePlayerController(
 
     /** Updates [EpisodePlayerState.positionMs] from the engine (called by the ticker and tests). */
     fun refreshPosition() {
-        if (_state.value.status == PlaybackStatus.Playing) _state.update { it.copy(positionMs = currentPosition()) }
+        if (_state.value.status == PlaybackStatus.Playing) {
+            _state.update { it.copy(positionMs = currentPosition()) }
+            savePosition(force = false)
+        }
     }
 
     private fun load(ep: PlayingEpisode, autoPlay: Boolean, startAtMs: Long = 0) {
+        // Switching episodes: keep where the previous one was.
+        if (_state.value.episode?.guid != ep.guid) savePosition(force = true)
         generation++
         activeGeneration = generation
         stopTicker()
@@ -212,16 +262,26 @@ class EpisodePlayerController(
         prepared = false
         resumeOnFocusGain = false
         restoreVolume()
-        pendingSeekMs = startAtMs.takeIf { it > 0 }
+        var start = startAtMs
+        resumedFromMemory = false
+        if (start <= 0) {
+            memory?.position(ep.guid)?.let {
+                start = it
+                resumedFromMemory = true
+            }
+        }
+        lastSavedMs = start.takeIf { it > 0 }
+        pendingSeekMs = start.takeIf { it > 0 }
         val url = ep.audioURL
         if (url.isNullOrBlank()) {
-            _state.value = EpisodePlayerState(ep, PlaybackStatus.Error, errorMessage = NO_AUDIO_MESSAGE)
+            _state.value = EpisodePlayerState(ep, PlaybackStatus.Error, errorMessage = NO_AUDIO_MESSAGE, speed = _state.value.speed)
             return
         }
         noisy.start(::onBecomingNoisy)
         pausedWhileLoading = false
         wantsPlay = autoPlay
-        _state.value = EpisodePlayerState(ep, PlaybackStatus.Loading, positionMs = startAtMs)
+        _state.value = EpisodePlayerState(ep, PlaybackStatus.Loading, positionMs = start, speed = _state.value.speed)
+        runCatching { engine.setSpeed(_state.value.speed.rate) }
         engine.prepare(url)
     }
 
@@ -229,6 +289,14 @@ class EpisodePlayerController(
         val before = _state.value.status
         prepared = true
         if (activeGeneration != generation || (before != PlaybackStatus.Loading && !(before == PlaybackStatus.Paused && pausedWhileLoading))) return
+        runCatching { engine.setSpeed(_state.value.speed.rate) }
+        if (resumedFromMemory && pendingSeekMs != null && PlaybackMemory.isFinished(pendingSeekMs!!, durationMs)) {
+            // Saved near the end (e.g. duration unknown when saved): start over.
+            pendingSeekMs = null
+            lastSavedMs = null
+            _state.value.episode?.guid?.let { memory?.clearPosition(it) }
+        }
+        resumedFromMemory = false
         pendingSeekMs?.let { engine.seekTo(it) }
         val start = pendingSeekMs ?: 0
         pendingSeekMs = null
@@ -249,6 +317,8 @@ class EpisodePlayerController(
         stopTicker()
         abandonFocus()
         _state.update { it.copy(status = PlaybackStatus.Ended, buffering = false, positionMs = it.durationMs) }
+        _state.value.episode?.guid?.let { memory?.clearPosition(it) }
+        lastSavedMs = null
     }
 
     override fun onError() {
@@ -259,6 +329,9 @@ class EpisodePlayerController(
         abandonFocus()
         pausedWhileLoading = false
         _state.update { it.copy(status = PlaybackStatus.Error, buffering = false, positionMs = pos, errorMessage = STREAM_ERROR_MESSAGE) }
+        if (pos > 0 && !PlaybackMemory.isFinished(pos, _state.value.durationMs)) {
+            _state.value.episode?.guid?.let { memory?.savePosition(it, pos) }
+        }
     }
 
     override fun onBuffering(buffering: Boolean) {
