@@ -79,8 +79,9 @@ fun PosterArt(
     selected: Boolean = false,
     badge: String? = null,
     badgeIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Filled.Mic,
+    compact: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(MrtRadius.medium)
+    val shape = RoundedCornerShape(if (compact) MrtRadius.small else MrtRadius.medium)
     val base = posterColor(movie, catalog)
     Box(
         modifier
@@ -92,7 +93,7 @@ fun PosterArt(
         Text(
             posterInitial(movie.title),
             color = Color.White.copy(alpha = 0.95f),
-            fontSize = 44.sp,
+            fontSize = if (compact) 18.sp else 44.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.Center),
         )

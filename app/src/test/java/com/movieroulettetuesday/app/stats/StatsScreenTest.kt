@@ -40,7 +40,7 @@ class StatsScreenTest {
         val ratings = PersonalRatings().withHalfStars(7, "piranha-ii-the-spawning-1982", 0)
         compose.setContent { MrtTheme { StatsScreen(log, ratings, catalog, now = 3_000) } }
         compose.onNodeWithTag("stats-overview").assertIsDisplayed()
-        compose.onNodeWithText("Total spins").assertIsDisplayed()
+        compose.onNodeWithText("Total Spins").assertIsDisplayed()
         compose.onAllNodesWithText("×2").assertCountEquals(4) // movie, category, By Category, By Genre
         compose.onNodeWithTag("stats-ratings").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("3.5 ★").assertExists()
@@ -61,7 +61,7 @@ class StatsScreenTest {
         compose.onNodeWithText("Laura").assertExists()
         compose.onNodeWithText("Piranha II: The Spawning").assertDoesNotExist()
         compose.onNodeWithTag("stats-rating-distribution").assertTextEquals("5★ × 1")
-        compose.onNodeWithText("Watched").assertExists()
-        compose.onNodeWithText("2").assertExists()
+        compose.onNodeWithText("Show Movies Watched").assertExists()
+        compose.onNodeWithText("2 / ${catalog.movies.size}").assertExists()
     }
 }

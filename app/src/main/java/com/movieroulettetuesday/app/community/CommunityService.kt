@@ -53,6 +53,7 @@ class CommunityService(
     /** Bulk-read averages for the rating-weighted jackpot (`community.listenerRatingsSnapshot`). */
     private var snapshot: Map<String, RatingAggregate> = loadSnapshot()
     private var lastBulkStart: Long? = null
+    @Volatile private var statsGeneration = 0
     private val ratingFetchedAt = HashMap<String, Long>()
 
     init {
@@ -313,6 +314,24 @@ class CommunityService(
 
     // region Suggestions & Delete My Data
 
+    /**
+     * Fresh listener ratings for the Stats tab, from GET /v1/ratings/summary.
+     * Null means unavailable (offline, back-off, or error); Stats then shows a friendly fallback.
+     */
+    suspend fun loadStatsRatings(): Map<String, RatingAggregate>? {
+        if (backoff.secondsRemaining() != null) return null
+        val generation = statsGeneration
+        return try {
+            val fetched = store.fetchRatingsSummary()
+            if (generation != statsGeneration) null else fetched.mapValues { it.value.toAggregate() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            backoff.note(e)
+            null
+        }
+    }
+
     /** Returns null on success, or a friendly error message to show on the sheet. */
     suspend fun submitMail(mail: com.movieroulettetuesday.app.mail.ListenerMail, appVersion: String): String? {
         val problem = CommunityValidation.validateMail(
@@ -368,6 +387,7 @@ class CommunityService(
             votedPolls.clear()
             listenerRatings.clear()
             snapshot = emptyMap()
+            statsGeneration++
             ratingFetchedAt.clear()
             lastBulkStart = null
             backoff.reset()
