@@ -1,10 +1,11 @@
 package com.movieroulettetuesday.app.stats
 
-import com.movieroulettetuesday.app.catalog.displayColor
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,23 +31,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.catalog.HexColor
 import com.movieroulettetuesday.app.catalog.MovieCatalog
+import com.movieroulettetuesday.app.catalog.displayColor
 import com.movieroulettetuesday.app.movies.HalfStars
 import com.movieroulettetuesday.app.movies.PersonalRatings
 import com.movieroulettetuesday.app.movies.PersonalRatingsSummary
 import com.movieroulettetuesday.app.roulette.SpinHistoryStore
-import com.movieroulettetuesday.app.ui.MrtSection
 import com.movieroulettetuesday.app.ui.LocalWindowLayout
-import com.movieroulettetuesday.app.ui.StatsGridLayout
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
+import com.movieroulettetuesday.app.ui.MrtSection
 import com.movieroulettetuesday.app.ui.StarRating
+import com.movieroulettetuesday.app.ui.StatsGridLayout
 
 /** Stats tab (iOS StatsView): this device's spins, favorites, your ratings, breakdowns, recent spins. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +64,7 @@ fun StatsScreen(
     Column(modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Stats") }, colors = seasonalTopAppBarColors())
         if (snap.totalSpins == 0 && mine.ratedCount == 0 && mine.watchlistCount == 0 && mine.watchedCount == 0) {
-            Box(Modifier.fillMaxSize().padding(24.dp).testTag("stats-empty"), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().padding(MrtSpacing.xxl).testTag("stats-empty"), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Filled.BarChart, null)
                     Text("No Stats Yet", style = MaterialTheme.typography.titleMedium)
@@ -74,7 +75,7 @@ fun StatsScreen(
         }
         val window = LocalWindowLayout.current
         BoxWithConstraints(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xl, vertical = MrtSpacing.md),
             contentAlignment = Alignment.TopCenter,
         ) {
             // iOS StatsGridLayout: a card grid in regular width (2 columns ≥ 640, 3 ≥ 1100), else one column.
@@ -115,7 +116,7 @@ fun StatsScreen(
                         Labeled("On your watchlist", "${mine.watchlistCount}")
                         mine.topRated.forEach { r ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(r.title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(r.title, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 StarRating(r.halfStars, starSize = 14.dp)
                             }
                         }
@@ -130,10 +131,10 @@ fun StatsScreen(
                         snap.categoryBreakdown.forEach { row ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(10.dp).background(catColor(row.id), CircleShape))
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(MrtSpacing.sm))
                                 Text(catalog?.category(row.id)?.displayName ?: row.id, Modifier.weight(1f))
                                 Text("×${row.count}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(MrtSpacing.sm))
                                 Box(Modifier.width(64.dp)) {
                                     Box(Modifier.width((64f * row.count / max).dp).height(8.dp)
                                         .background(catColor(row.id).copy(alpha = 0.55f), RoundedCornerShape(50)))
@@ -150,7 +151,7 @@ fun StatsScreen(
                         snap.recent.forEach { spin ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(8.dp).background(catColor(spin.categoryId), CircleShape))
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(MrtSpacing.sm))
                                 Column(Modifier.weight(1f)) {
                                     Text(catalog?.movie(spin.movieId)?.title ?: spin.movieId, fontWeight = FontWeight.SemiBold)
                                     Text(catalog?.category(spin.categoryId)?.displayName ?: spin.categoryId,
@@ -195,7 +196,7 @@ private fun Labeled(label: String, value: String, detail: String? = null, dot: C
             if (detail != null) {
                 Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (dot != null) { Box(Modifier.size(10.dp).background(dot, CircleShape)); Spacer(Modifier.width(8.dp)) }
+                    if (dot != null) { Box(Modifier.size(10.dp).background(dot, CircleShape)); Spacer(Modifier.width(MrtSpacing.sm)) }
                     Text(detail)
                 }
             } else {

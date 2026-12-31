@@ -29,6 +29,11 @@ object BrandColors {
     val OnPrimaryContainerDark = Color(0xFFD6ECEE)
     /** iOS Brand.jackpotGold (mrt-shared ASSETS.md). Fixed: never theme-tinted, light or dark. */
     val JackpotGold = Color(0xFFF2C14E)
+    /**
+     * Gold used for rating text ("You rated …"). Jackpot gold is 1.5:1 on the light background, so light mode
+     * uses this darker gold (#8A6A24, 4.6:1); dark mode keeps [JackpotGold].
+     */
+    val RatingGoldTextLight = Color(0xFF8A6A24)
     /** iOS `CleanProColors.pointerLight` / `pointerDark` (shared/data/palette.json). */
     val PointerLight = Color(0xFF2E8691)
     val PointerDark = Color(0xFF5BB8C2)
@@ -57,3 +62,7 @@ fun MrtTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
         MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
     }
 }
+
+/** Readable gold for rating text in the current theme (see [BrandColors.RatingGoldTextLight]). */
+@Composable
+fun ratingTextColor(): Color = if (LocalDarkTheme.current) BrandColors.JackpotGold else BrandColors.RatingGoldTextLight

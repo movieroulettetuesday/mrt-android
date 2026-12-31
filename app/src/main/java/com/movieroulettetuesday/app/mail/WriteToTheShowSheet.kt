@@ -1,5 +1,7 @@
 package com.movieroulettetuesday.app.mail
 
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import com.movieroulettetuesday.app.ui.MrtSheetHeader
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.movieroulettetuesday.app.suggest.MovieSuggestion
 import com.movieroulettetuesday.app.suggest.SuggestionMail
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.coroutines.launch
 
 object ListenerMailSender {
@@ -73,16 +76,15 @@ fun WriteToTheShowSheet(
     var sent by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    MrtModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         modifier = Modifier.testTag("mail-sheet"),
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xxl, vertical = MrtSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.md),
         ) {
-            Text("Write to the Show", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            MrtSheetHeader("Write to the Show", onDismiss, titleTag = "mail-sheet-title")
             Text("Send the hosts a note.", style = MaterialTheme.typography.labelLarge)
             OutlinedTextField(
                 draft.message,
@@ -121,7 +123,7 @@ fun WriteToTheShowSheet(
                 if (ListenerMailSender.open(context, draft)) { onSent(); onDismiss() }
                 else { SuggestionMail.copyAddress(context); copied = true }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                 TextButton(onDismiss, modifier = Modifier.testTag("mail-cancel")) { Text("Cancel") }
                 if (sendInApp != null) {
                     OutlinedButton(::sendEmail, enabled = draft.isValid && !sending, modifier = Modifier.testTag("mail-email")) {
@@ -140,7 +142,7 @@ fun WriteToTheShowSheet(
                         },
                         enabled = draft.isValid && !sending,
                         modifier = Modifier.testTag("mail-send"),
-                    ) { if (sending) CircularProgressIndicator(Modifier.padding(2.dp)) else Text("Send") }
+                    ) { if (sending) CircularProgressIndicator(Modifier.padding(MrtSpacing.xs)) else Text("Send") }
                 } else {
                     Button(::sendEmail, enabled = draft.isValid, modifier = Modifier.testTag("mail-email")) { Text("Send by email") }
                 }

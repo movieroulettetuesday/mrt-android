@@ -1,9 +1,8 @@
 package com.movieroulettetuesday.app.ui
 
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import com.movieroulettetuesday.app.ui.theme.titleMaxLines
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -28,12 +27,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,7 +80,7 @@ fun PosterArt(
     badge: String? = null,
     badgeIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Filled.Mic,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(MrtRadius.medium)
     val base = posterColor(movie, catalog)
     Box(
         modifier
@@ -107,16 +110,16 @@ fun PosterArt(
             Icon(
                 Icons.Filled.CheckCircle, null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).background(Color.White, CircleShape),
+                modifier = Modifier.align(Alignment.TopEnd).padding(MrtSpacing.sm).size(24.dp).background(Color.White, CircleShape),
             )
         }
         if (badge != null) {
             Row(
-                Modifier.align(Alignment.BottomStart).padding(6.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 3.dp),
+                Modifier.align(Alignment.BottomStart).padding(MrtSpacing.sm).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = MrtSpacing.sm, vertical = MrtSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                badgeIcon?.let { Icon(it, null, tint = Color.White, modifier = Modifier.size(11.dp).padding(end = 2.dp)) }
-                Text(badge, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                badgeIcon?.let { Icon(it, null, tint = Color.White, modifier = Modifier.size(11.dp).padding(end = MrtSpacing.xs)) }
+                Text(badge, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }
@@ -134,8 +137,8 @@ fun PosterTile(
 ) {
     Column(modifier) {
         PosterArt(movie, catalog, Modifier.fillMaxWidth(), selected, badge)
-        Text(movie.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).testTag("poster-title"))
+        Text(movie.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = titleMaxLines(),
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = MrtSpacing.sm).testTag("poster-title"))
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("poster-subtitle"))

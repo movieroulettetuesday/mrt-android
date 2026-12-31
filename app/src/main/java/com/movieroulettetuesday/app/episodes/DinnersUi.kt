@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.movieroulettetuesday.app.ui.MrtSection
 import com.movieroulettetuesday.app.ui.theme.BrandColors
 import com.movieroulettetuesday.app.ui.theme.LocalDarkTheme
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 const val DINNERS_SECTION_TITLE = "What We Had for Dinner"
 
@@ -59,7 +61,7 @@ fun DinnerSection(dinner: DinnerRecord, modifier: Modifier = Modifier) {
             Column(Modifier.fillMaxWidth().testTag("episode-dinner-card")) {
                 rows.forEachIndexed { i, row ->
                     if (i > 0) {
-                        HorizontalDivider(Modifier.padding(start = 50.dp, top = 11.dp, bottom = 11.dp))
+                        HorizontalDivider(Modifier.padding(start = 50.dp, top = MrtSpacing.md, bottom = MrtSpacing.md))
                     }
                     DinnerRowItem(row)
                 }
@@ -82,15 +84,15 @@ private fun DinnerRowItem(row: DinnerRow) {
         Modifier.fillMaxWidth().testTag("episode-dinner-row-" + row.course.name.lowercase())
             .clearAndSetSemantics { contentDescription = row.course.label + ": " + row.items.joinToString(", ") },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md),
     ) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(tile), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(MrtRadius.medium)).background(tile), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(
                 row.course.label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 0.4.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

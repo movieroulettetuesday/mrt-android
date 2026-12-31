@@ -1,8 +1,6 @@
 package com.movieroulettetuesday.app.movies
 
-import com.movieroulettetuesday.app.ui.selectedRow
-
-import com.movieroulettetuesday.app.catalog.displayColor
+import com.movieroulettetuesday.app.ui.theme.titleMaxLines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +41,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -57,6 +59,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,24 +71,24 @@ import com.movieroulettetuesday.app.catalog.HexColor
 import com.movieroulettetuesday.app.catalog.Movie
 import com.movieroulettetuesday.app.catalog.MovieCatalog
 import com.movieroulettetuesday.app.catalog.StreamingInfo
+import com.movieroulettetuesday.app.catalog.displayColor
 import com.movieroulettetuesday.app.episodes.ArtworkResolver
 import com.movieroulettetuesday.app.episodes.PodcastEpisode
 import com.movieroulettetuesday.app.roulette.SpinStats
-import com.movieroulettetuesday.app.ui.ArtworkImage
-import com.movieroulettetuesday.app.ui.theme.BrandColors
 import com.movieroulettetuesday.app.search.nl.NLChipsRow
 import com.movieroulettetuesday.app.search.nl.NLSearchFilter
 import com.movieroulettetuesday.app.search.nl.NLSearchModel
 import com.movieroulettetuesday.app.search.nl.NLSearchVocab
 import com.movieroulettetuesday.app.search.nl.UnavailableNLSearchModel
 import com.movieroulettetuesday.app.search.nl.rememberNLSearch
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import com.movieroulettetuesday.app.ui.ArtworkImage
+import com.movieroulettetuesday.app.ui.selectedRow
+import com.movieroulettetuesday.app.ui.theme.BrandColors
+import com.movieroulettetuesday.app.ui.theme.LocalDarkTheme
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.coroutines.launch
+
 
 data class MoviesInputs(
     val catalog: MovieCatalog?,
@@ -209,7 +213,7 @@ fun MoviesScreen(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
-                    Text("Loading catalog…", Modifier.padding(top = 8.dp))
+                    Text("Loading catalog…", Modifier.padding(top = MrtSpacing.sm))
                 }
             }
             return@Column
@@ -235,7 +239,7 @@ fun MoviesScreen(
                         placeholder = { Text("Title, year, S4E39, service") },
                         leadingIcon = { Icon(Icons.Filled.Search, null) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp).testTag("movies-search"),
+                        modifier = Modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.xs).testTag("movies-search"),
                     )
                 }
                 if (nlFilter != null) item(key = "nl-chips") { NLChipsRow(nlFilter, nl::remove) }
@@ -243,7 +247,7 @@ fun MoviesScreen(
                 activeTag?.let { t -> item(key = "active-tag") { ActiveTagFilterRow(t, onClear = { activeTag = null }) } }
                 if (catalog.movies.any { it.streaming != null }) {
                     item {
-                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.lg), horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
                             FilterChip(onMyServices, { onMyServices = !onMyServices }, { Text("On my services") }, Modifier.testTag("chip-my-services"))
                             FilterChip(sort == MovieSort.AvailableFirst, {
                                 sort = if (sort == MovieSort.AvailableFirst) MovieSort.Title else MovieSort.AvailableFirst
@@ -251,7 +255,7 @@ fun MoviesScreen(
                         }
                         if (onMyServices && inputs.services.isEmpty) {
                             Text("Choose your services in Settings › My Services.", style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(16.dp, 4.dp))
+                                modifier = Modifier.padding(MrtSpacing.lg, MrtSpacing.xs))
                         }
                     }
                 }
@@ -260,10 +264,10 @@ fun MoviesScreen(
                 }
                 if (q.isPlain) {
                     item {
-                        Row(Modifier.fillMaxWidth().clickable(onClick = onSuggest).padding(16.dp, 12.dp).testTag("suggest-row"),
+                        Row(Modifier.fillMaxWidth().clickable(onClick = onSuggest).padding(MrtSpacing.lg, MrtSpacing.md).testTag("suggest-row"),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Lightbulb, null, tint = BrandColors.PeachLight)
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(MrtSpacing.md))
                             Column(Modifier.weight(1f)) {
                                 Text("Suggest a movie", fontWeight = FontWeight.SemiBold)
                                 Text("Send the crew a pick for the wheel", style = MaterialTheme.typography.bodySmall,
@@ -289,7 +293,7 @@ fun MoviesScreen(
                     Text(
                         footer,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(16.dp).testTag("movies-footer"),
+                        modifier = Modifier.padding(MrtSpacing.lg).testTag("movies-footer"),
                     )
                 }
             }
@@ -324,12 +328,12 @@ private fun EmptyState(query: String, filter: MovieListFilter, activeTag: String
         else -> "No Matches" to "Try a different category or service filter."
     }
     val tag = if (query.isNotBlank()) "movies-search-empty" else "movies-empty"
-    Column(Modifier.fillMaxWidth().padding(32.dp).testTag(tag), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().padding(MrtSpacing.xxxl).testTag(tag), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(if (query.isNotBlank()) Icons.Filled.Search else Icons.Filled.Movie, null)
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = MrtSpacing.sm))
         Text(message, style = MaterialTheme.typography.bodyMedium)
         if (tagEmpty) {
-            OutlinedButton(onClick = onClearTag, modifier = Modifier.padding(top = 12.dp).testTag("clear-tag-filter")) {
+            OutlinedButton(onClick = onClearTag, modifier = Modifier.padding(top = MrtSpacing.md).testTag("clear-tag-filter")) {
                 Text("Clear Tag Filter")
             }
         }
@@ -342,39 +346,40 @@ private fun MovieRow(movie: Movie, catalog: MovieCatalog, inputs: MoviesInputs, 
     val spins = inputs.stats.spinCount(movie.id)
     val service = StreamingCatalog.matchingServices(movie, inputs.services).firstOrNull()
     Row(
-        Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(16.dp, 8.dp).testTag("movie-row-${movie.id}"),
+        Modifier.fillMaxWidth().selectedRow(selected, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(MrtSpacing.lg, MrtSpacing.sm).testTag("movie-row-${movie.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtworkImage(ArtworkResolver.candidates(movie, inputs.episodesByGUID, inputs.showArtwork), 52.dp, Icons.Filled.Movie, cornerRadius = 10.dp)
-        Spacer(Modifier.width(12.dp))
+        ArtworkImage(ArtworkResolver.candidates(movie, inputs.episodesByGUID, inputs.showArtwork), 52.dp, Icons.Filled.Movie, cornerRadius = MrtRadius.medium)
+        Spacer(Modifier.width(MrtSpacing.md))
         Column(Modifier.weight(1f)) {
-            Text(movie.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(movie.title, fontWeight = FontWeight.SemiBold, maxLines = titleMaxLines(), overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 movie.categories.take(3).forEach { id ->
                     val c = catalog.category(id)?.let { Color(it.displayColor.argb) } ?: MaterialTheme.colorScheme.outline
-                    Box(Modifier.padding(end = 3.dp).size(8.dp).background(c, CircleShape))
+                    Box(Modifier.padding(end = MrtSpacing.xs).size(8.dp).background(c, CircleShape))
                 }
                 Text(catalog.subtitle(movie), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 3.dp))
+                    modifier = Modifier.padding(start = MrtSpacing.xs))
             }
         }
-        if (service != null) ProviderLogo(service, 30.dp, Modifier.padding(start = 6.dp))
+        if (service != null) ProviderLogo(service, 30.dp, Modifier.padding(start = MrtSpacing.sm))
         entry?.ratedHalfStars?.let { h ->
-            Row(Modifier.padding(start = 6.dp).semantics(mergeDescendants = true) { contentDescription = "Your rating ${HalfStars.label(h)} of 5" },
+            Row(Modifier.padding(start = MrtSpacing.sm).semantics(mergeDescendants = true) { contentDescription = "Your rating ${HalfStars.label(h)} of 5" },
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Star, null, Modifier.size(14.dp), tint = Color(0xFFF39C12))
-                Text(HalfStars.label(h), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color(0xFFF39C12))
+                Text(HalfStars.label(h), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    color = if (LocalDarkTheme.current) Color(0xFFF39C12) else BrandColors.RatingGoldTextLight)
             }
         }
         when (entry?.status) {
-            WatchStatus.WantToWatch -> Icon(Icons.Filled.Bookmark, "On your watchlist", Modifier.padding(start = 6.dp).size(16.dp), tint = BrandColors.PeachLight)
-            WatchStatus.Watched -> Icon(Icons.Filled.CheckCircle, "Watched", Modifier.padding(start = 6.dp).size(16.dp), tint = BrandColors.TealLight)
+            WatchStatus.WantToWatch -> Icon(Icons.Filled.Bookmark, "On your watchlist", Modifier.padding(start = MrtSpacing.sm).size(16.dp), tint = BrandColors.PeachLight)
+            WatchStatus.Watched -> Icon(Icons.Filled.CheckCircle, "Watched", Modifier.padding(start = MrtSpacing.sm).size(16.dp), tint = BrandColors.TealLight)
             null -> Unit
         }
         if (spins > 0) {
-            Text("×$spins", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
+            Text("×$spins", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = MrtSpacing.sm).testTag("movie-spin-history-count"))
         }
     }
 }
@@ -389,7 +394,7 @@ fun ProviderLogo(provider: StreamingInfo.Provider, size: androidx.compose.ui.uni
         } else {
             Box(Modifier.size(size).background(BrandColors.TealDark, androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)),
                 contentAlignment = Alignment.Center) {
-                Text(provider.name, color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                Text(provider.name, color = Color.White, style = MaterialTheme.typography.labelMedium, maxLines = 2)
             }
         }
     }

@@ -1,7 +1,10 @@
 package com.movieroulettetuesday.app.roulette
 
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import com.movieroulettetuesday.app.ui.MrtSheetHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -10,9 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -29,8 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Row
 import com.movieroulettetuesday.app.taste.SpinOptions
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** The sliders (Tune) button on the Roulette header: the entry point to [SpinOptionsSheet]. Distinct from the Settings gear, matching iOS `slider.horizontal.3`. */
 @Composable
@@ -54,7 +57,7 @@ fun SpinOptionsSheet(
     onChange: (SpinOptions) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    MrtModalBottomSheet(onDismissRequest = onDismiss) {
         SpinOptionsContent(options, personalize, hasServices, onChange, onDismiss)
     }
 }
@@ -71,23 +74,21 @@ fun SpinOptionsContent(
         Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 24.dp)
+            .padding(horizontal = MrtSpacing.sm)
+            .padding(bottom = MrtSpacing.xxl)
             .testTag("spin-options"),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Spin options", Modifier.semantics { heading() }.testTag("spin-options-title"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            TextButton(onDone, Modifier.testTag("spin-options-done")) { Text("Done") }
-        }
+        MrtSheetHeader("Spin options", onDone, Modifier.padding(horizontal = MrtSpacing.lg), closeLabel = "Done", closeTag = "spin-options-done",
+            titleTag = "spin-options-title", titleStyle = MaterialTheme.typography.headlineSmall)
         if (personalize) {
             OptionRow(SpinOptions.SPIN_FOR_ME_TITLE, SpinOptions.SPIN_FOR_ME_DETAIL, options.spinForMe, true, "spin-option-for-me") {
                 onChange(options.copy(spinForMe = it))
             }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(Modifier.padding(horizontal = MrtSpacing.lg))
             OptionRow(SpinOptions.REWATCH_TITLE, SpinOptions.REWATCH_DETAIL, options.includeRewatches, options.spinForMe, "spin-option-rewatch") {
                 onChange(options.copy(includeRewatches = it))
             }
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(Modifier.padding(horizontal = MrtSpacing.lg))
         }
         OptionRow(
             SpinOptions.SERVICES_TITLE,
@@ -99,14 +100,14 @@ fun SpinOptionsContent(
         if (!personalize) {
             Text(
                 "Turn on Personalize for me in Settings to use Spin for me.",
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("spin-options-personalize-off"),
+                Modifier.padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.sm).testTag("spin-options-personalize-off"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(
             SpinOptions.FOOTER,
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).testTag("spin-options-footer"),
+            Modifier.padding(horizontal = MrtSpacing.lg, vertical = MrtSpacing.md).testTag("spin-options-footer"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

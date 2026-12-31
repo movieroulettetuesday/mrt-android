@@ -35,11 +35,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.movieroulettetuesday.app.catalog.HexColor
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** iOS "CleanProSection": a titled card. */
 @Composable
 fun MrtSection(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
         if (title != null) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
@@ -47,7 +49,7 @@ fun MrtSection(title: String?, modifier: Modifier = Modifier, content: @Composab
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            Column(Modifier.padding(MrtSpacing.lg), verticalArrangement = Arrangement.spacedBy(MrtSpacing.md), content = content)
         }
     }
 }
@@ -68,10 +70,10 @@ fun LinkRow(
             .semantics { contentDescription = listOfNotNull(title, detail).joinToString(", ") + ". Opens outside the app" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).background(tile, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(tile, RoundedCornerShape(MrtRadius.medium)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White)
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(MrtSpacing.lg))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

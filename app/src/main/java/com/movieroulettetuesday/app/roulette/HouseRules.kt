@@ -1,5 +1,7 @@
 package com.movieroulettetuesday.app.roulette
 
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import com.movieroulettetuesday.app.ui.MrtSheetHeader
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.R
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import com.movieroulettetuesday.app.widget.SpinOfTheDayWidget
 
 /**
@@ -185,22 +188,20 @@ object HouseRules {
 fun HouseRulesSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val sections = remember { HouseRules.sections(HouseRules.labels(context)) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    MrtModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = MrtSpacing.xxl)
+                .padding(bottom = MrtSpacing.xxl)
                 .testTag("house-rules"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.sm),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(HouseRules.TITLE, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                TextButton(onDismiss, Modifier.testTag("house-rules-done")) { Text("Done") }
-            }
+            MrtSheetHeader(HouseRules.TITLE, onDismiss, closeLabel = "Done", closeTag = "house-rules-done",
+                titleStyle = MaterialTheme.typography.headlineSmall)
             sections.forEachIndexed { i, section ->
-                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                if (i > 0) HorizontalDivider(Modifier.padding(vertical = MrtSpacing.sm))
                 Text(
                     section.title,
                     Modifier.semantics { heading() }.testTag("house-rules-section"),
@@ -210,7 +211,7 @@ fun HouseRulesSheet(onDismiss: () -> Unit) {
                 )
                 section.rows.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 section.footer?.let {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(MrtSpacing.sm))
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

@@ -1,15 +1,5 @@
 package com.movieroulettetuesday.app.settings
 
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,18 +19,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.AlternateEmail
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.People
@@ -48,20 +41,27 @@ import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -82,6 +82,8 @@ import com.movieroulettetuesday.app.movies.StreamingCatalog
 import com.movieroulettetuesday.app.ui.ExternalLinks
 import com.movieroulettetuesday.app.ui.MrtSection
 import com.movieroulettetuesday.app.ui.theme.BrandColors
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 data class SettingsState(
     val appearance: AppearancePreference,
@@ -173,7 +175,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
                 Row(Modifier.fillMaxWidth().clickable { ExternalLinks.open(context, link.url) }.testTag("follow-${link.id}"),
                     verticalAlignment = Alignment.CenterVertically) {
                     Tile(icon, HexColor.parse(link.tileHex)?.let { Color(it.argb) } ?: BrandColors.TealDark)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MrtSpacing.md))
                     Text(link.title, Modifier.weight(1f))
                 }
             }
@@ -199,7 +201,7 @@ fun SettingsScreen(state: SettingsState, actions: SettingsActions, modifier: Mod
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Tile(Icons.Filled.DeleteOutline, MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MrtSpacing.md))
                     Text(
                         if (state.deletingServerData) "Deleting server data…" else "Delete my server data",
                         color = MaterialTheme.colorScheme.error,
@@ -258,7 +260,7 @@ fun MyServicesScreen(providers: List<StreamingInfo.Provider>, selected: MyServic
                 Row(Modifier.fillMaxWidth().clickable { onToggle(p.id) }.testTag("service-${p.id}")
                     .semantics { this.selected = on; role = Role.Checkbox }, verticalAlignment = Alignment.CenterVertically) {
                     ProviderLogo(p, 36.dp)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(MrtSpacing.md))
                     Text(p.name, Modifier.weight(1f))
                     if (on) Icon(Icons.Filled.Check, null, tint = BrandColors.TealLight)
                 }
@@ -274,8 +276,8 @@ fun CreditsScreen(versionString: String, onBack: () -> Unit) {
         Section("Streaming Data", null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("TMDB", color = Color(0xFF90CEA1), fontWeight = FontWeight.Black,
-                    modifier = Modifier.background(Color(0xFF0D253F), RoundedCornerShape(8.dp)).padding(10.dp, 8.dp))
-                Spacer(Modifier.width(14.dp))
+                    modifier = Modifier.background(Color(0xFF0D253F), RoundedCornerShape(MrtRadius.small)).padding(MrtSpacing.md, MrtSpacing.sm))
+                Spacer(Modifier.width(MrtSpacing.lg))
                 Column {
                     Text("The Movie Database (TMDB)", fontWeight = FontWeight.SemiBold)
                     Text("Streaming availability", style = MaterialTheme.typography.bodySmall)
@@ -307,9 +309,9 @@ fun CreditsScreen(versionString: String, onBack: () -> Unit) {
 private fun SettingsScaffold(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxSize()) {
         TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } }, colors = seasonalTopAppBarColors())
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xl).padding(bottom = MrtSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+            Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(MrtSpacing.xl), content = content)
         }
     }
 }
@@ -320,14 +322,14 @@ private fun Section(title: String?, footer: String?, content: @Composable Column
         MrtSection(title, content = content)
         footer?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                modifier = Modifier.padding(top = MrtSpacing.sm, start = MrtSpacing.xs))
         }
     }
 }
 
 @Composable
 private fun Tile(icon: ImageVector, color: Color) {
-    Box(Modifier.size(28.dp).background(color, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(28.dp).background(color, RoundedCornerShape(MrtRadius.small)), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(16.dp), tint = Color.White)
     }
 }
@@ -336,7 +338,7 @@ private fun Tile(icon: ImageVector, color: Color) {
 private fun ToggleRow(title: String, icon: ImageVector, on: Boolean, onChange: (Boolean) -> Unit, tag: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Tile(icon, BrandColors.TealDark)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(MrtSpacing.md))
         Text(title, Modifier.weight(1f))
         Switch(on, onChange, Modifier.testTag(tag))
     }
@@ -346,7 +348,7 @@ private fun ToggleRow(title: String, icon: ImageVector, on: Boolean, onChange: (
 private fun NavRow(title: String, icon: ImageVector, tag: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Tile(icon, BrandColors.TealDark)
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(MrtSpacing.md))
         Text(title, Modifier.weight(1f))
         Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.outline)
     }
@@ -380,7 +382,7 @@ fun PersonalizationScreen(state: PersonalizationSettings, actions: Personalizati
             Row(Modifier.fillMaxWidth().clickable(onClick = actions.openMyServices).testTag("personalization-services"),
                 verticalAlignment = Alignment.CenterVertically) {
                 Tile(Icons.Filled.Tv, BrandColors.TealDark)
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(MrtSpacing.md))
                 Column(Modifier.weight(1f)) {
                     Text("My services")
                     Text(state.servicesSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

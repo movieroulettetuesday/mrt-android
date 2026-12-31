@@ -69,6 +69,8 @@ import com.movieroulettetuesday.app.movies.StreamingCatalog
 import com.movieroulettetuesday.app.taste.TasteModel
 import com.movieroulettetuesday.app.ui.ArtworkLoader
 import com.movieroulettetuesday.app.ui.PosterTile
+import com.movieroulettetuesday.app.ui.theme.MrtRadius
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.coroutines.launch
 
 /** Pure helpers behind the onboarding screens (unit-tested). */
@@ -166,10 +168,10 @@ private fun intSetSaver() = androidx.compose.runtime.saveable.listSaver<androidx
 
 @Composable
 private fun StepHeader(step: Int, onSkip: () -> Unit, onClose: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = MrtSpacing.md), verticalAlignment = Alignment.CenterVertically) {
         if (onClose != null) TextButton(onClose, Modifier.testTag("onboarding-close")) { Text("Not now") }
         Text("Step $step of 2", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = if (onClose == null) 12.dp else 0.dp).weight(1f))
+            modifier = Modifier.padding(start = if (onClose == null) MrtSpacing.md else 0.dp).weight(1f))
         TextButton(onSkip, Modifier.testTag("onboarding-skip")) { Text("Skip") }
     }
 }
@@ -177,23 +179,23 @@ private fun StepHeader(step: Int, onSkip: () -> Unit, onClose: (() -> Unit)? = n
 @Composable
 private fun Welcome(catalog: MovieCatalog, onSpin: () -> Unit, onPersonalize: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp).testTag("onboarding-welcome"),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(MrtSpacing.xxl).testTag("onboarding-welcome"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(MrtSpacing.xxl))
         StaticWheel(catalog, Modifier.size(260.dp))
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(MrtSpacing.xxxl))
         Text("Movie Roulette Tuesday", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text("Spin the wheel, get a movie the show has covered.", style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-        Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = MrtSpacing.sm))
+        Row(Modifier.padding(top = MrtSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Headphones, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text("Every pick comes with the episode we discussed it in.", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(start = 8.dp))
+                modifier = Modifier.padding(start = MrtSpacing.sm))
         }
         Spacer(Modifier.weight(1f, fill = false).height(32.dp))
         Button(onSpin, Modifier.fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-spin")) { Text("Spin the Wheel") }
-        FilledTonalButton(onPersonalize, Modifier.fillMaxWidth().widthIn(max = 480.dp).padding(top = 12.dp).height(52.dp).testTag("onboarding-personalize")) {
+        FilledTonalButton(onPersonalize, Modifier.fillMaxWidth().widthIn(max = 480.dp).padding(top = MrtSpacing.md).height(52.dp).testTag("onboarding-personalize")) {
             Text("Personalize in 30 Seconds")
         }
     }
@@ -237,21 +239,21 @@ private fun PickMovies(
     val n = picked.size
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-pick")) {
         StepHeader(1, onSkip, onClose)
-        Text("Pick 3 movies you love", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
+        Text("Pick 3 movies you love", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = MrtSpacing.xxl))
         Text("From the show's catalog. They tune “For you”, and we won't suggest them back.", style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 4.dp))
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(MrtSpacing.xxl, MrtSpacing.xs))
         OutlinedTextField(
             query, { query = it }, singleLine = true,
             leadingIcon = { Icon(Icons.Filled.Search, null) },
             placeholder = { Text("Search ${catalog.movies.size} movies") },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).testTag("onboarding-search"),
+            shape = RoundedCornerShape(MrtRadius.medium),
+            modifier = Modifier.fillMaxWidth().padding(MrtSpacing.lg, MrtSpacing.sm).testTag("onboarding-search"),
         )
         LazyVerticalGrid(
             GridCells.Adaptive(104.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = MrtSpacing.lg, end = MrtSpacing.lg, top = MrtSpacing.xs, bottom = MrtSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.lg),
             modifier = Modifier.weight(1f).testTag("onboarding-grid"),
         ) {
             items(shown, key = { it.id }) { m ->
@@ -262,7 +264,7 @@ private fun PickMovies(
         }
         Button(
             onNext, enabled = n >= OnboardingModel.PICKS,
-            modifier = Modifier.padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-next"),
+            modifier = Modifier.padding(MrtSpacing.lg).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-next"),
         ) { Text(if (n >= OnboardingModel.PICKS) "Next" else "$n of ${OnboardingModel.PICKS} Picked") }
     }
 }
@@ -279,15 +281,15 @@ private fun PickServices(
 ) {
     val choices = remember(catalog) { OnboardingModel.serviceChoices(catalog) }
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().testTag("onboarding-services")) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = MrtSpacing.lg)) {
             StepHeader(2, onSkip)
-            Text("Where do you watch?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
+            Text("Where do you watch?", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = MrtSpacing.xxl))
             Text(
                 if (detected.isNotEmpty()) "We ticked the streaming apps on this phone. Tick any others you use, and we'll put movies you can stream right now first."
                 else "We'll put movies you can stream right now first. Change it any time in Settings.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(24.dp, 4.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(MrtSpacing.xxl, MrtSpacing.xs),
             )
-            FlowRow(Modifier.padding(16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(MrtSpacing.lg, MrtSpacing.sm), horizontalArrangement = Arrangement.spacedBy(MrtSpacing.sm)) {
                 choices.forEach { p ->
                     val on = p.id in selected
                     FilterChip(
@@ -297,17 +299,17 @@ private fun PickServices(
                     )
                 }
             }
-            Surface(Modifier.padding(16.dp).fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                Row(Modifier.padding(14.dp)) {
+            Surface(Modifier.padding(MrtSpacing.lg).fillMaxWidth(), shape = RoundedCornerShape(MrtRadius.medium), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Row(Modifier.padding(MrtSpacing.lg)) {
                     Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Text(
                         "Your picks stay on this phone. To suggest services we only check which streaming apps are installed; nothing is sent. Free services like Kanopy and Tubi count too.",
-                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp).testTag("onboarding-services-note"),
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = MrtSpacing.md).testTag("onboarding-services-note"),
                     )
                 }
             }
         }
-        Button(onDone, Modifier.padding(16.dp).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-done")) {
+        Button(onDone, Modifier.padding(MrtSpacing.lg).fillMaxWidth().widthIn(max = 480.dp).height(52.dp).testTag("onboarding-done")) {
             Text("Show My Picks")
         }
     }

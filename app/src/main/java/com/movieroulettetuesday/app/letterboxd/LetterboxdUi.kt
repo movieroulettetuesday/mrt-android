@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.movieroulettetuesday.app.taste.LetterboxdResult
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /** What the import did, in words (no counts of anything that left the phone: nothing does). */
 data class LetterboxdReport(
@@ -59,17 +60,17 @@ fun LetterboxdReportDialog(report: LetterboxdReport, onDismiss: () -> Unit) {
                 if (report.skippedNotForMe > 0) {
                     Text(
                         if (report.skippedNotForMe == 1) "1 movie you marked Not for me was left alone." else "${report.skippedNotForMe} movies you marked Not for me were left alone.",
-                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp).testTag("letterboxd-skipped"),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = MrtSpacing.sm).testTag("letterboxd-skipped"),
                     )
                 }
                 if (report.notOnShow.isNotEmpty()) {
-                    Text("Not on the show yet (${report.notOnShow.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
+                    Text("Not on the show yet (${report.notOnShow.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = MrtSpacing.lg))
                     Text(report.notOnShow.take(50).joinToString("\n") + if (report.notOnShow.size > 50) "\n…" else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp).testTag("letterboxd-unmatched"))
+                        modifier = Modifier.padding(top = MrtSpacing.xs).testTag("letterboxd-unmatched"))
                 }
                 Text("Read on your phone. Nothing is sent, and nothing you already had was changed.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = MrtSpacing.lg))
             }
         },
         confirmButton = { TextButton(onDismiss, Modifier.testTag("letterboxd-done")) { Text("Done") } },

@@ -1,5 +1,7 @@
 package com.movieroulettetuesday.app.suggest
 
+import com.movieroulettetuesday.app.ui.MrtModalBottomSheet
+import com.movieroulettetuesday.app.ui.MrtSheetHeader
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.movieroulettetuesday.app.catalog.RouletteCategory
+import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import kotlinx.coroutines.launch
 
 object SuggestionMail {
@@ -91,11 +94,11 @@ fun SuggestMovieSheet(
     var copied by remember { mutableStateOf(false) }
     var categoryOpen by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    MrtModalBottomSheet(onDismissRequest = onDismiss,
         modifier = Modifier.testTag("suggest-sheet")) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Suggest a Movie", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = MrtSpacing.xxl, vertical = MrtSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
+            MrtSheetHeader("Suggest a Movie", onDismiss, titleTag = "suggest-sheet-title")
             Text("What should the hosts spin?", style = MaterialTheme.typography.labelLarge)
             OutlinedTextField(draft.title, { draft = draft.copy(title = InAppSuggestion.capped(it, InAppSuggestion.TITLE_LIMIT)) },
                 label = { Text("Movie title") }, placeholder = { Text("Tremors (1990)") }, singleLine = true,
@@ -125,7 +128,7 @@ fun SuggestMovieSheet(
             fun sendEmail() {
                 if (SuggestionMail.open(context, draft.asEmail)) { onSent(); onDismiss() } else { SuggestionMail.copyAddress(context); copied = true }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MrtSpacing.md)) {
                 TextButton(onDismiss) { Text("Cancel") }
                 if (sendInApp != null) {
                     OutlinedButton(::sendEmail, enabled = draft.isValid, modifier = Modifier.testTag("suggest-email")) { Text("Send by email instead") }
@@ -144,7 +147,7 @@ fun SuggestMovieSheet(
                         },
                         enabled = draft.isValid && !sending,
                         modifier = Modifier.testTag("suggest-send"),
-                    ) { if (sending) CircularProgressIndicator(Modifier.padding(2.dp)) else Text("Send") }
+                    ) { if (sending) CircularProgressIndicator(Modifier.padding(MrtSpacing.xs)) else Text("Send") }
                 } else {
                     Button(::sendEmail, enabled = draft.isValid, modifier = Modifier.testTag("suggest-email")) { Text("Send by email") }
                 }
