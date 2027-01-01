@@ -166,6 +166,7 @@ kotlin {
 tasks.withType<Test>().configureEach {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
     maxHeapSize = "2g"
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
     // The vector tests read shared/ directly: re-run them whenever the pinned contract changes.
     inputs.dir(rootProject.layout.projectDirectory.dir("shared")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("sharedContract")
     // Robolectric 4.17 + API 36 touches FileDescriptor internals.
@@ -174,6 +175,9 @@ tasks.withType<Test>().configureEach {
     val screenshots = providers.gradleProperty("mrt.screenshots").orElse("")
     inputs.property("mrtScreenshots", screenshots)
     systemProperty("mrt.screenshots", screenshots.get())
+    val usabilityScreenshots = providers.gradleProperty("mrt.usability.screenshots").orElse("")
+    inputs.property("mrtUsabilityScreenshots", usabilityScreenshots)
+    systemProperty("mrt.usability.screenshots", usabilityScreenshots.get())
 }
 
 dependencies {
@@ -213,6 +217,11 @@ dependencies {
     testImplementation(libs.androidx.glance.appwidget.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 // ---------------------------------------------------------------------------------------------
