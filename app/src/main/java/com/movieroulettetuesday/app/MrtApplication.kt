@@ -74,15 +74,22 @@ class MrtApplication : Application() {
         com.movieroulettetuesday.app.episodes.DinnersRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
     }
 
+    /** Per-episode poll overrides (live GitHub polls.json with disk cache + bundled fallback). */
+    val pollOverridesRepository: com.movieroulettetuesday.app.community.PollOverridesRepository by lazy {
+        com.movieroulettetuesday.app.community.PollOverridesRepository.create(this, build = BuildConfig.VERSION_CODE.toString(), networkEnabled = !isUnderTest)
+    }
+
     /** Best-effort parallel refresh of all live GitHub JSON datasets (movies, enrichment, dinners). */
     suspend fun refreshLiveData(): Boolean = coroutineScope {
         val movies = async { catalogRepository.refresh() }
         val enrichment = async { enrichmentRepository.refresh() }
         val dinners = async { dinnersRepository.refresh() }
+        val polls = async { pollOverridesRepository.refresh() }
         val moviesUpdated = movies.await()
         val enrichmentUpdated = enrichment.await()
         val dinnersUpdated = dinners.await()
-        moviesUpdated || enrichmentUpdated || dinnersUpdated
+        val pollsUpdated = polls.await()
+        moviesUpdated || enrichmentUpdated || dinnersUpdated || pollsUpdated
     }
 
     override fun onCreate() {
@@ -123,8 +130,8 @@ class MrtApplication : Application() {
     var community: CommunityService? = null
 
     fun createCommunity(store: CommunityStore): CommunityService {
-        val overrides = runCatching { assets.open("polls.json").use { PollOverrides.decode(it.readBytes().decodeToString()) } }.getOrNull()
-        return CommunityService(store, settings, overrides)
+        val initial = pollOverridesRepository.loadSync()
+        return CommunityService(store, settings, initial, pollOverridesProvider = { pollOverridesRepository.overrides.value ?: initial })
     }
 
     val appVersion: String get() = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"

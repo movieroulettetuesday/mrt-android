@@ -40,6 +40,7 @@ class CommunityService(
     private val defaults: KeyValueStore,
     val pollOverrides: PollOverrides? = null,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val pollOverridesProvider: () -> PollOverrides? = { pollOverrides },
 ) {
     private val _state = MutableStateFlow(CommunityState())
     val state: StateFlow<CommunityState> = _state.asStateFlow()
@@ -64,7 +65,7 @@ class CommunityService(
 
     // region Polls
 
-    fun poll(episodeGuid: String, show: ShowInfo): PollDefinition = PollFactory.poll(episodeGuid, show.hosts, pollOverrides)
+    fun poll(episodeGuid: String, show: ShowInfo): PollDefinition = PollFactory.poll(episodeGuid, show.hosts, pollOverridesProvider() ?: pollOverrides)
 
     fun myVote(poll: PollDefinition): String? = votedPolls[poll.id]
 

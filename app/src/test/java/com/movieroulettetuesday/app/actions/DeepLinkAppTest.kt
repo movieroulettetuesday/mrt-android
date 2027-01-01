@@ -197,4 +197,13 @@ class DeepLinkAppTest {
         assertEquals(null, app.personalRatings.ratings.value.halfStars(id))
         assertTrue(app.spoken.any { it.contains("watchlist") })
     }
+
+    @Test
+    fun latestEpisodeDeepLinkOpensEpisodesWhenFeedOffline() {
+        start()
+        app.dispatch(DeepLink.LatestEpisode)
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-episodes").assertIsSelected()
+        assertEquals(null, app.pendingLink.value)
+    }
 }

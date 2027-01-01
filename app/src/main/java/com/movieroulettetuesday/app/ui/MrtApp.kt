@@ -284,6 +284,7 @@ private fun MrtAppContent(layout: WindowLayout) {
         app.catalogRepository.load()
         app.enrichmentRepository.load()
         app.dinnersRepository.load()
+        app.pollOverridesRepository.load()
         app.episodeRepository.load()
         app.refreshLiveData()
     }
@@ -374,8 +375,9 @@ private fun MrtAppContent(layout: WindowLayout) {
     }
     val pendingLink by app.pendingLink.collectAsStateWithLifecycle()
     val catalogStateForActions by app.catalogRepository.state.collectAsStateWithLifecycle()
+    val episodeStateForActions by app.episodeRepository.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(pendingLink, catalogStateForActions) {
+    LaunchedEffect(pendingLink, catalogStateForActions, episodeStateForActions) {
         val link = pendingLink ?: return@LaunchedEffect
         val needsCatalog = when (link) {
             is DeepLink.AddToWatchlist, is DeepLink.MarkWatched, is DeepLink.WhereToWatch,
@@ -383,6 +385,9 @@ private fun MrtAppContent(layout: WindowLayout) {
             else -> false
         }
         if (needsCatalog && catalogStateForActions is CatalogRepository.State.Loading) return@LaunchedEffect
+        val needsEpisodes = link is DeepLink.LatestEpisode && app.widgetBridge.snapshot()?.latestEpisode == null
+        val episodesPending = (episodeStateForActions.loadState is com.movieroulettetuesday.app.episodes.EpisodeRepository.LoadState.Idle || episodeStateForActions.loadState is com.movieroulettetuesday.app.episodes.EpisodeRepository.LoadState.Loading) && episodeStateForActions.episodes.isEmpty()
+        if (needsEpisodes && episodesPending) return@LaunchedEffect
         app.pendingLink.value = null
         val plan = app.coordinator().plan(link)
         // Every mrt:// link pops pushed details and leftover overlays first, then

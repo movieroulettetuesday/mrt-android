@@ -3,8 +3,1977 @@
   "_example": {
     "episodeGuid": "Buzzsprout-12345678",
     "question": "Best snack for this movie?",
-    "options": ["Popcorn", "Nachos", "Candy"],
+    "options": [
+      "Popcorn",
+      "Nachos",
+      "Candy"
+    ],
     "id": "Buzzsprout-12345678.snack"
   },
-  "polls": []
+  "polls": [
+    {
+      "episodeGuid": "Buzzsprout-20303370",
+      "question": "What was your least favorite or worst movie of Movie Roulette Season 4?",
+      "options": [
+        "SCARLET WARNING 666",
+        "Crash",
+        "Pirates of Penzance",
+        "Home Alone"
+      ],
+      "id": "Buzzsprout-20303370.s4-least-favorite"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14165892",
+      "question": "What was your “what the hell did I just watch?” of Season 1?",
+      "options": [
+        "Possession",
+        "White Noise"
+      ],
+      "id": "Buzzsprout-14165892.s1-what-the-hell"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16348128",
+      "question": "What was your most WTF movie of Season 2?",
+      "options": [
+        "Antichrist",
+        "Poor Things",
+        "Deadly Friend"
+      ],
+      "id": "Buzzsprout-16348128.s2-most-wtf"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18399712",
+      "question": "What was your least favorite movie of Season 3?",
+      "options": [
+        "Rock & Rule",
+        "Popeye",
+        "Enter The Void",
+        "Beau Is Afraid"
+      ],
+      "id": "Buzzsprout-18399712.s3-least-favorite"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19833129",
+      "question": "So which is the better mess: Scarlet Warning 666 or The Room?",
+      "options": [
+        "Scarlet Warning 666",
+        "The Room",
+        "Neither — both unwatchable"
+      ],
+      "id": "Buzzsprout-19833129.scarlet-warning-vs-the-room"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20230242",
+      "question": "Is Kevin actually a likable kid in Home Alone?",
+      "options": [
+        "Yes, he grows and learns",
+        "No, he's a little jerk",
+        "Only the Marley subplot works"
+      ],
+      "id": "Buzzsprout-20230242.home-alone-kevin-likability"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12065131",
+      "question": "Would you recommend this movie to your mom?",
+      "options": [
+        "Yes, any Cage fan's mom",
+        "Only if she loves Nicolas Cage",
+        "No, moms won't get the meta"
+      ],
+      "id": "Buzzsprout-12065131.uwmt-mom-recommendation"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12096558",
+      "question": "So — is Die Hard actually a Christmas movie?",
+      "options": [
+        "Yes, it's a Christmas movie",
+        "No, Christmas isn't essential",
+        "Only if Santa appears in it"
+      ],
+      "id": "Buzzsprout-12096558.die-hard-christmas-movie-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12096595",
+      "question": "Time After Time: fun time-travel romp or overlong and boring?",
+      "options": [
+        "Fun 70s time-travel romp",
+        "Overstayed its welcome",
+        "Fine but forgettable"
+      ],
+      "id": "Buzzsprout-12096595.time-after-time-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12157952",
+      "question": "Marathon Man verdict: worth your $3.99 rental or skip it?",
+      "options": [
+        "Worth it for the dental scene",
+        "Skip it — slug through it",
+        "Only if you love 70s movies",
+        "Watch the novel instead"
+      ],
+      "id": "Buzzsprout-12157952.marathon-man-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12189108",
+      "question": "Three O'Clock High: peak 80s nostalgia or just a solid deep cut?",
+      "options": [
+        "Peak 80s nostalgia",
+        "Solid deep cut",
+        "Not up to John Hughes"
+      ],
+      "id": "Buzzsprout-12189108.three-oclock-high-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12237842",
+      "question": "Matt hated The Vanishing, Carl thought it was fine — where do you land?",
+      "options": [
+        "Boring — didn't like it",
+        "Just okay, 2.5 beards",
+        "Better than Matt's saying"
+      ],
+      "id": "Buzzsprout-12237842.the-vanishing-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12419790",
+      "question": "Blanch never screams for help — why didn't she just yell out the window?",
+      "options": [
+        "Guilt over the car accident",
+        "Carl's nitpick, not a plot hole",
+        "She was too afraid of Jane"
+      ],
+      "id": "Buzzsprout-12419790.baby-jane-blanch-screaming"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12419803",
+      "question": "The Grave: black comedy that lands, or drama that should've been?",
+      "options": [
+        "Failed black comedy",
+        "Better as straight thriller",
+        "Goofy but fun",
+        "Never recommend it"
+      ],
+      "id": "Buzzsprout-12419803.the-grave-tone-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12519009",
+      "question": "Thailand cave rescue: which story deserved more screen time?",
+      "options": [
+        "The rescue operation",
+        "The kids' 13 days inside",
+        "Both equally"
+      ],
+      "id": "Buzzsprout-12519009.thai-cave-rescue-focus"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12569882",
+      "question": "Was Edward's final move in Nocturnal Animals real revenge or just petty?",
+      "options": [
+        "Petty — it fizzled out",
+        "Warranted — she gets no closure",
+        "The book WAS the revenge"
+      ],
+      "id": "Buzzsprout-12569882.nocturnal-animals-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12624218",
+      "question": "Rachel never liked Aronofsky films — did The Whale change her mind?",
+      "options": [
+        "Yes — her new favorite",
+        "Good, but not a favorite",
+        "No — still not for her"
+      ],
+      "id": "Buzzsprout-12624218.whale-aronofsky-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12670073",
+      "question": "Cry-Baby verdict: did it land for you?",
+      "options": [
+        "Garish, goofy, and funny",
+        "Totally fine, no regrets",
+        "Too weird for my mom",
+        "Better than Grease"
+      ],
+      "id": "Buzzsprout-12670073.cry-baby-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12847169",
+      "question": "Is Dream a Little Dream actually a body swap movie?",
+      "options": [
+        "Yes, it's a body swap movie",
+        "No, it's body stealing",
+        "It's more of a dream movie",
+        "Needs an asterisk"
+      ],
+      "id": "Buzzsprout-12847169.dream-a-little-dream-body-swap-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12890914",
+      "question": "Was Purple Rain the worst film on the pod so far?",
+      "options": [
+        "Yes, worst yet",
+        "No, others were worse",
+        "Worst since the last pick"
+      ],
+      "id": "Buzzsprout-12890914.purple-rain-worst-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12979985",
+      "question": "Did Tarantulas: The Deadly Cargo actually help Carl's spider phobia?",
+      "options": [
+        "Exposure therapy worked",
+        "Nope, still terrified",
+        "It made it worse"
+      ],
+      "id": "Buzzsprout-12979985.tarantulas-exposure-therapy-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13062114",
+      "question": "Animal House: classic comedy or just stupid slapstick?",
+      "options": [
+        "Iconic comedy classic",
+        "Stupid slapstick",
+        "Smarter: Airplane!",
+        "Couldn't be made today"
+      ],
+      "id": "Buzzsprout-13062114.animal-house-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13112614",
+      "question": "D&D: Honor Among Thieves — did it earn a sequel with the same crew?",
+      "options": [
+        "Same cast, new quest",
+        "New characters only",
+        "Leave it standalone"
+      ],
+      "id": "Buzzsprout-13112614.dnd-honor-among-thieves-sequel"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13152941",
+      "question": "Who's the real protagonist of No Country for Old Men?",
+      "options": [
+        "Llewelyn Moss",
+        "Sheriff Ed Tom Bell",
+        "All three share it"
+      ],
+      "id": "Buzzsprout-13152941.ncfom-protagonist-poll"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13189895",
+      "question": "Hereditary: family drama or horror movie?",
+      "options": [
+        "Family drama at its heart",
+        "It's a horror movie",
+        "Both — it works as both"
+      ],
+      "id": "Buzzsprout-13189895.hereditary-genre-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13312849",
+      "question": "Sisu verdict: pulpy fun or just junk food?",
+      "options": [
+        "Fun pulpy drive-in flick",
+        "Junk food, forgettable",
+        "Way too unrealistic",
+        "Better than John Wick"
+      ],
+      "id": "Buzzsprout-13312849.sisu-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13358721",
+      "question": "Does a celebrity's death actually affect you, or not?",
+      "options": [
+        "No, I only care about the art",
+        "Yeah, it's the end of an era",
+        "Depends on the person",
+        "I follow celebrity stuff"
+      ],
+      "id": "Buzzsprout-13358721.celebrity-death-attachment"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13438555",
+      "question": "White Noise: should they have adapted the book at all?",
+      "options": [
+        "Never adaptable - skip it",
+        "Adaptable but botched",
+        "Only for film school fans"
+      ],
+      "id": "Buzzsprout-13438555.white-noise-adaptation-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13649527",
+      "question": "The Black Phone's 70s soundtrack: immersive or cheap?",
+      "options": [
+        "Immersive, loved it",
+        "Cheap and shoehorned",
+        "Split the difference"
+      ],
+      "id": "Buzzsprout-13649527.black-phone-soundtrack-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13715413",
+      "question": "Possession: horror movie or something else entirely?",
+      "options": [
+        "Psychological horror",
+        "Divorce drama",
+        "Other miscellaneous"
+      ],
+      "id": "Buzzsprout-13715413.possession-genre-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13715466",
+      "question": "Is Martin actually a vampire — or just a disturbed serial killer?",
+      "options": [
+        "Real vampire",
+        "Delusional serial killer",
+        "Ambiguous on purpose"
+      ],
+      "id": "Buzzsprout-13715466.martin-vampire-or-killer"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13854139",
+      "question": "In Infinity Pool, are the masks just props or deeper symbolism?",
+      "options": [
+        "Just ugly faces for ugly acts",
+        "They ARE the failed clones",
+        "Both — they represent decay"
+      ],
+      "id": "Buzzsprout-13854139.infinity-pool-masks-meaning"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13952253",
+      "question": "Did Shaft (1971) deserve the hype, or is it a product of its time?",
+      "options": [
+        "Iconic — cultural landmark",
+        "Boring — all style, no substance",
+        "Great soundtrack, weak film"
+      ],
+      "id": "Buzzsprout-13952253.shaft-1971-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14003870",
+      "question": "Was the near-silence in No One Will Save You artistry or gimmick?",
+      "options": [
+        "Artistry — it pulled me in",
+        "Gimmick — it felt forced",
+        "Fine, but distracting in spots"
+      ],
+      "id": "Buzzsprout-14003870.no-one-will-save-you-silence-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14083886",
+      "question": "Were the hostages in Violent Night actually kidnapped?",
+      "options": [
+        "Yes, clearly kidnapped",
+        "No, just held hostage",
+        "Words matter, Carl's right"
+      ],
+      "id": "Buzzsprout-14083886.violent-night-kidnapping-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14083893",
+      "question": "Christmas Evil ending: did Harry die or become Santa?",
+      "options": [
+        "He died — spirit to heaven",
+        "He IS Santa now",
+        "Left to interpretation"
+      ],
+      "id": "Buzzsprout-14083893.christmas-evil-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14308484",
+      "question": "Is Come and See really one of the greatest films ever made?",
+      "options": [
+        "Yes, it belongs on those lists",
+        "Important but not greatest ever",
+        "No, best-film lists are meaningless"
+      ],
+      "id": "Buzzsprout-14308484.come-and-see-greatest-film"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14308518",
+      "question": "Who's most at fault in The War of the Roses?",
+      "options": [
+        "Barbara",
+        "Oliver",
+        "They're equally awful",
+        "Nobody — Danny DeVito"
+      ],
+      "id": "Buzzsprout-14308518.war-of-roses-fault"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14308533",
+      "question": "Threads is bleak — would a nuclear war movie be worse today than in 1984?",
+      "options": [
+        "Worse — no survival skills",
+        "Same — it's all still real",
+        "Better — we'll never use nukes"
+      ],
+      "id": "Buzzsprout-14308533.threads-then-vs-now"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14308587",
+      "question": "Did Her work for you, or leave you bored?",
+      "options": [
+        "Loved it - thought-provoking",
+        "Liked it, but could be shorter",
+        "Bored - not for me"
+      ],
+      "id": "Buzzsprout-14308587.her-verdict-poll"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14432460",
+      "question": "Deadly Friend: should it have ended when Sam gets shot?",
+      "options": [
+        "Yes - cut the tacked-on ending",
+        "No - the BB reveal is the point",
+        "End it earlier, before the dad dies"
+      ],
+      "id": "Buzzsprout-14432460.deadly-friend-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14531313",
+      "question": "Was Fletcher's brutal coaching necessary to make Andrew great?",
+      "options": [
+        "Yes, he pushed him to greatness",
+        "No, the collateral damage is too high",
+        "It worked, but I hate that it did"
+      ],
+      "id": "Buzzsprout-14531313.whiplash-fletcher-methods"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14531394",
+      "question": "Fury Road verdict: visual spectacle or exhausting?",
+      "options": [
+        "Visual spectacle, love it",
+        "Exhausting, not for me",
+        "Great but thin story"
+      ],
+      "id": "Buzzsprout-14531394.mad-max-fury-road-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14632496",
+      "question": "Was the cut hitchhiker scene too heavy-handed, or a highlight?",
+      "options": [
+        "Too heavy-handed",
+        "Best scene in the movie",
+        "Should've cut more scenes"
+      ],
+      "id": "Buzzsprout-14632496.vanishing-point-hitchhiker-scene"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14646384",
+      "question": "Who's right about Baz Luhrmann's Romeo + Juliet?",
+      "options": [
+        "Matt - it's a dumpster fire",
+        "Rachel - fun, stylized rewatch",
+        "Nostalgia is doing the work",
+        "Soundtrack > the movie"
+      ],
+      "id": "Buzzsprout-14646384.romeo-plus-juliet-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14704555",
+      "question": "The Crow: awesome soundtrack or just 90s nostalgia?",
+      "options": [
+        "Perfect goth scripture",
+        "Fine, but I missed the window",
+        "Way better than Romeo + Juliet"
+      ],
+      "id": "Buzzsprout-14704555.the-crow-soundtrack-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14815516",
+      "question": "Did Pi hold up for you on a rewatch?",
+      "options": [
+        "Yes, it's still great",
+        "First half yes, second half no",
+        "Nope, couldn't wait for it to end"
+      ],
+      "id": "Buzzsprout-14815516.pi-rewatch-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14815571",
+      "question": "What Dreams May Come: great story, weak execution?",
+      "options": [
+        "Great story, weak execution",
+        "Solid film all around",
+        "Would've been a great book"
+      ],
+      "id": "Buzzsprout-14815571.wdmc-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14947845",
+      "question": "Diabolique: too long or a classic suspense thriller?",
+      "options": [
+        "Too long, dragged in the end",
+        "A classic — I dug it",
+        "Hitchcock should've made it"
+      ],
+      "id": "Buzzsprout-14947845.diabolique-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14947956",
+      "question": "Night Watch: great world-building or too many plot threads?",
+      "options": [
+        "Great world-building",
+        "Too many plot threads",
+        "Should've been a TV show"
+      ],
+      "id": "Buzzsprout-14947956.night-watch-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14989560",
+      "question": "Is Rudy a relatable underdog or a creepy weirdo?",
+      "options": [
+        "Inspiring underdog story",
+        "Borderline creepy weirdo",
+        "Both at the same time"
+      ],
+      "id": "Buzzsprout-14989560.rudy-underdog-or-weirdo"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15115114",
+      "question": "After watching The Iron Claw, is pro wrestling a sport?",
+      "options": [
+        "No — predetermined = not a sport",
+        "Yes — athletic enough to count",
+        "It's sports entertainment",
+        "It's a soap opera with punches"
+      ],
+      "id": "Buzzsprout-15115114.iron-claw-wrestling-sport"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15215848",
+      "question": "The Split: great heist movie or just a good one?",
+      "options": [
+        "Great heist movie",
+        "Good, not great",
+        "A grandpa Saturday TV movie"
+      ],
+      "id": "Buzzsprout-15215848.the-split-heist-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15315559",
+      "question": "The Manchurian Candidate: too long or a slow build that earns it?",
+      "options": [
+        "Too long — trim it to 90 min",
+        "Slow build that earns it",
+        "Perfect length as-is"
+      ],
+      "id": "Buzzsprout-15315559.manchurian-candidate-pacing"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15392121",
+      "question": "Which version of The Killers did you prefer?",
+      "options": [
+        "The 1946 version",
+        "The 1964 version",
+        "The 7-page short story"
+      ],
+      "id": "Buzzsprout-15392121.the-killers-version-poll"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15429316",
+      "question": "Slacker verdict: art film or too long for its own good?",
+      "options": [
+        "Art film — still a win",
+        "Should've been a short film",
+        "It's borderline pretentious"
+      ],
+      "id": "Buzzsprout-15429316.slacker-too-long-or-art"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15487671",
+      "question": "Night Shift verdict: how many stars is it worth?",
+      "options": [
+        "4 stars - Keaton steals it",
+        "3 stars - fun but corny",
+        "Free on YouTube, just watch it"
+      ],
+      "id": "Buzzsprout-15487671.night-shift-star-rating"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15587737",
+      "question": "Unbroken: book or film — which tells Zamperini's story better?",
+      "options": [
+        "The book, every time",
+        "The film holds up",
+        "Both — different strengths"
+      ],
+      "id": "Buzzsprout-15587737.unbroken-book-vs-film"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15595575",
+      "question": "Carl found it overly long in 2003 — where do you land on Master and Commander?",
+      "options": [
+        "Masterpiece — peak naval film",
+        "Good, but a bit too long",
+        "Only for ship & history buffs"
+      ],
+      "id": "Buzzsprout-15595575.master-and-commander-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15637239",
+      "question": "Were the Sundance fainting reports for Frozen legit?",
+      "options": [
+        "Real — that movie is intense",
+        "Nonsense — festival fatigue",
+        "Drunk or hypoglycemic fans"
+      ],
+      "id": "Buzzsprout-15637239.frozen-sundance-fainting"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15710929",
+      "question": "Was Lonesome Rhodes inherently bad, or just a bad fit for power?",
+      "options": [
+        "Inherently bad guy",
+        "Wrong raw material",
+        "Power just magnified flaws",
+        "Everyone shares the blame"
+      ],
+      "id": "Buzzsprout-15710929.lonesome-rhodes-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15770711",
+      "question": "Did Murder Mystery actually expand Carl's comfort zone?",
+      "options": [
+        "Nope - he settled right back in",
+        "Yes - he grew as a person",
+        "It was fine, not great"
+      ],
+      "id": "Buzzsprout-15770711.murder-mystery-comfort-zone"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15852446",
+      "question": "The Ice Storm: did it have a takeaway or just tell a story?",
+      "options": [
+        "It made me think — had a point",
+        "Just a story, no message",
+        "Dysfunction for no reason"
+      ],
+      "id": "Buzzsprout-15852446.ice-storm-takeaway"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15852450",
+      "question": "Snowpiercer: great world-building or full of plot holes?",
+      "options": [
+        "Great world-building",
+        "Plot holes everywhere",
+        "Fun but don't think hard"
+      ],
+      "id": "Buzzsprout-15852450.snowpiercer-plot-holes-or-world-building"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15913772",
+      "question": "Is The Princess Bride a perfect movie, or just a great one?",
+      "options": [
+        "Perfect, five out of five",
+        "Great but not perfect",
+        "Depends how many times you've seen it"
+      ],
+      "id": "Buzzsprout-15913772.princess-bride-perfect-movie"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15999184",
+      "question": "The Bodyguard: what was the movie's best element?",
+      "options": [
+        "The security logistics",
+        "The romance",
+        "Whitney Houston's presence",
+        "The thriller/murder plot"
+      ],
+      "id": "Buzzsprout-15999184.bodyguard-best-element"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15999224",
+      "question": "Cemetery Man: fever dream or pretentious mess?",
+      "options": [
+        "Bizarre fever dream, loved it",
+        "Unclassifiable but intriguing",
+        "Pretentious mess, need answers",
+        "Goofy and jarring, not for me"
+      ],
+      "id": "Buzzsprout-15999224.cemetery-man-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16094340",
+      "question": "Ed Wood (1994): who won — Matt or Carl?",
+      "options": [
+        "Matt: great movie",
+        "Carl: good but too long",
+        "Both: limited audience"
+      ],
+      "id": "Buzzsprout-16094340.ed-wood-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16237235",
+      "question": "Godzilla Minus One: too much human drama or just right?",
+      "options": [
+        "Too slow — needed more Godzilla",
+        "Just right — great balance",
+        "Carl's 4 stars, not Matt's 3"
+      ],
+      "id": "Buzzsprout-16237235.godzilla-minus-one-pacing-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16237241",
+      "question": "Poor Things: did the sex scenes serve the story or feel gratuitous?",
+      "options": [
+        "Served her development",
+        "Gratuitous",
+        "Depends who's watching it"
+      ],
+      "id": "Buzzsprout-16237241.poor-things-sex-scenes"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16237314",
+      "question": "Was Nicolas Cage's Longlegs more scary or more funny?",
+      "options": [
+        "Terrifying",
+        "Unintentionally funny",
+        "Both at once",
+        "Neither — just distracting"
+      ],
+      "id": "Buzzsprout-16237314.longlegs-cage-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16506498",
+      "question": "Does combining horror with comedy automatically count as genre-bending?",
+      "options": [
+        "Yes, mixing genres = bending",
+        "No, it must subvert tropes",
+        "Depends on the movie"
+      ],
+      "id": "Buzzsprout-16506498.genre-bending-horror-comedy"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16506514",
+      "question": "Sister Edith's dying wish — romantic love or holy calling?",
+      "options": [
+        "Romantic love",
+        "Holy brotherly love",
+        "Both at once"
+      ],
+      "id": "Buzzsprout-16506514.sister-edith-love-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16627466",
+      "question": "What We Do in the Shadows: film or TV show — which wins?",
+      "options": [
+        "The movie",
+        "The show",
+        "Both are great",
+        "Neither"
+      ],
+      "id": "Buzzsprout-16627466.wits-movie-vs-show"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16676869",
+      "question": "Hitchcock's Rebecca vs. the 2020 version — which one wins for you?",
+      "options": [
+        "Hitchcock's 1940 Rebecca",
+        "The 2020 Netflix version",
+        "Both — they're apples and oranges"
+      ],
+      "id": "Buzzsprout-16676869.rebecca-remake-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16676872",
+      "question": "Defending Your Life: dark comedy or something else?",
+      "options": [
+        "Dark comedy, no question",
+        "Romantic comedy",
+        "Drama with dark humor",
+        "Neither — it's forgettable"
+      ],
+      "id": "Buzzsprout-16676872.defending-your-life-genre"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16760541",
+      "question": "Was The Pursuit of Happyness uplifting or just a downer?",
+      "options": [
+        "Uplifting triumph over adversity",
+        "Mostly a downer",
+        "Good but not feel-good"
+      ],
+      "id": "Buzzsprout-16760541.pursuit-of-happiness-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16760559",
+      "question": "Who's right about the hobo behind Winky's?",
+      "options": [
+        "He's the ugly truth",
+        "He's a persona of Diane",
+        "He's reality itself"
+      ],
+      "id": "Buzzsprout-16760559.mulholland-drive-hobo-meaning"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16843680",
+      "question": "Do film awards actually influence what you watch?",
+      "options": [
+        "Yes, awards carry weight",
+        "Zero relevance to me",
+        "Only if someone I trust recommends it"
+      ],
+      "id": "Buzzsprout-16843680.shine-awards-relevance"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16843681",
+      "question": "Matt's mom flopped on The Usual Suspects — is it actually convoluted?",
+      "options": [
+        "Not convoluted, just pay attention",
+        "Yeah, it's convoluted",
+        "Depends — Memento is harder"
+      ],
+      "id": "Buzzsprout-16843681.usual-suspects-convoluted"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16926675",
+      "question": "Old Boy: Carl loved it, Matt couldn't get into it — where do you land?",
+      "options": [
+        "Love it — Carl's right",
+        "Not for me — Matt's right",
+        "Loved it the first time too",
+        "Never seen it"
+      ],
+      "id": "Buzzsprout-16926675.old-boy-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16969331",
+      "question": "Brewster's Millions: take the sure $1M or risk it all for $300M?",
+      "options": [
+        "Take the $1 million",
+        "Spend $30M in 30 days",
+        "Pay off everyone's mortgage"
+      ],
+      "id": "Buzzsprout-16969331.brewsters-millions-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17015660",
+      "question": "House of the Devil: slow-burn masterpiece or padded snoozer?",
+      "options": [
+        "Slow burn, loved it",
+        "Boring middle, great ending",
+        "Not my genre, skip it"
+      ],
+      "id": "Buzzsprout-17015660.house-of-the-devil-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17060047",
+      "question": "Falling Down: rebellion or breakdown in the end?",
+      "options": [
+        "Rebellion",
+        "Breakdown",
+        "Both — it shifts",
+        "Depends on the scene"
+      ],
+      "id": "Buzzsprout-17060047.falling-down-rebellion-or-breakdown"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17095433",
+      "question": "Is Scream actually a horror movie or a whodunit?",
+      "options": [
+        "Horror movie, no question",
+        "It's a whodunit thriller",
+        "Horror-thriller-comedy hybrid"
+      ],
+      "id": "Buzzsprout-17095433.scream-horror-or-whodunit"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17223832",
+      "question": "The Red Shoes: was Victoria right to choose the stage over love?",
+      "options": [
+        "She chose right — dance first",
+        "She chose wrong — love first",
+        "Both men were unreasonable",
+        "The ending was unclear"
+      ],
+      "id": "Buzzsprout-17223832.red-shoes-victoria-choice"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17223861",
+      "question": "Who won the Nope debate — Carl or Rachel?",
+      "options": [
+        "Carl: cool alien concept",
+        "Rachel: flawed execution",
+        "Both: interesting but messy",
+        "The alien design settles it"
+      ],
+      "id": "Buzzsprout-17223861.nope-verdict-poll"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17308512",
+      "question": "Did Beau Is Afraid earn its 3-hour runtime?",
+      "options": [
+        "Yes, every minute counted",
+        "No, it needed serious trimming",
+        "It felt even longer than 3 hours"
+      ],
+      "id": "Buzzsprout-17308512.beau-is-afraid-runtime-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17308611",
+      "question": "Buckaroo Banzai: cult classic or just a bad movie?",
+      "options": [
+        "True cult classic",
+        "Objectively bad",
+        "Nostalgia is doing the work"
+      ],
+      "id": "Buzzsprout-17308611.buckaroo-banzai-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17308620",
+      "question": "Who's the better actor: Schwarzenegger or Stallone?",
+      "options": [
+        "Stallone, easily",
+        "Arnold's a great personality",
+        "Neither — they're both bad",
+        "True Lies proves Arnold"
+      ],
+      "id": "Buzzsprout-17308620.arnold-vs-stallone-acting"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17426229",
+      "question": "Did you buy Hanna's super-soldier skills as believable?",
+      "options": [
+        "Yes, the DNA backstory sells it",
+        "Mostly, but the search engine broke it",
+        "No, physics still apply",
+        "Mixed - needed more training shown"
+      ],
+      "id": "Buzzsprout-17426229.hannah-believable-skills"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17541598",
+      "question": "The Substance: great first half, but what about that ending?",
+      "options": [
+        "Went off the rails",
+        "Loved the chaos",
+        "Ruined a good film"
+      ],
+      "id": "Buzzsprout-17541598.substance-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17547293",
+      "question": "Were the organizers of Squid Game's death game actually evil?",
+      "options": [
+        "Yes, they're evil",
+        "No, it's morally ambiguous",
+        "Lawful neutral at best"
+      ],
+      "id": "Buzzsprout-17547293.squid-game-organizers-alignment"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17547320",
+      "question": "Fright Night verdict: camp classic or just okay?",
+      "options": [
+        "80s camp classic",
+        "Just okay, no magic",
+        "Better on VHS in a den",
+        "2.5 steaks, exactly"
+      ],
+      "id": "Buzzsprout-17547320.fright-night-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17649113",
+      "question": "Is time an illusion, or is time real and measurable?",
+      "options": [
+        "Time is real and measurable",
+        "Time is a mental construct",
+        "It's both — subjective but real"
+      ],
+      "id": "Buzzsprout-17649113.time-is-an-illusion-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17724765",
+      "question": "Source Code ending: Colter should have stayed dead?",
+      "options": [
+        "Yes — he should have died",
+        "No — alternate timeline wins",
+        "It's a stupid title either way"
+      ],
+      "id": "Buzzsprout-17724765.source-code-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17724842",
+      "question": "Weapons vs. Barbarian — which came out on top?",
+      "options": [
+        "Weapons: better film",
+        "Barbarian: tighter story",
+        "Weapons: more polished",
+        "Need a rewatch to decide"
+      ],
+      "id": "Buzzsprout-17724842.weapons-vs-barbarian-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17880678",
+      "question": "Enemy (2013): were Adam and Anthony two people or one?",
+      "options": [
+        "Two separate men",
+        "One man, two sides",
+        "Still not sure"
+      ],
+      "id": "Buzzsprout-17880678.enemy-doppelganger-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17880691",
+      "question": "Phyllis in Double Indemnity — sympathetic victim or pure sociopath?",
+      "options": [
+        "Pure sociopath, no question",
+        "Helpless but manipulative",
+        "She genuinely loved Walter"
+      ],
+      "id": "Buzzsprout-17880691.phyllis-femme-fatale-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17960166",
+      "question": "Who's the better actor: Stallone or Schwarzenegger?",
+      "options": [
+        "Stallone",
+        "Schwarzenegger",
+        "Neither, they're both fine"
+      ],
+      "id": "Buzzsprout-17960166.stallone-vs-schwarzenegger"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18045076",
+      "question": "Is Rock & Rule a true cult classic or just a weird one-off?",
+      "options": [
+        "True cult classic",
+        "Not a cult classic",
+        "Only works if you were 10"
+      ],
+      "id": "Buzzsprout-18045076.rock-and-rule-cult-classic-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18065167",
+      "question": "Barbara shoots Cooper at the end — justified or a monster moment?",
+      "options": [
+        "Justified — he's a killer",
+        "She became the monster",
+        "Both — that's the point"
+      ],
+      "id": "Buzzsprout-18065167.barbara-shoots-cooper-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18167152",
+      "question": "Equilibrium: too much gunfu, not enough story?",
+      "options": [
+        "Yes, cut the cruff",
+        "No, gunfu is the point",
+        "Needs a remake, less action"
+      ],
+      "id": "Buzzsprout-18167152.equilibrium-gunfu-vs-story"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18282017",
+      "question": "Did the Count of Monte Cristo actually win with his revenge?",
+      "options": [
+        "Yes, he earned every bit",
+        "No, revenge consumed him",
+        "Only because Mercedes lived"
+      ],
+      "id": "Buzzsprout-18282017.monte-cristo-revenge-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18319575",
+      "question": "Was Prometheus a god or just a mortal man in Malpertuis?",
+      "options": [
+        "A mortal man, like Carl says",
+        "A god, like Rachel says",
+        "The film never makes it clear"
+      ],
+      "id": "Buzzsprout-18319575.prometheus-malpertuis-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18359033",
+      "question": "Enter the Void: genius boundary-pushing or just gratuitous?",
+      "options": [
+        "Genius - push the medium",
+        "Too long & gratuitous",
+        "Should've been a short film"
+      ],
+      "id": "Buzzsprout-18359033.enter-the-void-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18399363",
+      "question": "Was Jan Švankmajer's Wonderland a dream or a nightmare?",
+      "options": [
+        "A dream",
+        "A nightmare",
+        "Just unsettling"
+      ],
+      "id": "Buzzsprout-18399363.alice-dream-or-nightmare"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18399671",
+      "question": "Is The Fall a family movie or a 9-and-up film?",
+      "options": [
+        "Family movie for all ages",
+        "Nine and up only",
+        "Too intense for kids"
+      ],
+      "id": "Buzzsprout-18399671.the-fall-family-or-nine-up"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18565875",
+      "question": "Who would've been better as Sonny in Dog Day Afternoon?",
+      "options": [
+        "Al Pacino, no contest",
+        "Dustin Hoffman could've nailed it",
+        "Stevie — he bailed for a reason"
+      ],
+      "id": "Buzzsprout-18565875.sonny-pacino-vs-hoffman"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18566038",
+      "question": "Arsenic and Old Lace: who nailed the verdict?",
+      "options": [
+        "Rachel - not funny at all",
+        "Matt - all right, 3/5",
+        "Carl - fine, 2.5 stars",
+        "Should've been a play"
+      ],
+      "id": "Buzzsprout-18566038.arsenic-and-old-lace-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18566102",
+      "question": "Did Don't Look Now stick the landing for you?",
+      "options": [
+        "Yes, it stuck the landing",
+        "No, the 70s stuff dragged",
+        "Better after we discussed it"
+      ],
+      "id": "Buzzsprout-18566102.dont-look-now-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18601263",
+      "question": "Where does Inglourious Basterds land in the Tarantino pantheon?",
+      "options": [
+        "Peak Tarantino",
+        "Bottom of the list",
+        "Funniest Tarantino film",
+        "Turning point for him"
+      ],
+      "id": "Buzzsprout-18601263.basterds-tarantino-ranking"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18732681",
+      "question": "Kon-Tiki: inspiring obsession or reckless lunacy?",
+      "options": [
+        "Inspiring explorer spirit",
+        "Reckless and borderline stupid",
+        "Borderline stupid, but cool"
+      ],
+      "id": "Buzzsprout-18732681.kon-tiki-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18777983",
+      "question": "In The Poseidon Adventure, who would you follow in a crisis?",
+      "options": [
+        "Father Scott - act now",
+        "The purser - wait for help",
+        "Depends on the moment"
+      ],
+      "id": "Buzzsprout-18777983.poseidon-adventure-who-to-follow"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18810737",
+      "question": "Who called Leviathan's doctor's motives correctly?",
+      "options": [
+        "Carl — he was altruistic",
+        "Matt — he was in on it",
+        "Rachel — he was just shady"
+      ],
+      "id": "Buzzsprout-18810737.leviathan-doctor-motives"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18849516",
+      "question": "Mirror Mask: stunning visuals or just a thin story?",
+      "options": [
+        "Art > Story",
+        "Story > Art",
+        "Both fell short"
+      ],
+      "id": "Buzzsprout-18849516.mirrormask-art-vs-story"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18927300",
+      "question": "Was Dr. Kik the hero of The Snake Pit, or just the only decent one?",
+      "options": [
+        "Hero — he fought for her",
+        "Just the only decent one",
+        "The system failed him too"
+      ],
+      "id": "Buzzsprout-18927300.snake-pit-dr-kik-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19048530",
+      "question": "Who gave Russell Crowe's better leading-man performance?",
+      "options": [
+        "Master and Commander",
+        "Gladiator"
+      ],
+      "id": "Buzzsprout-19048530.crowe-leading-man-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19086009",
+      "question": "How long was Phil stuck in that Groundhog Day loop?",
+      "options": [
+        "Months",
+        "~10 years",
+        "30-40 years",
+        "It doesn't matter"
+      ],
+      "id": "Buzzsprout-19086009.groundhog-day-loop-length"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19122238",
+      "question": "Who won the Giallo or Gial No game?",
+      "options": [
+        "Rachel",
+        "Carl",
+        "Nobody's counting"
+      ],
+      "id": "Buzzsprout-19122238.giallo-or-gial-no-winner"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19160310",
+      "question": "Taxi Driver's ending: real hero moment or Travis's dying fantasy?",
+      "options": [
+        "It really happened",
+        "Dying fantasy",
+        "Deliberately ambiguous"
+      ],
+      "id": "Buzzsprout-19160310.taxi-driver-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19196596",
+      "question": "Could a modern remake of Excalibur capture its magic?",
+      "options": [
+        "No — too polished and clean",
+        "Yes — A24 could pull it off",
+        "A limited series would work"
+      ],
+      "id": "Buzzsprout-19196596.excalibur-remake-magic"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19234558",
+      "question": "Black Narcissus: what's the real reason Sister Clodagh became a nun?",
+      "options": [
+        "Pride after a humiliating rejection",
+        "She wanted to escape her family first",
+        "A genuine calling to serve God"
+      ],
+      "id": "Buzzsprout-19234558.black-narcissus-clodagh-reason"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19276702",
+      "question": "Tiptoes verdict: so bad it's good, or just bad?",
+      "options": [
+        "Just bad — not even fun",
+        "So bad it's good",
+        "Worse than The Room",
+        "Free on Tubi, skip it"
+      ],
+      "id": "Buzzsprout-19276702.tiptoes-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19350784",
+      "question": "Lord of Illusions: who's it really for?",
+      "options": [
+        "A 15-year-old in 1995",
+        "Clive Barker completists",
+        "Noir fans, not horror fans"
+      ],
+      "id": "Buzzsprout-19350784.lord-of-illusions-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19386499",
+      "question": "Willow verdict: fun fantasy or just inoffensive?",
+      "options": [
+        "Fun fantasy adventure",
+        "Just inoffensive",
+        "Nostalgia did the work"
+      ],
+      "id": "Buzzsprout-19386499.willow-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19420540",
+      "question": "Was Gregory actually using real magic in Harley Quinn?",
+      "options": [
+        "Real magic, no doubt",
+        "Tricks and hypnosis",
+        "Still ambiguous on purpose"
+      ],
+      "id": "Buzzsprout-19420540.harley-quinn-real-magic"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19455167",
+      "question": "Did Manny actually redeem himself by the end of Runaway Train?",
+      "options": [
+        "Yes, he saved Buck and Sarah",
+        "No, he was desperate the whole time",
+        "He was a legend, not a real hero"
+      ],
+      "id": "Buzzsprout-19455167.manny-redemption-runaway-train"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19488667",
+      "question": "TCM: Matt's 'perfect horror movie' or Rachel's 'too much screaming'?",
+      "options": [
+        "Perfect horror movie",
+        "Appreciate it, don't enjoy it",
+        "Progenitor of torture porn",
+        "Needs space between viewings"
+      ],
+      "id": "Buzzsprout-19488667.tcm-perfect-or-overrated"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19627877",
+      "question": "Race with the Devil: should the group have just kept driving?",
+      "options": [
+        "Yes, they'd be skiing now",
+        "No, the cult was too big",
+        "The sheriff gave them out",
+        "They never should've stopped"
+      ],
+      "id": "Buzzsprout-19627877.race-with-the-devil-should-the-group-hav"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19696022",
+      "question": "Crash vs Enter the Void — which Cronenberg is less enjoyable?",
+      "options": [
+        "Crash",
+        "Enter the Void",
+        "Both equally awful"
+      ],
+      "id": "Buzzsprout-19696022.crash-vs-enter-the-void"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19732008",
+      "question": "The Notebook: earned tears or just sappy?",
+      "options": [
+        "Earns its emotion",
+        "Too sappy",
+        "It's fine, not more"
+      ],
+      "id": "Buzzsprout-19732008.notebook-sappy-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19766374",
+      "question": "Was the exoskeleton lady actually right about full containment?",
+      "options": [
+        "Yes, she was right",
+        "No, dad was right",
+        "Everyone's a bad guy"
+      ],
+      "id": "Buzzsprout-19766374.exoskeleton-lady-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19950553",
+      "question": "Who did you want behind Laura's murder more than Waldo?",
+      "options": [
+        "Waldo — it made the most sense",
+        "Laura herself would've been better",
+        "Shelby Carpenter",
+        "Betsy the maid"
+      ],
+      "id": "Buzzsprout-19950553.laura-murder-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19980357",
+      "question": "Piranha 2: better than you expected, or just fine?",
+      "options": [
+        "Fun — better than expected",
+        "Just fine, wouldn't rewatch",
+        "Total mess"
+      ],
+      "id": "Buzzsprout-19980357.piranha-2-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20022081",
+      "question": "Did Passengers lean into its moral dilemma or soft-pedal it for romance?",
+      "options": [
+        "Leaned in — it's the whole point",
+        "Soft-pedaled it for the romance",
+        "The dilemma was never resolved",
+        "The dilemma wasn't that serious"
+      ],
+      "id": "Buzzsprout-20022081.passengers-moral-dilemma-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20062540",
+      "question": "Prince of Darkness: great concept or great concept poorly executed?",
+      "options": [
+        "Cool ideas, weak execution",
+        "Thoughtful and worth it",
+        "Too slow to land"
+      ],
+      "id": "Buzzsprout-20062540.prince-of-darkness-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20099500",
+      "question": "The Devil's Rain: campy drive-in fun or just boring?",
+      "options": [
+        "Campy drive-in fun",
+        "Boring with no charm",
+        "Only the melting saves it"
+      ],
+      "id": "Buzzsprout-20099500.devils-rain-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20135133",
+      "question": "In The Day of the Beast, did the priest actually stop the Antichrist?",
+      "options": [
+        "Yes, the world was saved",
+        "No, the devil tricked him",
+        "The priest IS the Antichrist"
+      ],
+      "id": "Buzzsprout-20135133.day-of-the-beast-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20171090",
+      "question": "What was the ONE false move in One False Move?",
+      "options": [
+        "Dale's affair with Lyla",
+        "Lyla sparing the little boy",
+        "Lyla shooting the cop",
+        "Ray's impulsiveness"
+      ],
+      "id": "Buzzsprout-20171090.one-false-move-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16122798",
+      "question": "Red Vines vs. Twizzlers — who wins the drive-in snack war?",
+      "options": [
+        "Red Vines, easily",
+        "Twizzlers forever",
+        "Depends on the era",
+        "Both are plastic"
+      ],
+      "id": "Buzzsprout-16122798.red-vines-vs-twizzlers"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12065104",
+      "question": "Matt won't rate movies — Carl and Rachel will. Who's right?",
+      "options": [
+        "Matt — ratings are meaningless",
+        "Carl & Rachel — rate 'em all",
+        "Ratings are useless, but rate anyway"
+      ],
+      "id": "Buzzsprout-12065104.streep-scale-ratings-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12065362",
+      "question": "Best Guillermo del Toro film, per tonight's debate?",
+      "options": [
+        "Guillermo del Toro's Pinocchio",
+        "Nightmare Alley",
+        "The Shape of Water",
+        "Pan's Labyrinth"
+      ],
+      "id": "Buzzsprout-12065362.del-toro-best-film"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12471411",
+      "question": "Saturday Night Fever: dance movie or gritty drama?",
+      "options": [
+        "Dance movie",
+        "Gritty social drama",
+        "Neither — just bizarre"
+      ],
+      "id": "Buzzsprout-12471411.saturday-night-fever-genre"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12711366",
+      "question": "Did The Tough Ones win you over, or was it a nap?",
+      "options": [
+        "Fun chaos, worth watching",
+        "Disjointed hot mess",
+        "I fell asleep too"
+      ],
+      "id": "Buzzsprout-12711366.tough-ones-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12752918",
+      "question": "The Card Counter's ending — was Tell punishing himself or seeking redemption?",
+      "options": [
+        "Self-punishment",
+        "Redemption",
+        "Both at once"
+      ],
+      "id": "Buzzsprout-12752918.card-counter-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12801979",
+      "question": "My Man Godfrey: did the slow start kill it for you too?",
+      "options": [
+        "Nope, funny from the start",
+        "Yeah, I almost fell asleep",
+        "Better as a book, honestly"
+      ],
+      "id": "Buzzsprout-12801979.my-man-godfrey-pacing-poll"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12935199",
+      "question": "Did John Malkovich win you over as Biff Loman?",
+      "options": [
+        "Yes, the play setting worked",
+        "No, still just Malkovich",
+        "He reminded me of Jim Carrey"
+      ],
+      "id": "Buzzsprout-12935199.malkovich-biff-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13240932",
+      "question": "Did Forgetting Sarah Marshall change your mind about romcoms?",
+      "options": [
+        "Yes, it's a gem",
+        "No, still an outlier",
+        "Never liked the genre"
+      ],
+      "id": "Buzzsprout-13240932.fsm-romcom-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13438549",
+      "question": "Did Impulse earn its stripes as a grindhouse film?",
+      "options": [
+        "Yes, total grindhouse",
+        "No, not really",
+        "Depends how broad you get"
+      ],
+      "id": "Buzzsprout-13438549.impulse-grindhouse-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13478928",
+      "question": "The Fast and the Furious vs. White Noise — which won this week's roulette?",
+      "options": [
+        "The Fast and the Furious",
+        "White Noise",
+        "Both equally fine",
+        "Neither — turn it off"
+      ],
+      "id": "Buzzsprout-13478928.fast-furious-vs-white-noise"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13525031",
+      "question": "Cocaine Bear: 4 streps vs 3.5 kilos — what's your rating?",
+      "options": [
+        "4 streps — rewatch it",
+        "3.5 kilos of fun",
+        "Not even a real dog",
+        "Turned it off early"
+      ],
+      "id": "Buzzsprout-13525031.cocaine-bear-rating"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13566082",
+      "question": "Rachel says she'd try human meat if offered; Carl's horrified. Who's right?",
+      "options": [
+        "Rachel - just try it",
+        "Carl - hard no",
+        "Only in survival mode"
+      ],
+      "id": "Buzzsprout-13566082.menu-cannibalism-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13605032",
+      "question": "Rachel's over WWII movies unless they show an untold angle — agree?",
+      "options": [
+        "Agree — niche stories only",
+        "Disagree — war films are great",
+        "Depends on the film"
+      ],
+      "id": "Buzzsprout-13605032.wwii-movie-disagreement"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13785899",
+      "question": "Talk to Me: did the hosts agree it's a great modern horror film?",
+      "options": [
+        "Yes - horror with meaning",
+        "Good but not for me",
+        "Sound mixing ruined it"
+      ],
+      "id": "Buzzsprout-13785899.talk-to-me-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13854120",
+      "question": "Judge Dredd: what's the real problem with the movie?",
+      "options": [
+        "The 'identical' twins",
+        "Rob Schneider",
+        "The boring second half",
+        "It's actually fine"
+      ],
+      "id": "Buzzsprout-13854120.judge-dredd-what-went-wrong"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13952309",
+      "question": "Out of Sight: was Jennifer Lopez the problem?",
+      "options": [
+        "Yes, she tanked the romance",
+        "No, the script was the issue",
+        "Both — it just didn't work"
+      ],
+      "id": "Buzzsprout-13952309.out-of-sight-jlo-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14432388",
+      "question": "Did Harvey actually have a deeper message, or was it just vibes?",
+      "options": [
+        "Yes, it had a hidden message",
+        "No, it was just pleasant vibes",
+        "The painting saved it"
+      ],
+      "id": "Buzzsprout-14432388.harvey-deeper-message"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14632509",
+      "question": "Does a movie musical's soundtrack count for this theme?",
+      "options": [
+        "Yes, musicals count",
+        "No, that's a cheat",
+        "Only if songs stand alone"
+      ],
+      "id": "Buzzsprout-14632509.musical-soundtrack-counts"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14819559",
+      "question": "Peanut Butter Solution: would today's kids actually watch it?",
+      "options": [
+        "Yes, kids would love it",
+        "Only with a warning first",
+        "No, way too scary now"
+      ],
+      "id": "Buzzsprout-14819559.peanut-butter-solution-modern-kids"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15032836",
+      "question": "Cinderella Man or Rocky — which is the better boxing movie?",
+      "options": [
+        "Cinderella Man",
+        "Rocky",
+        "Both are great"
+      ],
+      "id": "Buzzsprout-15032836.cinderella-man-vs-rocky"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15156362",
+      "question": "Antichrist: evil forces or just mental illness?",
+      "options": [
+        "Supernatural evil at work",
+        "Pure mental illness",
+        "Both — it's open-ended"
+      ],
+      "id": "Buzzsprout-15156362.antichrist-evil-or-illness"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15337266",
+      "question": "Ray Croc's handshake deal with the McDonald brothers — genius or dirty?",
+      "options": [
+        "Dirty — a total dick move",
+        "Just business, no harm done",
+        "They should've read the fine print"
+      ],
+      "id": "Buzzsprout-15337266.founder-handshake-deal-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15452203",
+      "question": "The Odd Couple: which version works better?",
+      "options": [
+        "The 1968 movie",
+        "The TV series",
+        "Both are equal"
+      ],
+      "id": "Buzzsprout-15452203.odd-couple-movie-vs-tv"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15710927",
+      "question": "Who won the comfort zone debate: Matt or Carl?",
+      "options": [
+        "Matt - embrace the risk",
+        "Carl - stick with what's known",
+        "Both are right, depends on personality"
+      ],
+      "id": "Buzzsprout-15710927.comfort-zone-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15913744",
+      "question": "The Cooler: great story or just a boring short film?",
+      "options": [
+        "Great story, bad execution",
+        "Bizarro World Lifetime movie",
+        "Should've been a short story",
+        "Two and a quarter trumpets"
+      ],
+      "id": "Buzzsprout-15913744.the-cooler-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16094311",
+      "question": "The Blob (1958): drive-in classic or snoozefest?",
+      "options": [
+        "Classic drive-in schlock",
+        "Boring — needed a shorter runtime",
+        "Campy but not fun",
+        "Fine, just not for me"
+      ],
+      "id": "Buzzsprout-16094311.the-blob-1958-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-16506484",
+      "question": "The Hitcher: thriller classic or snoozefest?",
+      "options": [
+        "Thriller classic",
+        "Boring snoozefest",
+        "Ryder was the real star"
+      ],
+      "id": "Buzzsprout-16506484.the-hitcher-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18005853",
+      "question": "Did The Shawshank Redemption's ending work better for you then or now?",
+      "options": [
+        "Wanted to hear that talk",
+        "Perfect as it is",
+        "Still want a part two"
+      ],
+      "id": "Buzzsprout-18005853.shawshank-ending-debate"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18127548",
+      "question": "Did High Fidelity actually qualify as a romance?",
+      "options": [
+        "Yes, it's a rom-com",
+        "No, it's about growing up",
+        "It's a realistic romance",
+        "It's not romantic at all"
+      ],
+      "id": "Buzzsprout-18127548.high-fidelity-romance-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18245345",
+      "question": "The Great Escape: too light for a POW film, or just right?",
+      "options": [
+        "Levity fits, like MASH",
+        "Too cheerful for this story",
+        "Great but could've been shorter"
+      ],
+      "id": "Buzzsprout-18245345.great-escape-levity-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18896087",
+      "question": "Memento vs Tenet — which Nolan film nails its structure better?",
+      "options": [
+        "Memento",
+        "Tenet",
+        "Both work equally",
+        "Neither — see Blade Runner"
+      ],
+      "id": "Buzzsprout-18896087.memento-vs-tenet-structure"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18964572",
+      "question": "Project Hail Mary: hard sci-fi or too soft for you?",
+      "options": [
+        "Hard sci-fi done right",
+        "Too soft for me",
+        "Depends on the story"
+      ],
+      "id": "Buzzsprout-18964572.project-hail-mary-hard-soft"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19521965",
+      "question": "The Alamo (2004) — did it earn your respect?",
+      "options": [
+        "Well made, not a good film",
+        "Needed a miniseries instead",
+        "Only for history buffs"
+      ],
+      "id": "Buzzsprout-19521965.alamo-2004-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19661751",
+      "question": "Pirates of Penzance: stage-to-screen success or doomed?",
+      "options": [
+        "Doomed from the start",
+        "Works better on stage",
+        "Only for superfans"
+      ],
+      "id": "Buzzsprout-19661751.pirates-penzance-stage-to-screen"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19877460",
+      "question": "Agnes feeding Elvira cake & brushing her hair — kindness or cruelty?",
+      "options": [
+        "Cruel mockery",
+        "Genuine pity",
+        "Both at once"
+      ],
+      "id": "Buzzsprout-19877460.ugly-stepsister-agnes-motives"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19913482",
+      "question": "The Outsiders: fair verdict or too harsh?",
+      "options": [
+        "Too harsh — great cast photo",
+        "Fair — boring and forgettable",
+        "Right, but Stand by Me rules"
+      ],
+      "id": "Buzzsprout-19913482.outsiders-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20195670",
+      "question": "Flight of the Navigator: does the first half hold up better?",
+      "options": [
+        "Yes, first half is better",
+        "No, the adventure is better",
+        "Both halves work fine"
+      ],
+      "id": "Buzzsprout-20195670.navigator-first-half"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19314551",
+      "question": "The Thing's final scene — who's actually the alien?",
+      "options": [
+        "Childs is the thing",
+        "MacReady is the thing",
+        "Neither of them",
+        "Both of them"
+      ],
+      "id": "Buzzsprout-19314551.the-thing-ending-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17104761",
+      "question": "Who's the real hero of The Man Who Shot Liberty Valance?",
+      "options": [
+        "Tom Doniphon",
+        "Ransom Stoddard",
+        "They're both heroes"
+      ],
+      "id": "Buzzsprout-17104761.liberty-valance-real-hero"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12096606",
+      "question": "Final verdict on The Banshees of Inisherin?",
+      "options": [
+        "Matt's 5 fingers - loved it",
+        "Carl's 4 stars - really good",
+        "Slower than I expected"
+      ],
+      "id": "Buzzsprout-12096606.banshees-final-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-18196517",
+      "question": "Popeye verdict: did the live-action sailor man earn his spinach?",
+      "options": [
+        "Carl's right — 3 out of 5",
+        "Matt's right — not for consumption",
+        "Should've stayed animated",
+        "Robin Williams deserved better"
+      ],
+      "id": "Buzzsprout-18196517.popeye-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12096587",
+      "question": "Did Shimmer Lake's reverse storytelling actually work?",
+      "options": [
+        "Gimmicky — could've gone forward",
+        "Fun — an interesting creative choice",
+        "It earned it with the twist"
+      ],
+      "id": "Buzzsprout-12096587.shimmer-lake-reverse-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-12096601",
+      "question": "Did Rolling Thunder live up to Tarantino's love for it?",
+      "options": [
+        "Yes, loved it",
+        "No, fell flat",
+        "On the fence"
+      ],
+      "id": "Buzzsprout-12096601.rolling-thunder-tarantino-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-14864193",
+      "question": "Without subtitles, how much of a movie do you actually get?",
+      "options": [
+        "About 60%",
+        "More than halfway",
+        "Not enough to enjoy it"
+      ],
+      "id": "Buzzsprout-14864193.run-lola-run-no-subtitles-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17649126",
+      "question": "The Trial: dreamlike nightmare or just stilted?",
+      "options": [
+        "Dreamlike and bizarre",
+        "Stilted",
+        "Ahead of its time"
+      ],
+      "id": "Buzzsprout-17649126.the-trial-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-20267688",
+      "question": "The Gate: did the demons kill old Angus the dog?",
+      "options": [
+        "Demons killed him",
+        "He was already dead",
+        "Died naturally, he was old"
+      ],
+      "id": "Buzzsprout-20267688.the-gate-angus-verdict"
+    },
+    {
+      "episodeGuid": "Buzzsprout-13019769",
+      "question": "Would you recommend There Will Be Blood to your mom?",
+      "options": [
+        "Yes — I'd recommend it",
+        "No — she wouldn't enjoy it",
+        "Maybe — she might like it"
+      ],
+      "id": "Buzzsprout-13019769.twbb-recommend-to-mom"
+    },
+    {
+      "episodeGuid": "Buzzsprout-15174751",
+      "question": "Gigli: was it really that bad?",
+      "options": [
+        "No — it wasn't that bad",
+        "Yes — it's still a bad movie",
+        "Mid — not that bad, not that good"
+      ],
+      "id": "Buzzsprout-15174751.gigli-was-it-really-that-bad"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17104719",
+      "question": "Red Dawn: did you shut your brain off and love it?",
+      "options": [
+        "Yes — at the drive-in I love it",
+        "No — easy to poke holes",
+        "Too long — it bored me"
+      ],
+      "id": "Buzzsprout-17104719.red-dawn-shut-your-brain-off"
+    },
+    {
+      "episodeGuid": "Buzzsprout-17426236",
+      "question": "Three Billboards: were the characters too extreme?",
+      "options": [
+        "Yes — over the top, hard to buy",
+        "No — you see everyone's side",
+        "The acting makes it work"
+      ],
+      "id": "Buzzsprout-17426236.three-billboards-characters-extreme"
+    },
+    {
+      "episodeGuid": "Buzzsprout-19010105",
+      "question": "Strawberry Mansion: what did you take away?",
+      "options": [
+        "Charming — worth a rewatch",
+        "A great little indie film",
+        "It stayed with me"
+      ],
+      "id": "Buzzsprout-19010105.strawberry-mansion-takeaway"
+    }
+  ]
 }
