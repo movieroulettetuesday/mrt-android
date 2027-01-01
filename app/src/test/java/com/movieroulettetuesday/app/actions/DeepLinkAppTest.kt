@@ -203,6 +203,8 @@ class DeepLinkAppTest {
         start()
         app.dispatch(DeepLink.LatestEpisode)
         compose.waitForIdle()
+        compose.waitUntil(5_000) { app.pendingLink.value == null }
+        compose.waitForIdle()
         compose.onNodeWithTag("tab-episodes").assertIsSelected()
         assertEquals(null, app.pendingLink.value)
     }
