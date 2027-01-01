@@ -44,6 +44,7 @@ import com.movieroulettetuesday.app.roulette.SpinResult
 import com.movieroulettetuesday.app.roulette.SpinStats
 import com.movieroulettetuesday.app.taste.ForYouShelves
 import com.movieroulettetuesday.app.taste.Personalization
+import com.movieroulettetuesday.app.ui.theme.BrandColors
 import com.movieroulettetuesday.app.ui.theme.MrtRadius
 import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 import com.movieroulettetuesday.app.ui.theme.MrtTheme
@@ -216,6 +217,19 @@ class HigParityTest {
         val bytes = File("src/test/resources/episodes/feed-sample.rss").takeIf { it.exists() }?.readBytes()
             ?: HigParityTest::class.java.classLoader!!.getResourceAsStream("feed-sample.rss")!!.readBytes()
         return EpisodeRepository(null, InMemoryKeyValueStore(), { bytes }).also { runBlocking { it.load() } }
+    }
+
+    @Test fun lightBrandColorsAreLegibleOnLightBackground() {
+        val lightBackground = Color(0xFFF1F6F6)
+        assertEquals(lightBackground, BrandColors.BackgroundLight)
+        assertEquals(Color(0xFF297881), BrandColors.TealLight)
+        assertEquals(Color(0xFFA25D1E), BrandColors.PeachLight)
+        for ((name, color) in listOf("teal" to BrandColors.TealLight, "peach" to BrandColors.PeachLight)) {
+            val c = contrast(color, lightBackground)
+            assertTrue("light $name contrast $c >= 4.5 on #F1F6F6", c >= 4.5)
+        }
+        assertEquals(Color(0xFF5BC2CC), BrandColors.TealDark)
+        assertEquals(Color(0xFFF7C08A), BrandColors.PeachDark)
     }
 
     private fun checkEpisodeSubtitles(dark: Boolean) {

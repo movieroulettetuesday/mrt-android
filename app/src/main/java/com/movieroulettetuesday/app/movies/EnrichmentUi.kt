@@ -39,7 +39,7 @@ import com.movieroulettetuesday.app.ui.theme.MrtSpacing
 
 /**
  * Chip colors from the parity spec §3 (iOS `EnrichmentTagChipsView`): adaptive `Brand.accentTeal`
- * text (#2B7F88 light / #5BC2CC dark) on `Brand.teal` #3A9CA6 at 14% (light) / 22% (dark).
+ * text (#297881 light / #5BC2CC dark) on `Brand.teal` #3A9CA6 at 14% (light) / 22% (dark).
  */
 private object EnrichmentChipColors {
     val Fill = Color(0xFF3A9CA6)

@@ -11,10 +11,10 @@ import androidx.compose.ui.graphics.Color
 
 /** Brand colors from the iOS asset catalog (BrandTeal, BrandPeach, LaunchBackground, WheelRim). */
 object BrandColors {
-    val TealLight = Color(0xFF2B7F88)
+    val TealLight = Color(0xFF297881)
     val TealDark = Color(0xFF5BC2CC)
     val AccentDark = Color(0xFF3A9CA6)
-    val PeachLight = Color(0xFFB86A22)
+    val PeachLight = Color(0xFFA25D1E)
     val PeachDark = Color(0xFFF7C08A)
     val BackgroundLight = Color(0xFFF1F6F6)
     val BackgroundDark = Color(0xFF0F1618)
