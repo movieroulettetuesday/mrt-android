@@ -2,6 +2,7 @@ package com.movieroulettetuesday.app.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -336,17 +338,24 @@ private fun Tile(icon: ImageVector, color: Color) {
 
 @Composable
 private fun ToggleRow(title: String, icon: ImageVector, on: Boolean, onChange: (Boolean) -> Unit, tag: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Tile(icon, BrandColors.TealDark)
         Spacer(Modifier.width(MrtSpacing.md))
         Text(title, Modifier.weight(1f))
-        Switch(on, onChange, Modifier.testTag(tag))
+        Switch(checked = on, onCheckedChange = null)
     }
 }
 
 @Composable
 private fun NavRow(title: String, icon: ImageVector, tag: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Tile(icon, BrandColors.TealDark)
         Spacer(Modifier.width(MrtSpacing.md))
         Text(title, Modifier.weight(1f))

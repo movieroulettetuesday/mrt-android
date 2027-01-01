@@ -240,8 +240,11 @@ data class WheelATheme(
             return a > 90 && a < 270
         }
 
-        /** The label as drawn: two lines at the spaces when longer than [LABEL_SPLIT_LENGTH]. */
-        fun labelText(name: String): String = if (name.length > LABEL_SPLIT_LENGTH) name.replace(" ", "\n") else name
+        /** The label as drawn: every two-word (or multi-word) category splits onto two lines at full size. */
+        fun labelText(name: String): String {
+            val trimmed = name.trim()
+            return if (trimmed.contains(' ')) trimmed.replace(Regex("\\s+"), "\n") else trimmed
+        }
 
         /** The category color mixed [amount] with black. */
         fun shaded(hex: String, amount: Double): Color {
@@ -401,6 +404,7 @@ fun RouletteWheelA(
                 .graphicsLayer { rotationZ = (shown.wheel % 360.0).toFloat() }
                 .clip(CircleShape)
                 .clickable(enabled = canSpin, onClickLabel = "Spin") { perform(SpinControls.Input.WheelFaceTap) }
+                .semantics { contentDescription = "Spin the wheel" }
                 .testTag("wheel-a-head"),
         ) {
             drawWheelAHead(hexes, geometry, theme)
@@ -421,6 +425,7 @@ fun RouletteWheelA(
                     enabled = canSpin || canStop,
                     onClickLabel = if (spin != null) "Stop the wheel" else "Spin the wheel",
                 ) { perform(SpinControls.Input.HubButton) }
+                .semantics { contentDescription = if (canStop) "Stop the wheel" else "Spin the wheel" }
                 .testTag("spin-hub"),
             contentAlignment = Alignment.Center,
         ) {

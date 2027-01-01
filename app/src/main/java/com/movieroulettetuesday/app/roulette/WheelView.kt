@@ -219,6 +219,7 @@ fun RouletteWheel(
                     enabled = canSpin || canStop,
                     onClickLabel = if (spin != null) "Stop the wheel" else "Spin the wheel",
                 ) { perform(SpinControls.Input.HubButton) }
+                .semantics { contentDescription = if (canStop) "Stop the wheel" else "Spin the wheel" }
                 .testTag("spin-hub"),
             contentAlignment = Alignment.Center,
         ) {
